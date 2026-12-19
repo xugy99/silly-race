@@ -1,0 +1,98 @@
+import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
+
+export const BASE_VEHICLE_ORDER = ['f1', 'rally', 'comet', 'manta', 'ferrari', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
+
+// Visual dimensions and default paint for each vehicle. Physics comes from DATA.
+const ART = {
+  pelican: {
+    label: 'Pelican Sprint', tint: 0x00bca7,
+    smoke: 4, smokeCol: [0.78,0.87,0.99], exhaust: [0,0.6,1.12],
+    wheelX: 0.41, wheelFZ: -0.79, wheelRZ: 0.79,
+    cock: [1.89,-0.355], wheelC: [1.3,-0.72],
+  },
+  f1: {
+    label: 'F1 Prototype', tint: 0xe10600,
+    smoke: 6, smokeCol: [0.35,0.35,0.38], exhaust: [0,0.5,2.5],
+    wheelX: 0.819, wheelFZ: -1.78, wheelRZ: 1.82,
+    cock: [1.11,-0.26], wheelC: [0.79,-0.28],
+  },
+  ferrari: {
+    label: 'Ferrari GT', tint: 0xd8182c,
+    smoke: 7, smokeCol: [0.38,0.38,0.4], exhaust: [0,0.574,2.35],
+    wheelX: 0.841, wheelFZ: -1.31, wheelRZ: 1.29,
+    cock: [0.955,-0.13], wheelC: [0.72,-0.48], seatX: -0.32,
+  },
+  mazda6: {
+    label: 'Mazda 6 Sport', tint: 0xab2036,
+    smoke: 9, smokeCol: [0.45,0.45,0.47], exhaust: [0.621,0.24,2.46],
+    wheelX: 0.8, wheelFZ: -1.4, wheelRZ: 1.43,
+    cock: [1.245,-0.02], wheelC: [0.99,-0.56], seatX: -0.36,
+  },
+  golf: {
+    label: 'Golf GTI', tint: 0xd7dde2,
+    smoke: 9, smokeCol: [0.45,0.45,0.47], exhaust: [0.621,0.24,2.15],
+    wheelX: 0.78, wheelFZ: -1.34, wheelRZ: 1.29,
+    cock: [1.275,-0.11], wheelC: [1.02,-0.49], seatX: -0.35,
+  },
+  van: {
+    label: 'Family Van', tint: 0x8f98a3,
+    smoke: 14, smokeCol: [0.52,0.52,0.54], exhaust: [0.621,0.24,2.56],
+    wheelX: 0.88, wheelFZ: -1.5, wheelRZ: 1.5,
+    cock: [1.5,0.26], wheelC: [1.21,-0.83], seatX: -0.41,
+  },
+  truck: {
+    label: 'Haul Truck', tint: 0x2a6b4f,
+    smoke: 20, smokeCol: [0.55,0.55,0.57], exhaust: [1,0.6,-1.4],
+    wheelX: 1.084, wheelFZ: -2.9, wheelRZ: 1.7,
+    cock: [2.24,2.92], wheelC: [1.88,-3.45], seatX: -0.56,
+  },
+  rally: {
+    label: 'Kestrel R5 Rally', tint: 0xe7ebef,
+    smoke: 6, smokeCol: [0.78,0.76,0.72], exhaust: [0.621,0.24,2.07],
+    wheelX: 0.817, wheelFZ: -1.29, wheelRZ: 1.27,
+    cock: [1.235,-0.12], wheelC: [0.994,-0.516], seatX: -0.345,
+  },
+  comet: {
+    label: 'Comet 36', tint: 0xdf4825,
+    smoke: 6, smokeCol: [0.53,0.49,0.48], exhaust: [0.349,0.35,1.51],
+    wheelX: 0.812, wheelFZ: -0.93, wheelRZ: 0.93,
+    cock: [1.39,0.015], wheelC: [0.975,-0.49],
+  },
+  manta: {
+    label: 'Manta 82', tint: 0x4053d7,
+    smoke: 6, smokeCol: [0.49,0.54,0.57], exhaust: [0.349,0.35,1.67],
+    wheelX: 0.856, wheelFZ: -1.03, wheelRZ: 1.03,
+    cock: [1.39,0.015], wheelC: [0.975,-0.49],
+  },
+  duck: {
+    label: 'Duck Kart · F1', tint: 0xffb91c,
+    smoke: 4, smokeCol: [0.75,0.75,0.75], exhaust: [0,0.5,0.9],
+    wheelX: 0.54, wheelFZ: -0.59, wheelRZ: 0.56,
+    cock: [1.61,0.39], wheelC: [1.23,-0.89],
+  },
+};
+
+export function createVehicleCatalog() {
+  const vehicles = {};
+  for (const [kind, art] of Object.entries(ART)) vehicles[kind] = { ...art };
+  vehicles.mclaren = { ...vehicles.f1, label: 'McLaren F1 Concept', tint: 0xff8600 };
+  for (const [kind, data] of Object.entries(DATA)) {
+    Object.assign(vehicles[kind], data, {
+      accel: data.launch * 9.81,
+      brake: data.brakeMu * 9.81,
+      grip: limits(data, 40).lateral
+    });
+  }
+  return vehicles;
+}
+
+export function applyCourseSurface(vehicles, kinds, course) {
+  const gravel = !!course.gravel;
+  for(const kind of kinds){
+    const v=vehicles[kind];
+    Object.assign(v,onSurface(kind,gravel,course.snow),{gravel});
+    v.grip=limits(v,40).lateral;
+    v.accel=v.launch*9.81;
+    v.brake=v.brakeMu*9.81;
+  }
+}

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Octane GP · Circuit and Rally</title>
+<link rel="stylesheet" href="./src/ui/game.css">
+</head>
+<body>
+<div id="screen">
+<div id="app"></div>
+<div id="curtain" hidden>
+  <div class="lamps"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i></div>
+  <div class="rays"></div><div class="wordmark"><em>OCTANE</em> <b>GP</b></div>
+  <footer>PRESS ANY KEY TO SKIP</footer>
+</div>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M19 5l-1.5 1.5M5 19l1.5-1.5M19 19l-1.5-1.5"/></symbol>
+  <symbol id="rain" viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 .6-8 6.5 6.5 0 0 1 12.3 1.3A3.5 3.5 0 0 1 19 14M9 13l-2 5m7-5-3 8m7-5-1 3"/></symbol>
+  <symbol id="dusk" viewBox="0 0 24 24"><path d="M2 16h20M6 20h12M7 16a5 5 0 0 1 10 0M12 4v3M4 8l2 2m14-2-2 2"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2a9 9 0 1 0 11.2 11.2Z"/></symbol>
+  <symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.1M9.6 9h.1m4.6 0h.1M19 9h.1M5 12.5h.1m4.5 0h.1m4.6 0h.1m4.5 0h.1M8 16h8"/></symbol>
+  <symbol id="rotate" viewBox="0 0 24 24"><path d="M9 7c-4 .5-7 2.4-7 5s4.5 5 10 5 10-2.2 10-5c0-2-2-3.7-5-4.5M6 4l3.5 3-3 3.5"/></symbol>
+  <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5m-9 5v10"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+</svg>
+<div id="loading" role="status">
+  <div class="brand"><i></i>OCTANE <b>GP</b></div>
+  <div class="progress">
+    <div><span id="loadStep">Opening garage</span><strong id="percent">0%</strong></div>
+    <progress id="loadBar" max="100" value="0" aria-label="Loading"></progress>
+  </div>
+</div>
+
+
+<div id="hud" class="hidden">
+  <div id="topleft" class="panel">
+    <div><div class="lab">LAP</div><div class="val" id="lapval">1/3</div></div>
+    <div><div class="lab">POS</div><div class="val" id="posval">P10</div></div>
+    <div><div class="lab">LAP TIME</div><div class="val" id="timeval">0:00.0</div></div>
+    <div><div class="lab">BEST</div><div class="val" id="bestval">--:--.-</div></div>
+  </div>
+  <div id="speedo" class="panel">
+    <div id="shiftLights" aria-hidden="true"></div>
+    <div id="gear">N</div>
+    <div id="velocity"><span id="speed">0</span> <small>km/h</small></div>
+    <div id="revs"><span id="rpm">1800</span> rpm</div>
+  </div>
+  <canvas id="minimap" width="200" height="200"></canvas>
+  <div id="lights" class="panel hidden">
+    <div class="tl"></div><div class="tl"></div><div class="tl"></div><div class="tl"></div><div class="tl"></div>
+  </div>
+  <div id="pace" class="hidden panel"></div>
+  <div id="countnum" class="hidden"></div>
+  <div id="msg" class="panel"></div>
+  <div id="wrongway" class="hidden">WRONG WAY</div>
+  <div id="drift" class="panel hidden">DRIFT <span id="driftDistance"></span><strong id="angle"></strong><div class="scale"></div></div>
+  <div id="handling" class="panel hidden"></div>
+  <div id="itemHud" class="panel hidden">
+    <div id="specialBar"><kbd>E</kbd><strong id="specialTitle"></strong><span id="specialWait"></span></div>
+    <div id="itemBar"><kbd>F</kbd><strong id="itemTitle"></strong><span id="itemWait"></span></div>
+  </div>
+  <div id="assist" class="panel hidden">ASSIST ON</div>
+  <div id="hint" class="panel">W/S gas &middot; brake&nbsp;&nbsp; A/D steer&nbsp;&nbsp; C camera&nbsp;&nbsp; B assist&nbsp;&nbsp; Space drift&nbsp;&nbsp; P pause&nbsp;&nbsp; M sound&nbsp;&nbsp; R restart</div>
+</div>
+
+<main id="menu" class="hidden">
+  <header>
+    <div class="brand"><i></i>OCTANE <b>GP</b></div>
+    <div id="viewSwitch" role="group" aria-label="Garage preview">
+      <button id="viewCar" aria-pressed="true">Garage</button>
+      <button id="viewTrack" aria-pressed="false">Track + car</button>
+    </div>
+    <div class="utilities">
+      <button id="watchDemo" title="Plays after 20 seconds of inactivity"><svg><use href="#play"/></svg>Watch demo</button>
+      <button id="help" aria-expanded="false" aria-controls="controls"><svg><use href="#keys"/></svg>Controls</button>
+    </div>
+  </header>
+  <div id="carStage" role="img" aria-labelledby="carName"></div>
+  <div id="vehicle">
+    <div class="selector">
+      <button class="step" id="carPrev" aria-label="Previous vehicle"></button>
+      <span class="eyebrow" id="vehicleNumber">Solo run</span>
+      <button class="step next" id="carNext" aria-label="Next vehicle"></button>
+    </div>
+    <button id="carModel" aria-label="View car in garage"><strong id="carName"></strong></button>
+    <div id="carStats">
+      <div class="specs">
+        <span><b id="topSpeed"></b> km/h</span>
+        <span><b id="weight"></b> kg</span>
+        <span><b id="power"></b> kW</span>
+      </div>
+      <div class="meter">Acceleration <i id="acceleration"></i></div>
+      <div class="meter">Grip <i id="grip"></i></div>
+    </div>
+    <label id="paint">Paint <input type="color" id="paintColor" aria-label="Vehicle paint color"></label>
+  </div>
+  <div id="trackpick">
+    <button class="step" id="trackPrev" aria-label="Previous track"></button>
+    <button id="trackModel" aria-label="View track in 3D">
+      <canvas id="route" width="200" height="200"></canvas>
+      <span><strong id="trackName"></strong><span id="trackStats"></span></span>
+      <svg><use href="#cube"/></svg>
+    </button>
+    <button class="step next" id="trackNext" aria-label="Next track"></button>
+  </div>
+  <div id="trackStage" role="img" aria-labelledby="trackName"></div>
+  <button id="backToCar">‹ &nbsp; Back to garage</button>
+  <div class="note"><svg><use href="#rotate"/></svg><span>Drag to rotate</span></div>
+  <section id="raceSetup" aria-label="Race setup">
+    <div class="setupTop">
+      <h2>Race setup</h2>
+      <label id="itemsToggle"><input type="checkbox" id="useItems" checked> Race items <span><kbd>F</kbd> <b id="moveName"></b></span><span><kbd>E</kbd> <b id="specialName"></b></span></label>
+    </div>
+    <div class="setupRow">
+      <label class="selectBox">Laps<select id="lapCount"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option><option>10</option></select></label>
+      <label class="selectBox" id="opponents">Rivals<select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Expert</option></select></label>
+      <fieldset><legend>Weather</legend>
+        <label><input type="radio" name="weather" value="clear" checked><svg><use href="#sun"/></svg>Clear</label>
+        <label><input type="radio" name="weather" value="rain"><svg><use href="#rain"/></svg>Rain</label>
+      </fieldset>
+      <fieldset><legend>Time of day</legend>
+        <label><input type="radio" name="time" value="day"><svg><use href="#sun"/></svg>Day</label>
+        <label><input type="radio" name="time" value="dusk" checked><svg><use href="#dusk"/></svg>Dusk</label>
+        <label><input type="radio" name="time" value="night"><svg><use href="#moon"/></svg>Night</label>
+      </fieldset>
+      <button id="startbtn" disabled>Start race <kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
+    </div>
+  </section>
+  <div id="controls" class="hidden">
+    <span><b>W / &uarr;</b></span><span>Throttle</span>
+    <span><b>S / &darr;</b></span><span>Brake / Reverse</span>
+    <span><b>A D / &larr; &rarr;</b></span><span>Steer</span>
+    <span><b>Space</b></span><span id="handbrake">Handbrake</span>
+    <span><b>C</b></span><span id="cameraViews">Cockpit / Chase camera</span>
+    <span><b>V</b></span><span>Rear-view mirror</span>
+    <span><b>B</b></span><span>Drive assist</span>
+    <span><b>P</b></span><span>Pause</span>
+    <span><b>M</b></span><span>Sound on/off</span>
+    <span><b>R</b></span><span>Restart race</span>
+    <span class="full"><b>A / D</b></span><span class="full">Choose car</span>
+    <span class="full"><b>Q / E</b></span><span class="full">Choose track</span>
+  </div>
+</main>
+
+<div id="paused" class="overlay hidden">
+  <h1>PAUSED</h1>
+  <div class="sub">Press P to resume</div>
+  <button class="carbtn garageReturn">Change car or track · G</button>
+</div>
+
+<div id="results" class="overlay hidden">
+  <h1>RACE COMPLETE</h1>
+  <div class="sub" id="resultsummary"></div>
+  <table id="resultstable"></table>
+  <div class="actions">
+    <button class="bigbtn" id="againbtn">RACE AGAIN</button>
+    <button class="carbtn garageReturn">Garage · G</button>
+  </div>
+</div>
+
+<div id="err" class="hidden"></div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./three.module.js" } }
+</script>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
