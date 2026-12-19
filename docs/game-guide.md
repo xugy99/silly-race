@@ -1,0 +1,323 @@
+# Octane GP
+
+The default game is a **solo McLaren F1 run on Lakeside GP**. The other
+cars, rivals, items, courses and idle demo are temporarily hidden. Add
+[`?full=1`](../index.html?full=1) to bring back the full garage and races.
+The game runs locally in a browser with Three.js.
+
+## Play
+
+Run `./serve.sh` and open [the garage](http://127.0.0.1:8123/index.html). Use a keyboard and a WebGL browser. A local web server loads the JavaScript modules and textures. There is no build step.
+
+Choose your laps, wait for the McLaren to load and press **Enter**.
+Press **C** to cycle through **Cockpit → Chase → Close → Cockpit**.
+Close brings the camera lower and nearer to the rear wing. Press **B** for
+an assisted lap. The 2.74 km route and handling are unchanged.
+The sun stays low over the lake. Look for rocky islands and birds from
+the bridge, then follow the lights of the cabins back through the pines.
+
+The steering wheel displays gear, speed, engine speed and shift lights.
+The gloves follow your steering. Each front wheel spins on a tilted axle
+while the blade above it follows steering alone. The paint reflects the
+moving scenery and the rear lamps brighten under braking. Use `?sharp=1` to turn off driving motion blur or `?lowfx=1` to skip
+the extra reflection views, shadows and camera effects.
+
+## Full garage
+
+The following track links and multi-car features use `?full=1`.
+
+| Track | What to expect |
+| --- | --- |
+| [Cape Zephyr](../index.html?full=1&track=cape&car=comet&view=track) | 3.68 km of coastal asphalt. Watch the lava beast and the stone ape spar beyond the first right turn. |
+| [Blossom Pass](../index.html?full=1&track=blossom&car=duck&view=track) | 3.64 km of gravel with four jumps, red gates, drifting petals and balloons. |
+| [Orbital Run](../index.html?full=1&track=orbit&car=manta&view=track) | 4.08 km of night asphalt. Look for the launch pads, flying saucer and ringed planet. |
+| [Red Mesa Rally](../index.html?full=1&track=mesa&car=rally) | 3.56 km of wide gravel turns through sandstone towers at sunset. |
+| [Alpine Pass](../index.html?full=1&track=alpine&car=rally) | 2.76 km of uphill bends on packed snow. Watch for ski lifts and snow banks. |
+| [Neon Loop](../index.html?full=1&track=neon&car=ferrari) | 3.06 km of city streets with three lit tunnels. Brake before the end of the long straight. |
+| [Pine Ridge Rally](../index.html?full=1&track=forest&car=rally) | A morning gravel race with ten rivals. Watch for dust, log piles, hay bales and sharp turns through the pines. |
+| [Midnight Heights](../index.html?full=1&track=city&car=duck) | A night race under elevated rail bridges. Follow the lit signs past shop windows, office towers and street crossings. |
+| [Lakeside GP](../index.html?full=1&track=lake&car=f1) | A dusk run from the pits across a cable-stayed bridge and back through the pines. |
+
+[See the cars and tracks](../previews/index.html). Each track link opens the garage with a suggested car. You can race any car on any course.
+
+## Pelican Sprint and the race demo
+
+[Ride the Pelican Sprint](../index.html?full=1&track=alpine&car=pelican&view=track) or [play the demo now](../index.html?full=1&track=alpine&car=pelican&demo=1). The bike matches the Ferrari GT on a straight with a top speed of 331 km/h. The fork steers, the pedals drive forward and the rider leans into turns. Press **C** for the outside view.
+
+Wait **20 seconds** in the garage or click **Watch demo**. Twelve live shots show the selected track, with close-ups, flybys, item battles and slow motion. The demo uses items even if you switched them off for your race. Press any key or tap to return to the same setup. Press **Enter** to race.
+
+**Alpine Pass** has packed snow, falling flakes, wheel tracks and powder spray. Brake earlier than on gravel. The Kestrel has extra grip on snow.
+
+## Race setup and handling
+
+Open [Red Mesa Rally with the Kestrel R5](../index.html?full=1&track=mesa&car=rally&view=track). Set **Laps**, **Rivals** and **Paint** in the garage. Press **Enter** to race. Use **C** to see your car from behind.
+
+- Choose **1, 2, 3, 4, 5, 8 or 10 laps**. The default is three.
+- **Easy, Normal, Hard and Expert** change how fast your rivals take bends, how hard they accelerate and how quickly they change lanes. They look for room before passing and try to clear the other car before moving back.
+- Set the paint for each car separately. Switch cars to paint a rival. The browser saves your choices locally. A link with `?laps=1&difficulty=Hard` overrides those two saved settings when opened.
+- Each vehicle appears once. You start in eleventh. The other ten start in random order. Restart keeps this grid. Return to the garage for a new draw.
+
+### Race items
+
+The **Race items** switch applies to everyone. Press **F** for the original item and **E** for your special skill. Each has its own recharge bar. Rivals use both. The E display shows the lock distance or the number of targets. No target means no charge spent. You can switch off items in the garage or open a link with `&items=off`.
+
+- The Duck Kart drops an egg behind it. An opponent that touches the egg loses speed and slides. The egg breaks on contact or disappears after nine seconds. The Duck can drop another after six seconds.
+- Every other car fires jets from the rear. They boost your speed up to the car's limit and slow down anyone following too closely. Jet range, power, color and recharge time vary by car.
+- **Comet 36** has a strong orange burst. **Manta 82** has longer-lasting blue jets. Both are original open racers with seated pig pilots. Press **C** to switch between the cockpit and the outside view.
+- Rivals use their items on straights or when someone follows closely. You cannot trigger an item in midair, in reverse or while recovering from an item hit.
+
+| E skill | Racers | What it does |
+| --- | --- | --- |
+| Missile | Comet 36, Ferrari GT | Tracks the closest racer ahead within 105 or 150 m. A hit costs 46% of speed and knocks the rear sideways. Jump or shield at impact to dodge. |
+| Ice | Manta 82, Kestrel R5 | Hits up to three racers within 32 m or two within 23 m, including those behind you. Cuts speed by 58% and weakens throttle and steering for 1.8 or 2.2 seconds. |
+| Lightning | F1, Golf, Mazda 6, Pelican | Jumps to two racers ahead, or three for the Golf. Cuts speed by 24% and interrupts power for 1 to 1.5 seconds. |
+| Shield | Duck, Van, Truck | Blocks items and new crash damage for 3, 4 or 5 seconds. Cars can still push you. A shield stops a lightning chain. |
+
+### Impacts
+
+| Point of contact | What you feel |
+| --- | --- |
+| Front | Weaker steering, acceleration and braking. A hit near a wheel can pull the car to one side. |
+| Side | A push, a change in heading and a short loss of grip. |
+| Rear | The tail slides more when you turn. |
+
+The game uses the shape, relative speed and mass of each car to estimate the impact. Sparks show where contact happened. Look at the bottom of the screen for the affected area. Handling gradually recovers over a few seconds. Another impact can extend that time. The bodywork keeps its shape.
+
+### Rally jumps
+
+**Pine Ridge has three crests, Red Mesa has five, and Alpine Pass and Blossom Pass have four each.** Look for yellow jump signs and pairs of marker posts. On Red Mesa the first crest is about 435 metres from the start line. Aim straight and try about 140 km/h. Try it slowly to feel the wheels stay on the ground. The exact takeoff speed depends on the slope and your direction.
+
+The tires cannot turn or brake the car in the air. The display shows height during the jump and flight time when you land. The suspension compresses and rebounds, and the tires kick up dust. Hard landings cost speed. Rivals can jump too. A low gear helps the loaded truck start on the uphill side.
+
+Look for marshals and moving flags at the trackside. Midnight Heights and Neon Loop have lit metro stops, and Neon Loop has emergency exits in the tunnels. The gravel roads have loose stones and plants along the banks.
+
+## Animated track previews
+
+[Open Track + car](../index.html?full=1&track=alpine&car=rally&view=track) or press **Q** or **E** in the garage. Each track uses the same route points as the race. The car takes up most of the preview. The small track has wider roads and taller hills so you can see the turns. The scenery is simplified.
+
+- Change the car with **A** or **D** while the track stays in view.
+- Drag the car to turn it. Drag the track sideways to rotate or up and down to tilt.
+- Select **Car** for a full view of the vehicle and the driving controls. Select **Track + car** to return.
+- Press **Enter** to race the selected pair. If your device requests reduced motion, you can still drag both models.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Q / E | Switch tracks and open the animated preview |
+| A / D or Left / Right | Choose a car in the garage or steer during a race |
+| Drag across a model | Rotate the car or the track |
+| Enter | Start the race |
+| W or Up | Accelerate |
+| S or Down | Brake or reverse |
+| Space | Tap while turning to drift on any track. Hold to brake. |
+| F | Use your race item |
+| E while racing | Use your special skill |
+| C | Switch between cockpit and chase views |
+| V | Show or hide the live rear-view mirror in the cockpit |
+| B | Toggle drive assist. The car drives itself while assist is on. |
+| P or Esc | Pause or resume |
+| G | Return to the garage while paused or after the finish |
+| M | Toggle sound |
+| R | Restart the race |
+
+## Drifting on every track
+
+[Watch the drift in slow motion](../previews/index.html#drift). The clip runs at 30% speed. You can also [see the three new tracks](../previews/index.html#new).
+
+The rear wheels slow down as you pull the handbrake. The car leans into its suspension and the rear swings wide. Entry speed, steering, throttle and wheelbase change the angle. Loose stones bounce behind the tires and the tire marks fade as the dust settles. This is an arcade driving model tuned for a keyboard.
+
+Try the [Kestrel on Pine Ridge](../index.html?full=1&track=forest&car=rally). Press **C** for a chase view so you can see the rear tires slide.
+
+1. With drive assist off, pass **36 km/h** and turn into a bend with **A** or **D**.
+2. Tap **Space** and release it. Hold **W** and steer into the turn to keep sliding. Holding Space longer slows the car.
+3. To straighten up, lift off **W** or briefly steer the opposite way. The **DRIFT** gauge shows the angle between the car's nose and its direction of travel. It also counts the metres you slide.
+
+All eleven racers can drift on asphalt, gravel and snow. Asphalt gives a tighter slide with tire smoke and rubber marks. Gravel gives a wider slide with dust and loose stones. Finishing position still decides the race.
+
+## 1.5 update
+
+The **rear-view mirror** appears after the start lights go out. Look for an amber light on either edge when a rival is close to that side of your car. Press **V** to hide or restore the mirror. It switches off automatically in chase view.
+
+- At **Midnight Heights**, trains cross overhead between lit stations. The road reflects the actual buildings, signs and cars. The wet look is a visual effect. The tires still use the asphalt settings.
+- On **Pine Ridge**, timber lodges mark bends in the forest. Watch the moving map and turn distances while you race. The mirror filters out dust so you can spot rivals.
+- The old **Lakeside** Ferris wheel was removed in the solo update.
+
+For slower computers, [open the lighter graphics setting](../index.html?lowfx=1). It lowers the resolution, disables dynamic shadows and road reflections, and starts with the mirror off. You can still turn the mirror on with **V**.
+
+## 1.4 update
+
+**Pine Ridge is a race against ten rivals.** Start in eleventh and use the turn hints to plan when to brake. For example, **LEFT 3 · 90 m** means a left bend is 90 metres ahead. A smaller number means a tighter bend. These are on-screen hints. The course has no solo mode.
+
+The fictional **Kestrel R5 Rally** carries number 17. Look for the four extra lamps, vents, roof scoop, wider wheel arches, mud flaps and rear wing. Its five-speed gearbox and gravel grip are tuned for the game. All cars have less grip on gravel. The Kestrel has the most grip there.
+
+The **Duck Kart** uses the F1 Prototype's acceleration, brakes, steering, gears and downforce. Its small body and wheels stay the same. The other choices are Ferrari GT, Mazda 6 Sport, Golf GTI, Family Van and Haul Truck.
+
+The dash shows speed, gear and engine speed. Closed cars have a map that tracks your position. The rally cockpit adds a roll cage and a sequential gear lever. Gloved hands follow the wheel while the sleeves move from the elbows.
+
+### Design references
+
+- [Need for Speed Heat from EA](https://news.ea.com/press-releases/press-releases-details/2019/Race-Into-the-Night-in-Need-for-Speed-Heat-Available-Worldwide-Today/default.aspx) inspired the lit night streets.
+- [DiRT Rally 2.0](https://store.steampowered.com/app/690790/dirt_rally_20?l=english) and [this guide to reading rally pace notes](https://www.pushsquare.com/news/2020/04/guide_dirt_rally_2_0_-_tips_and_tricks_for_beginners) informed the loose surface and turn hints.
+- [Toyota Gazoo Racing's rally press kit](https://toyotagazooracing.com/pages/contents/en/assets/pdf/release/2017/wrc/0418-01/2017-media-kit-18042017.pdf#page=5) helped guide the rally hatchback proportions. The car and tracks are original game models.
+
+## Files and tuning
+
+See the [architecture and code map](../AGENTS.md#architecture-and-code-map)
+for module responsibilities and how to extend a track or car.
+
+- `src/app.js` controls the race and garage. `src/race/config.js` holds race
+  settings and difficulty.
+- `src/race/vehicle-physics.mjs` holds driving parameters and
+  `src/race/race-dynamics.mjs` defines collision and suspension behavior.
+- `src/tracks/courses.mjs` defines the routes and `src/tracks/lakeside/`
+  contains the Lakeside GP scene.
+- `src/vehicles/catalog.js` holds model dimensions, paint and camera positions.
+  `src/vehicles/mclaren-art.js` and `src/vehicles/mclaren-cockpit.js` control
+  the imported car's appearance.
+- `src/render/` holds live camera and scene effects. `src/ui/` builds the
+  garage previews and race display.
+
+## GitHub Pages
+
+The GitHub Actions workflow tests and stages only the browser entry files,
+modules, and runtime assets. For the same package locally, run
+`scripts/build-pages.sh /tmp/octane-pages`. No bundler is required.
+
+To deploy from this repository, select **Settings → Pages → GitHub Actions** and
+push to `main` (or run **Build game and deploy Pages** manually). The workflow
+runs the Node.js tests, builds `dist/`, and publishes the static site.
+
+## Checks
+
+Run the first command with Node.js. The browser checks use Chrome on macOS and the running local server. The last command drives a full gravel race with assist and checks the return to the garage.
+
+```sh
+node --test test/*.test.mjs
+OCTANE_FULL_RACE=1 OCTANE_URL='http://127.0.0.1:8123/index.html?laps=1&items=off&mute=1' node test/cdp-test.mjs
+OCTANE_DEMO=1 OCTANE_BIKE=1 OCTANE_ITEMS=1 OCTANE_URL='http://127.0.0.1:8123/index.html?full=1&car=pelican&track=cape&items=off&laps=1' node test/cdp-test.mjs
+OCTANE_DEBUG_PORT=9335 OCTANE_URL=http://127.0.0.1:8123/index.html node test/garage-test.mjs
+OCTANE_PREVIEW=1 OCTANE_DRIFT=1 OCTANE_NO_WARP=1 OCTANE_URL='http://127.0.0.1:8123/index.html?full=1&track=mesa&car=rally&view=track' node test/cdp-test.mjs
+OCTANE_FULL_RACE=1 OCTANE_ITEMS=1 OCTANE_URL='http://127.0.0.1:8123/index.html?full=1&track=cape&car=comet&laps=1&view=track' node test/cdp-test.mjs
+OCTANE_FULL_RACE=1 OCTANE_URL='http://127.0.0.1:8123/index.html?full=1&track=forest&car=rally&lowfx=1' node test/cdp-test.mjs
+```
+
+## 1.1 realism pass
+
+The garage now presents the selected 3D vehicle. Badges are drawn in code and
+appear on the body and steering wheel. The car meshes and textures are original
+simplified art, not licensed manufacturer assets or CAD.
+
+| Class | Reference and visual cues |
+| --- | --- |
+| Formula prototype | [FIA 2024 technical rules](https://api.fia.com/sites/default/files/fia_2024_formula_1_technical_regulations_-_issue_7_-_2024-07-31.pdf). Open wheels, narrow nose, layered wing, sidepods, wishbones, halo and digital race dash. The power estimate is not a team specification. |
+| Ferrari GT | [Ferrari 296 GTB technical release](https://www.ferrari.com/content/dam/ferrari-fcom/old/pdf/CS_296_GTB_final_gbr.pdf). 2.60 m wheelbase, wide rear shoulders, short curved cabin, slim lights and side intakes. 610 kW reference; mass is a running estimate rather than the published dry mass. |
+| Mazda6 | [Mazda 2021 photo and press page](https://news.mazdausa.com/vehicles-2021-mazda6) and [model specification deck](https://news.mazdausa.com/download/2021-Mazda6-Spec-Deck.pdf). Turbo Signature sedan: approximately 2.83 m wheelbase, long hood, sloping trunk, shield grille with chrome wings, winged Mazda badge, analog instruments and separate upper screen. |
+| Golf GTI | [Volkswagen Mk8 photo and press page](https://www.vw.com/en/newsroom/discover-vw/keeping-driving-fun-alive-in-the-2022-volkswagen-golf-gti-and-golf-r.html). Compact hatch, upright tail, slim headlamps and red grille line. DSG-inspired model. |
+| Family Van | [Honda Odyssey photo gallery](https://automobiles.honda.com/2026/odyssey). Passenger minivan with upright higher cockpit, sliding-side door rail and kinked belt line. |
+| Haul Truck | [Volvo FH reference](https://www.volvotrucks.com/en-en/trucks/models/volvo-fh.html). Cab-over, upright grille, high seat, three axle box-truck interpretation and a 90 km/h game limiter. 18 t is the assumed loaded mass, not an official curb figure. |
+| Duck Kart | Fictional molded duck fairing on a short-wheelbase kart. No manufacturer claim. |
+
+The dynamics use separate mass, power, rolling resistance, drag area, wheelbase,
+grip and speed limits. Engine force is capped by traction and available power;
+the F1-style car gains grip with speed. Combined braking and steering use a
+shared grip budget in the player model. AI uses the same longitudinal model on
+its existing racing lines. Handling coefficients are tuned estimates. This is
+still arcade physics: no validated suspension or tire load curves, no simulated
+hybrid deployment, and no claim of reproducing manufacturer test results.
+
+The 1.1 lighting pass uses painted roughness maps, sky reflections, soft shadows,
+floodlight pools, original pit facade and container-yard props, and ridged
+terrain. Wet highlights are an art effect, not a separate wet-grip simulation.
+
+## 1.2 graphics update
+
+- All seven vehicles now have smoother body meshes, more detailed wheels and brake parts, shaped cabin glass, trim, and class-specific body details. The player cockpit also has updated instruments, gloves and dashboard geometry.
+- The circuit uses real photographed asphalt, grass, concrete and a sunset sky. The asphalt has separate color, normal and roughness maps, which control its appearance under light. The updates include track safety fences, guardrails, braking signs, pit garage shutters, windows, seating and animated lake reflections.
+- The garage has extra lighting and a class-sized camera. These are original browser-game meshes based on visual references, with hand-built shapes and materials. This update is a step toward a more realistic look, without a validated high-poly vehicle asset pipeline.
+
+## 1.3 vehicle and scenery update
+
+[View the in-game screenshots](../previews/index.html) for both angles of each car and race views.
+
+Drag a car in the garage to inspect both sides. The garage lights reflect in the paint and glass. Press **Enter** to race and **C** to switch between the cockpit and chase views.
+
+The road cars now have separate hood, fender, roof and window profiles. The [Ferrari 296 GTB side view](https://www.hdcarwallpapers.com/ferrari_296_gtb_2022_5k_6-wallpapers) and [Mazda6 photos](https://www.groovecar.com/research/2021/mazda/mazda6/signature-4dr-sedan/) helped guide the proportions. The Ferrari has a single high exhaust and raised panels around the engine cover. The F1 car has a new cockpit opening, steering grips, sidepods and suspension arms. The truck has a new cab and cargo frame. The Duck Kart has a striped helmet and a number plate. Brake lights brighten when the player or a rival brakes.
+
+The original two-arch crossing and port scenery were replaced in the solo update.
+
+### Visual references
+
+- [Formula 1 W15 photo gallery](https://www.formula1.com/nl-NL/latest/article/gallery-every-angle-of-the-new-mercedes-w15-challenger.5tCeyYLld8ReOpck6CXMbD)
+- [Ferrari 296 GTB photo gallery](https://www.caranddriver.com/photos/g39297399/2022-ferrari-296gtb-drive-gallery/)
+- [Mazda6 Signature exterior photos](https://www.edmunds.com/mazda/6/2021/pictures/)
+- [Volkswagen Golf GTI Mk8 exterior photos](https://www.caranddriver.com/photos/g31120238/vw-gti-eighth-generation-photos-info-gallery/)
+- [Honda Odyssey exterior photos](https://www.caranddriver.com/photos/g63175049/2025-honda-odyssey-test-exterior-gallery/)
+- [Volvo FH model gallery](https://www.volvotrucks.com/en-en/trucks/models/volvo-fh.html)
+- Duck Kart is an original design based on a molded rubber duck fairing and small kart chassis.
+
+### Local asset credits
+
+The photograph-based material maps and HDR sky are from Poly Haven, under CC0. They are bundled locally, so the game does not require an internet connection to load them.
+
+- [Asphalt Track](https://polyhaven.com/a/asphalt_track), Dimitrios Savva
+- [The Sky Is On Fire](https://polyhaven.com/a/the_sky_is_on_fire) supplies the visible sky in `assets/coast.jpg`.
+- [Industrial Sunset (Pure Sky)](https://polyhaven.com/a/industrial_sunset_puresky), Sergej Majboroda and Jarod Guest
+- [Concrete Wall 003](https://polyhaven.com/a/concrete_wall_003), Dimitrios Savva and Rico Cilliers
+- [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) supplies the rally gravel color and normal maps.
+- [Leafy Grass](https://polyhaven.com/a/leafy_grass)
+
+`assets/RGBELoader.js` is Three.js r160's HDR image loader, available under the MIT license together with `three.module.js`.
+
+## McLaren F1 Concept
+
+Open the game with `?car=mclaren` to select McLaren F1 Concept. The original
+F1 Prototype remains a separate option at `?full=1&car=f1`. Both can use the same
+tracks. The high-detail McLaren is player-selectable and does not increase
+the ten-rival grid. It shares the F1 driving and ability setup, but uses
+its own livery, wheel meshes and cockpit camera.
+
+The 84.3 MB game-ready GLB lives in
+`assets/vehicle-previews/mclaren-mcl39.glb` and is part of the static build.
+It is loaded on selection, not when driving other cars.
+
+**Asset credit:** [F1 2025 McLaren MCL39](https://sketchfab.com/3d-models/f1-2025-mclaren-mcl39-c6194270002b401bb25be7e35ab56e34)
+by **shunqi**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+It is an original model with McLaren-inspired livery, not a scanned or
+official McLaren chassis. The game resizes some textures for delivery,
+rescales the model and splits the wheel and aero blade meshes for animation.
+The steering wheel, gloves and lamps use extra Three.js geometry.
+The GLB file is unchanged.
+
+The Three.js r160 loader and geometry utilities are under the existing
+MIT notice in `assets/THREE-LICENSE.txt`.
+
+### Lakeside GP visual references
+
+[Playground Games on sky capture](https://www.youtube.com/watch?v=sSrlShtesSU)
+and [Simplygon on Forza Horizon 5 scenery](https://www.simplygon.com/blog/324fd07d-4706-4599-8e49-0521d739afe2)
+informed the use of a photographed sky, layered terrain and grouped roadside
+meshes. The bridge, pit buildings, road markings and flags are original
+Three.js geometry and canvas textures. The sky uses the existing Industrial
+Sunset panorama with a separate sun disc and warm light.
+
+### Lakeside GP art credits
+
+These [Poly Haven assets](https://polyhaven.com/license) use **CC0**. They can be
+modified and redistributed, including for commercial use.
+
+- [Pine Tree 01](https://polyhaven.com/a/pine_tree_01) by Rob Tuytel and Rico
+  Cilliers. The three trees were rendered in Three.js with an orthographic
+  camera, transparent background and directional shadows. Only the three
+  768 × 1536 WebP renders ship in `assets/lakeside/pine*.webp`.
+- [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and
+  Rico Cilliers. The original 2K diffuse and 1K OpenGL normal maps are
+  `rock.jpg` and `rock-normal.jpg`. The scene tints them in the shader.
+- [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) by Amal Kumar.
+  The original 2K diffuse map is `mountain.jpg`. The terrain uses it at two scales.
+- [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) by Rico Cilliers
+  (model) and Rob Tuytel (photography), [CC0](https://polyhaven.com/license).
+  The game uses two transparent 768 × 1536 WebP renders made in Three.js
+  with an orthographic camera and directional shadows. The source model
+  stays outside the game. These renders are `assets/lakeside/fir0.webp`
+  and `assets/lakeside/fir1.webp`.

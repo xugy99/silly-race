@@ -1,0 +1,173 @@
+import {SPECIALS,abilities} from '../race/abilities.mjs';
+import {abilityFX} from './ability-fx.js';
+import * as T from 'three';
+import {ITEMS,activate,stepItem,itemState,strike,inJet} from '../race/items.mjs';
+
+function jets(car,spec){
+  const plume=new T.Group();
+  const tube=new T.CylinderGeometry(.11,.73,1,18,22,true).rotateX(Math.PI/2).translate(0,0,.5);
+  const clock={value:0};
+  // Advect hot pockets down the exhaust and soften each plume at the rim.
+  const vertexShader=`
+    uniform float clock;
+    varying vec2 st;
+    varying float facing;
+    void main(){
+      st=uv;
+      vec3 v=position;
+      float a=v.z*23.-clock*29.;
+      float wave=sin(a)*.11+cos(3.*a+st.x*12.566)*.08;
+      v.xy*=1.+wave+.7*sin(v.z*3.14159);
+      v.xy+=vec2(sin(a*.51),cos(a*.62))*.22*v.z;
+      vec4 mv=modelViewMatrix*vec4(v,1.);
+      facing=abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz)));
+      gl_Position=projectionMatrix*mv;
+    }`;
+  const fragmentShader=`
+    uniform float clock;
+    uniform vec3 tint;
+    uniform float intensity;
+    varying vec2 st;
+    varying float facing;
+    void main(){
+      float a=st.x*6.283185;
+      float w=st.y*27.-clock*24.;
+      float band=.6+.25*sin(w+a*3.+sin(w*.5))+.15*sin(w*.57-a*4.+clock);
+      float fade=(1.-smoothstep(.06,.98,st.y))*smoothstep(.0,.12,st.y+.045);
+      float strength=(.24+.76*band)*(.13+.87*facing)*fade;
+      gl_FragColor=vec4(tint,intensity*strength);
+      #include <colorspace_fragment>
+    }`;
+  const exhaust=car.v.exhaust;
+  const ports=exhaust[0]===0?[0]:[-exhaust[0],exhaust[0]];
+  const parts=[];
+  for(const x of ports){
+    for(let i=0;i<7;i++){
+      const color=i===0?0xfff5cf:i===1?0xffc840:spec.color;
+      const material=new T.ShaderMaterial({vertexShader,fragmentShader,transparent:true,side:T.DoubleSide,
+        uniforms:{clock,tint:{value:new T.Color(color)},intensity:{value:i===0?1.9:i===1?1.1:i===2?.85:.62}},
+        depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
+      const m=new T.Mesh(tube,material);
+      m.position.set(x,Math.max(exhaust[1],.38),exhaust[2]-.06);
+      const r=i===0?.13:i===1?.21:i===2?.35:.10;
+      m.scale.set(r,r,1);plume.add(m);parts.push(m);
+    }
+  }
+  car.group.add(plume);plume.visible=false;
+  return (time,left)=>{
+    clock.value=time;plume.visible=left>0;
+    if(!plume.visible)return;
+    const reach=spec.reach*Math.min(1,left*3,(spec.seconds-left)*6+.25);
+    parts.forEach((mesh,j)=>{
+      const i=j%7,a=time*22+j*7;
+      mesh.scale.z=reach*(i===0?.25:i===1?.43:i===2?1:.49+.28*Math.sin(a))*(.87+.13*Math.sin(42*time+j));
+      mesh.rotation.x=-(i<3?.045:.12+.09*Math.cos(a));
+      mesh.rotation.y=i<3?.025*Math.sin(a):.18*Math.sin(a);
+    });
+  };
+}
+
+export function raceItems(scene,track,player,rivals,pose,notify,emit){
+  const field=[player,...rivals];
+  const fx=abilityFX(scene,field,pose);
+  const skills=abilities(field,track.length,(type,p,other)=>{
+    fx.event(type,p,other);
+    if(type==='hit'){
+      const kind=SPECIALS[other.car.kind].type;
+      if(kind==='missile')emit(p,true);
+      if(p===player)notify({ice:'FROZEN',bolt:'POWER CUT',missile:'MISSILE HIT'}[kind],124);
+      else if(other===player&&kind==='missile')notify('DIRECT HIT',860);
+    }
+    if(p!==player)return;
+    if(type==='cast'){
+      const skill=SPECIALS[p.car.kind];
+      notify(skill.name.toUpperCase()+(other>1?' × '+other:''),{missile:376,ice:940,bolt:635,shield:502}[skill.type]);
+    }
+    if(type==='warning')notify('INCOMING MISSILE',185);
+    if(type==='block')notify('SHIELD BLOCK',817);
+    if(type==='miss')notify('MISSILE EVADED',209);
+  });
+  const flames=field.map(p=>p.car.kind==='duck'?null:jets(p.car,ITEMS[p.car.kind]));
+  const eggGeo=new T.SphereGeometry(1,30,24);
+  const v=eggGeo.attributes.position;
+  for(let i=0;i<v.count;i++){
+    const factor=.47-.071*v.getY(i);
+    v.setXYZ(i,v.getX(i)*factor,v.getY(i)*.62,v.getZ(i)*factor);
+  }
+  eggGeo.computeVertexNormals();
+  const shell=new T.MeshStandardMaterial({color:0xfff9df,roughness:.31});
+  const ring=new T.MeshBasicMaterial({color:0xffb223,toneMapped:false});
+  const eggs=Array.from({length:3},()=>{
+    const mesh=new T.Group(),body=new T.Mesh(eggGeo,shell);
+    body.castShadow=true;mesh.add(body);
+    const warning=new T.Mesh(new T.TorusGeometry(.72,.043,9,32),ring);
+    warning.rotation.x=Math.PI/2;warning.position.y=-.56;mesh.add(warning);
+    const spot=new T.Mesh(new T.SphereGeometry(1,14,10),ring);
+    spot.scale.set(.19,.18,.06);spot.position.set(0,-.04,.438);mesh.add(spot);
+    mesh.scale.setScalar(.70);mesh.visible=false;scene.add(mesh);
+    return {mesh,body,warning,life:0};
+  });
+  function use(p){
+    if(!activate(p))return false;
+    const spec=ITEMS[p.car.kind];
+    if(spec.egg){
+      const egg=eggs.find(e=>!e.life);
+      egg.owner=p;egg.life=9;egg.mesh.visible=true;egg.start=p.s-1.3;egg.speed=p.speed;egg.lat=p.lat;
+      egg.mesh.rotation.y=p.yaw;
+      pose(egg.start,p.lat,egg.mesh.position);egg.mesh.position.y+=.46;
+    }
+    if(p===player)notify(spec.egg?'EGG DROPPED':spec.name.toUpperCase(),spec.egg?710:296);
+    return true;
+  }
+  function hit(target,egg,side){
+    if(skills.block(target)||target.special.immune||!strike(target,egg,side))return;
+    if(target===player)notify(egg?'EGG SLIP':'FLAME HIT',111);
+    emit(target,egg);
+  }
+  return {
+    use,skills, get count(){return eggs.filter(e=>e.owner===player&&e.life>0).length;},
+    reset(){
+      skills.reset();fx.reset();
+      field.forEach((p,i)=>{p.item=itemState(i===0?0:3+i*.67);flames[i]?.(0,0);});
+      for(const e of eggs){e.mesh.visible=false;e.life=0;}
+    },
+    update(time,dt,enabled){
+      skills.update(dt,enabled);
+      field.forEach((p,i)=>{
+        if(enabled && i>0 && !p.item.wait && p.speed>11 && !p.finished){
+          const egg=p.car.kind==='duck';
+          const chased=field.some(q=>q!==p && (p.s-q.s+track.length)%track.length<32 && Math.abs(q.lat-p.lat)<2.45);
+          if(egg?(chased || time>9 && !p.item.uses):Math.abs(track.kSmooth[p.idx])<.0045 && (chased||p.speed<p.car.v.top*.8))use(p);
+        }
+        stepItem(p,dt);
+        const state=p.item;
+        flames[i]?.(time,state.active);
+        if(enabled&&state.active>0)for(const target of field){
+          if(target===p||state.targets.has(target)||!inJet(p,target))continue;
+          state.targets.add(target);hit(target,false,target.lat>p.lat?1:-1);
+        }
+      });
+      for(const e of eggs){
+        if(!e.life)continue;
+        e.life=Math.max(0,e.life-dt);
+        const t=9-e.life,u=Math.min(1,t/.52);
+        const pos=e.mesh.position;
+        // The tossed egg inherits forward speed and loses it on landing.
+        pose(e.start+e.speed*.52*(u-.38*u*u)-u*2.4,e.lat,pos);
+        pos.y+=.44+2.19*u*(1-u)+Math.max(0,.25-(t-.52)*.9)*Math.abs(Math.sin(Math.max(0,t-.52)*12));
+        e.body.rotation.x=u*2*Math.PI;
+        e.warning.visible=u===1;e.warning.scale.setScalar(1.47+.16*Math.sin(9*t));
+        if(enabled && t>.1)for(const p of field){
+          if(p===e.owner||p.motion.air||p.finished)continue;
+          const dx=pos.x-p.pos.x,dz=pos.z-p.pos.z,s=Math.sin(p.yaw),c=Math.cos(p.yaw);
+          if(Math.abs(pos.y-p.pos.y)<1.65 && Math.abs(dx*c-dz*s)<p.car.v.wheelX+.51 &&
+            Math.abs(dx*s+dz*c)<p.car.v.base*.58+.81){
+            hit(p,true,p.lat>e.lat?1:-1);e.life=0;break;
+          }
+        }
+        e.mesh.visible=e.life>0;
+      }
+      fx.update(time,dt,skills.missiles);
+    }
+  };
+}
