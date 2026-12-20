@@ -19,15 +19,15 @@ export function bankHeight(track,i,d,sign){
 export function raceCrews(scene,track,width,key,low){
   const random=seeded(827);
   const bodies=[],heads=[],tents=[],metal=[],signals=[],flags=[],legs=[],hands=[];
-  const gravel=track.jumps.length>0,night=key==='city'||key==='neon';
-  const sites=gravel?[11,29,64,129,205,273,370,446,518,607,666]:
+  const alpine=key==='alpine',gravel=track.jumps.length>0,night=key==='city'||key==='neon';
+  const sites=alpine?[4,13,32,110,233,323,415,590,681,811,974,1117,1244,1411,1526,1674,1733,1870,1916]:gravel?[11,29,64,129,205,273,370,446,518,607,666]:
     night?[12,39,136,228,332,481,601,703]:[14,42,90,142,304,362,431,523,584,682];
   const shirts=[0xe63422,0x2395ca,0xffae31,0x385487,0xf4f3ef,0x0c967a,0x343544];
   for(const [site,i] of sites.entries()){
     const side=site%2?1:-1;
     const paint=night?0x1c5994:shirts[site%4];
     const base=width+(gravel?3.15:night?4.6:5);
-    const floor=gravel?bankHeight(track,i,(base-width)/16,side):.14;
+    const floor=alpine?.51:gravel?bankHeight(track,i,(base-width)/16,side):.14;
     function add(list,x,y,z,w,h,d,c,angle=0){
       const item=at(track,i,(base+x)*side,y+floor,z,w,h,d,c,angle);
       item[1]-=track.tan[i].y*z;

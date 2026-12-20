@@ -1,26 +1,73 @@
 # Octane GP
 
-The default game is a **solo McLaren F1 run on Lakeside GP**. The other
-cars, rivals, items, courses and idle demo are temporarily hidden. Add
-[`?full=1`](../index.html?full=1) to bring back the full garage and races.
+The solo garage opens with the **McLaren F1 at Lakeside GP**. Pick
+**Alpine Pass** at the top to drive in the mountains. Press **A** or **D**
+to choose the [Ford Puma Rally1](../index.html?car=puma&track=alpine&items=off&mute=1).
+Both cars can race on either solo track.
+Use [`?full=1`](../index.html?full=1) for the other cars, rivals, items,
+courses and idle demo.
 The game runs locally in a browser with Three.js.
 
 ## Play
 
 Run `./serve.sh` and open [the garage](http://127.0.0.1:8123/index.html). Use a keyboard and a WebGL browser. A local web server loads the JavaScript modules and textures. There is no build step.
 
-Choose your laps, wait for the McLaren to load and press **Enter**.
+The loading screen shows **0% to 100%**. It stays up until the selected car
+is ready to see. You can switch cars without another loading screen.
+Drag the car to turn it. Click a track name to see the
+track beside the car. Press **Q** or **E** to switch tracks. Open
+**Controls** for the keys.
+
+Choose your laps, weather and time of day, then press **Enter**. A second
+loading screen covers the full car and track build until the grid is ready.
+Restarting a race reuses the same track.
+
+- Pick **Clear** or **Rain** and **Day**, **Dusk** or **Night** on any track.
+  Lakeside starts clear at dusk. At night, lights line the track.
+- Rain adds falling drops, wet roads and tire spray. **Grip and braking stay
+  the same.** On Alpine Pass rain replaces the falling snow.
+- The browser remembers your choices. You can also open a
+  [rainy night at Lakeside](../index.html?time=night&weather=rain&items=off&mute=1).
+
 Press **C** to cycle through **Cockpit → Chase → Close → Cockpit**.
 Close brings the camera lower and nearer to the rear wing. Press **B** for
-an assisted lap. The 2.74 km route and handling are unchanged.
-The sun stays low over the lake. Look for rocky islands and birds from
-the bridge, then follow the lights of the cabins back through the pines.
+an assisted lap. Look for rocky islands and birds from the bridge, then
+follow the cabins back through the pines.
 
-The steering wheel displays gear, speed, engine speed and shift lights.
-The gloves follow your steering. Each front wheel spins on a tilted axle
+The McLaren steering wheel displays gear, speed, engine speed and shift lights.
+The McLaren driver pulls the right paddle to shift up and the left paddle
+to shift down. In outside views, look at the lower right for the gear, speed,
+RPM and **15 shift lights**. Each front wheel spins on a tilted axle
 while the blade above it follows steering alone. The paint reflects the
-moving scenery and the rear lamps brighten under braking. Use `?sharp=1` to turn off driving motion blur or `?lowfx=1` to skip
-the extra reflection views, shadows and camera effects.
+moving scenery and the rear lamps brighten under braking.
+
+In the **Puma**, watch the digital dash for speed, gear, RPM and shift
+lights. The right hand works the shifter. To drift, drive above **36 km/h**,
+steer and tap **Space** with assist off. The left hand steers while the
+right hand pulls the red lever. Hold **Space** to keep the lever back.
+Release it to let the lever spring forward and the hand return to the wheel.
+
+The game draws a fixed **1920 × 1080** picture. The browser fits the whole
+picture into the window and fills any spare space with black bars.
+Use [low effects](../index.html?lowfx=1) for **1280 × 720** with fewer
+reflections, shadows and camera effects. Use `?sharp=1` to turn off driving
+motion blur.
+
+## Alpine Pass
+
+[Open Alpine Pass in solo mode](../index.html?track=alpine&items=off&mute=1).
+The **7.69 km** loop climbs about **149 m** from the ski village to the pass.
+Expect tight turns on packed snow. Brake early, especially in the McLaren.
+The yellow jump boards mark six crests. The first is about 416 m from the start.
+
+| Distance | What to look for |
+| --- | --- |
+| Start | Follow the lights past the wooden chalets and clock tower. |
+| 1–2 km | Climb through snow-covered firs, under moving gondolas and around two hairpins. |
+| 3 km | Cross the high pass. Watch for the jump and the summit sign. |
+| 4 km | Follow the lamps through the open-sided avalanche shelter. |
+| 5–6 km | Take the downhill bends, then cross the 352 m red steel viaduct over the frozen reservoir. |
+| 7 km | Turn back through the forest and follow the village lights to the finish. |
 
 ## Full garage
 
@@ -32,7 +79,7 @@ The following track links and multi-car features use `?full=1`.
 | [Blossom Pass](../index.html?full=1&track=blossom&car=duck&view=track) | 3.64 km of gravel with four jumps, red gates, drifting petals and balloons. |
 | [Orbital Run](../index.html?full=1&track=orbit&car=manta&view=track) | 4.08 km of night asphalt. Look for the launch pads, flying saucer and ringed planet. |
 | [Red Mesa Rally](../index.html?full=1&track=mesa&car=rally) | 3.56 km of wide gravel turns through sandstone towers at sunset. |
-| [Alpine Pass](../index.html?full=1&track=alpine&car=rally) | 2.76 km of uphill bends on packed snow. Watch for ski lifts and snow banks. |
+| [Alpine Pass](../index.html?full=1&track=alpine&car=rally) | 7.69 km on packed snow. The Kestrel R5 has extra grip on this surface. |
 | [Neon Loop](../index.html?full=1&track=neon&car=ferrari) | 3.06 km of city streets with three lit tunnels. Brake before the end of the long straight. |
 | [Pine Ridge Rally](../index.html?full=1&track=forest&car=rally) | A morning gravel race with ten rivals. Watch for dust, log piles, hay bales and sharp turns through the pines. |
 | [Midnight Heights](../index.html?full=1&track=city&car=duck) | A night race under elevated rail bridges. Follow the lit signs past shop windows, office towers and street crossings. |
@@ -46,16 +93,14 @@ The following track links and multi-car features use `?full=1`.
 
 Wait **20 seconds** in the garage or click **Watch demo**. Twelve live shots show the selected track, with close-ups, flybys, item battles and slow motion. The demo uses items even if you switched them off for your race. Press any key or tap to return to the same setup. Press **Enter** to race.
 
-**Alpine Pass** has packed snow, falling flakes, wheel tracks and powder spray. Brake earlier than on gravel. The Kestrel has extra grip on snow.
-
 ## Race setup and handling
 
 Open [Red Mesa Rally with the Kestrel R5](../index.html?full=1&track=mesa&car=rally&view=track). Set **Laps**, **Rivals** and **Paint** in the garage. Press **Enter** to race. Use **C** to see your car from behind.
 
 - Choose **1, 2, 3, 4, 5, 8 or 10 laps**. The default is three.
 - **Easy, Normal, Hard and Expert** change how fast your rivals take bends, how hard they accelerate and how quickly they change lanes. They look for room before passing and try to clear the other car before moving back.
-- Set the paint for each car separately. Switch cars to paint a rival. The browser saves your choices locally. A link with `?laps=1&difficulty=Hard` overrides those two saved settings when opened.
-- Each vehicle appears once. You start in eleventh. The other ten start in random order. Restart keeps this grid. Return to the garage for a new draw.
+- The Puma and McLaren keep their liveries. Set the paint for each other car separately. Switch cars to paint a rival. The browser saves your choices locally. A link with `?laps=1&difficulty=Hard` overrides those two saved settings when opened.
+- The full garage has 13 choices. The Puma and McLaren are player cars. Each grid has 11 different cars. You start in eleventh. The other ten start in random order. Restart keeps this grid. Return to the garage for a new draw.
 
 ### Race items
 
@@ -69,7 +114,7 @@ The **Race items** switch applies to everyone. Press **F** for the original item
 | E skill | Racers | What it does |
 | --- | --- | --- |
 | Missile | Comet 36, Ferrari GT | Tracks the closest racer ahead within 105 or 150 m. A hit costs 46% of speed and knocks the rear sideways. Jump or shield at impact to dodge. |
-| Ice | Manta 82, Kestrel R5 | Hits up to three racers within 32 m or two within 23 m, including those behind you. Cuts speed by 58% and weakens throttle and steering for 1.8 or 2.2 seconds. |
+| Ice | Manta 82, Kestrel R5, Puma | Hits up to three racers within 32 m or two within 23 m, including those behind you. Cuts speed by 58% and weakens throttle and steering for 1.8 or 2.2 seconds. |
 | Lightning | F1, Golf, Mazda 6, Pelican | Jumps to two racers ahead, or three for the Golf. Cuts speed by 24% and interrupts power for 1 to 1.5 seconds. |
 | Shield | Duck, Van, Truck | Blocks items and new crash damage for 3, 4 or 5 seconds. Cars can still push you. A shield stops a lightning chain. |
 
@@ -85,7 +130,7 @@ The game uses the shape, relative speed and mass of each car to estimate the imp
 
 ### Rally jumps
 
-**Pine Ridge has three crests, Red Mesa has five, and Alpine Pass and Blossom Pass have four each.** Look for yellow jump signs and pairs of marker posts. On Red Mesa the first crest is about 435 metres from the start line. Aim straight and try about 140 km/h. Try it slowly to feel the wheels stay on the ground. The exact takeoff speed depends on the slope and your direction.
+**Pine Ridge has three crests, Blossom Pass has four, Red Mesa has five and Alpine Pass has six.** Look for yellow jump signs and pairs of marker posts. On Red Mesa the first crest is about 435 metres from the start line. Aim straight and try about 140 km/h. Try it slowly to feel the wheels stay on the ground. The exact takeoff speed depends on the slope and your direction.
 
 The tires cannot turn or brake the car in the air. The display shows height during the jump and flight time when you land. The suspension compresses and rebounds, and the tires kick up dust. Hard landings cost speed. Rivals can jump too. A low gear helps the loaded truck start on the uphill side.
 
@@ -97,7 +142,7 @@ Look for marshals and moving flags at the trackside. Midnight Heights and Neon L
 
 - Change the car with **A** or **D** while the track stays in view.
 - Drag the car to turn it. Drag the track sideways to rotate or up and down to tilt.
-- Select **Car** for a full view of the vehicle and the driving controls. Select **Track + car** to return.
+- Select **Garage** for a full view of the vehicle. Select **Track + car** to return.
 - Press **Enter** to race the selected pair. If your device requests reduced motion, you can still drag both models.
 
 ## Controls
@@ -113,7 +158,7 @@ Look for marshals and moving flags at the trackside. Midnight Heights and Neon L
 | Space | Tap while turning to drift on any track. Hold to brake. |
 | F | Use your race item |
 | E while racing | Use your special skill |
-| C | Switch between cockpit and chase views |
+| C | Switch between cockpit and chase views. The McLaren and Puma also have a close view. |
 | V | Show or hide the live rear-view mirror in the cockpit |
 | B | Toggle drive assist. The car drives itself while assist is on. |
 | P or Esc | Pause or resume |
@@ -133,7 +178,7 @@ Try the [Kestrel on Pine Ridge](../index.html?full=1&track=forest&car=rally). Pr
 2. Tap **Space** and release it. Hold **W** and steer into the turn to keep sliding. Holding Space longer slows the car.
 3. To straighten up, lift off **W** or briefly steer the opposite way. The **DRIFT** gauge shows the angle between the car's nose and its direction of travel. It also counts the metres you slide.
 
-All eleven racers can drift on asphalt, gravel and snow. Asphalt gives a tighter slide with tire smoke and rubber marks. Gravel gives a wider slide with dust and loose stones. Finishing position still decides the race.
+All 13 vehicles can drift on asphalt, gravel and snow. Asphalt gives a tighter slide with tire smoke and rubber marks. Gravel gives a wider slide with dust and loose stones. Finishing position still decides the race.
 
 ## 1.5 update
 
@@ -170,13 +215,16 @@ for module responsibilities and how to extend a track or car.
   settings and difficulty.
 - `src/race/vehicle-physics.mjs` holds driving parameters and
   `src/race/race-dynamics.mjs` defines collision and suspension behavior.
-- `src/tracks/courses.mjs` defines the routes and `src/tracks/lakeside/`
-  contains the Lakeside GP scene.
+- `src/tracks/courses.mjs` defines the routes. The scenes for Lakeside GP and
+  Alpine Pass live in `src/tracks/lakeside/` and `src/tracks/alpine/`.
+  Both use `src/tracks/structures.js` for bridges and timber buildings.
 - `src/vehicles/catalog.js` holds model dimensions, paint and camera positions.
   `src/vehicles/mclaren-art.js` and `src/vehicles/mclaren-cockpit.js` control
-  the imported car's appearance.
-- `src/render/` holds live camera and scene effects. `src/ui/` builds the
-  garage previews and race display.
+  the McLaren. The Puma uses `puma-art.js` and `puma-cockpit.js`.
+  Both use `vehicle-finish.js` for reflections and shadows.
+- `src/render/conditions.js` sets the weather and track lights.
+  `src/ui/garage.js` handles loading, the display size and car details.
+  `src/vehicles/instruments.js` keeps the steering wheel and race display in sync.
 
 ## GitHub Pages
 
@@ -194,6 +242,7 @@ Run the first command with Node.js. The browser checks use Chrome on macOS and t
 
 ```sh
 node --test test/*.test.mjs
+OCTANE_PREVIEW=1 OCTANE_DRIFT=1 OCTANE_FULL_RACE=1 OCTANE_URL='http://127.0.0.1:8123/index.html?car=puma&laps=1&items=off&mute=1' node test/cdp-test.mjs
 OCTANE_FULL_RACE=1 OCTANE_URL='http://127.0.0.1:8123/index.html?laps=1&items=off&mute=1' node test/cdp-test.mjs
 OCTANE_DEMO=1 OCTANE_BIKE=1 OCTANE_ITEMS=1 OCTANE_URL='http://127.0.0.1:8123/index.html?full=1&car=pelican&track=cape&items=off&laps=1' node test/cdp-test.mjs
 OCTANE_DEBUG_PORT=9335 OCTANE_URL=http://127.0.0.1:8123/index.html node test/garage-test.mjs
@@ -269,6 +318,57 @@ The photograph-based material maps and HDR sky are from Poly Haven, under CC0. T
 
 `assets/RGBELoader.js` is Three.js r160's HDR image loader, available under the MIT license together with `three.module.js`.
 
+## Vehicle scale and garage previews
+
+One world unit is one metre. The [catalog](../src/vehicles/catalog.js)
+sets the size for the garage, player and rivals. The body width excludes
+mirrors. Height excludes antennas. The wheels keep their radius and stay
+on the road when the body is fitted. The camera keeps a steady distance
+as you turn a car. It moves back for the long truck and, in the shorter
+track preview, for the tall Pelican rider. The garage has no size labels.
+
+| Vehicle | Scale reference |
+| --- | --- |
+| Ferrari GT | [Ferrari 296 GTB technical sheet, p. 15](https://cdn.ferrari.com/cms/network/media/pdf/CS_296_GTB_final_ita_update.pdf#page=15) |
+| Mazda 6 Sport | [2021 Mazda6 sedan, including the front plate](https://www.mazdausa.com/static/manuals/2021/mazda6/contents/10020101.html) |
+| Golf GTI | [Volkswagen Golf Mk8 GTI, Australian specifications](https://www.volkswagen.com.au/idhub/content/dam/onehub_pkw/importers/au/pdfs/showroom-brochures-live/golf/MY24.5_Golf_Full_Brochure_pdf.pdf#page=28) |
+| Family Van | [2021 Honda Odyssey EX](https://hondanews.com/en-US/honda-automobiles/releases/release-fe66e016dfbb4b20cd0267afd104156c-2021-odyssey-specifications-features) |
+| Puma Rally1 | [Ford wheelbase](https://www.fordpresse.be/content/documents/news/2022/2022_01_15_m_sport_ford_puma_hybrid_rally1_en.pdf#page=3) and [Rally1 width limit](https://www.fordrstteam.com/rallye/histoire-de-ford-en-rallye/ford-puma-rally1-hybrid/). Length and height come from the supplied model. |
+| McLaren F1 Concept and F1 Prototype | Both use the [2025 FIA width and wheelbase limits, section 3.4](https://www.fia.com/sites/default/files/documents/fia_2025_formula_1_technical_regulations_-_issue_03_-_2025-04-07.pdf#page=15). Each body has its own length. Height follows the concept model. [McLaren's specification](https://www.mclaren.com/racing/formula-1/2025/mcl39-technical-specification/) does not give full body dimensions. |
+| Kestrel R5 | Original hatchback with the [Škoda Fabia R5 class width](https://www.skoda-motorsport.com/en/skoda-fabia-rally2-a-rally2-evo/). Length and spoiler height follow the game body. |
+| Haul Truck | The [Volvo FH 6×2 rigid drawing](https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fh62rt3a_prt_prt.pdf#page=1) gives the cab height, front overhang, wheelbase and rear axle spacing. The game uses its own cargo box and a short rear overhang within the range in the drawing. |
+| Comet 36, Manta 82, Duck Kart and Pelican Sprint | Original vehicles. The scale comes from their wheels, axles and bodies, including the riders. The Duck retains its short kart wheelbase and F1 handling. |
+
+Both views use the same rotating 3D previews. The garage loads only the
+smaller `-garage.glb` files for the imported cars. Other models use fewer
+mesh segments and skip the player cockpit. The garage keeps up to three
+previews and releases them at race start. Only the selected car gets a
+full player model. Restart reuses it.
+
+The preview files ship with the game. To rebuild them offline, run
+`node scripts/prepare-garage.mjs` from the repository root with
+`@gltf-transform/core`, `@gltf-transform/extensions` and
+`@gltf-transform/functions` at 4.5.1, `meshoptimizer` at 1.3.0 and
+`sharp` at 0.35.6. These packages are only for the optional art tool.
+
+## Ford Puma Rally1
+
+[Drive the Puma](../index.html?car=puma&items=off&mute=1) or
+[enter a full grid](../index.html?full=1&car=puma&track=mesa&items=off&mute=1).
+It uses the game's five-speed rally tuning and the Kestrel's items. Both
+rally cars get extra grip on gravel and snow. On Lakeside GP and Alpine
+Pass, the Puma and McLaren use the same live reflections and close-range
+shadows with normal graphics settings.
+
+[2021 | Ford Puma Rally1](https://sketchfab.com/3d-models/2021-ford-puma-rally1-b66d0653ceec4a9dbe9e51ef6e0153ce)
+by [kevin (ケビン)](https://sketchfab.com/sohyalebret) is listed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The release includes the unchanged supplied file and
+[artist credit](../assets/vehicle-previews/puma-credit.txt). The garage
+copy has a lighter mesh and smaller textures. The game adjusts the finish,
+glass and lights, rigs the wheels and cockpit controls and adds the dash,
+gloves and sleeves.
+
 ## McLaren F1 Concept
 
 Open the game with `?car=mclaren` to select McLaren F1 Concept. The original
@@ -279,7 +379,7 @@ its own livery, wheel meshes and cockpit camera.
 
 The 84.3 MB game-ready GLB lives in
 `assets/vehicle-previews/mclaren-mcl39.glb` and is part of the static build.
-It is loaded on selection, not when driving other cars.
+The game loads this file when you start a race in the McLaren.
 
 **Asset credit:** [F1 2025 McLaren MCL39](https://sketchfab.com/3d-models/f1-2025-mclaren-mcl39-c6194270002b401bb25be7e35ab56e34)
 by **shunqi**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -287,7 +387,7 @@ It is an original model with McLaren-inspired livery, not a scanned or
 official McLaren chassis. The game resizes some textures for delivery,
 rescales the model and splits the wheel and aero blade meshes for animation.
 The steering wheel, gloves and lamps use extra Three.js geometry.
-The GLB file is unchanged.
+The race GLB is unchanged. The garage copy has fewer triangles and smaller textures.
 
 The Three.js r160 loader and geometry utilities are under the existing
 MIT notice in `assets/THREE-LICENSE.txt`.
@@ -301,7 +401,11 @@ meshes. The bridge, pit buildings, road markings and flags are original
 Three.js geometry and canvas textures. The sky uses the existing Industrial
 Sunset panorama with a separate sun disc and warm light.
 
-### Lakeside GP art credits
+### Lakeside GP and Alpine Pass art credits
+
+Alpine Pass reuses the pine, fir and rock textures below. Its shaders add snow
+to branches and ledges. The route, viaduct, ski lifts, village and signs use
+original Three.js geometry and canvas drawings.
 
 These [Poly Haven assets](https://polyhaven.com/license) use **CC0**. They can be
 modified and redistributed, including for commercial use.

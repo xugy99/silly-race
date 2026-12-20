@@ -1,4 +1,4 @@
-import {timberCabins} from './lake-shore.js';
+import { structures, timberCabins } from '../structures.js';
 import * as T from 'three';
 import { seeded, paintTexture, scatter } from '../../shared/art.js';
 
@@ -8,43 +8,6 @@ const point=(track,i,x=0,y=0)=>{
   const p=track.pos[j].clone().addScaledVector(track.right[j],x);
   p.y+=y;return p;
 };
-
-// Keep beams, posts and rail fittings in small spatial batches so the
-// shadow camera and mirror can discard whole sections.
-function structures(scene){
-  const lamps=[];
-  const batches=new Map(),box=new T.BoxGeometry(),axis=new T.Vector3(0,0,1);
-  const metal=new T.MeshStandardMaterial({roughness:.51,metalness:.34,envMapIntensity:.62});
-  function add(p,w,h,l,c,rotation){
-    const region=Math.floor(p.x/120)+','+Math.floor(p.z/120);
-    if(!batches.has(region))batches.set(region,[]);
-    const q=typeof rotation==='number'?new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),rotation):rotation;
-    batches.get(region).push([new T.Matrix4().compose(p,q,new T.Vector3(w,h,l)),c]);
-  }
-  return {
-    block(p,w,h,l,c,yaw=0){add(p,w,h,l,c,yaw);},
-    lamp(p,w,h,l,yaw=0,strength=1,color=0xffa34a){
-      lamps.push([p.x,p.y,p.z,w,h,l,yaw,new T.Color(color).multiplyScalar(strength*2.3)]);
-    },
-    beam(a,b,w,h,c){
-      const delta=b.clone().sub(a);
-      // Keep beams level in cross section on sloped and curved spans.
-      const matrix=new T.Matrix4().lookAt(b,a,T.Object3D.DEFAULT_UP);
-      const q=delta.x||delta.z?new T.Quaternion().setFromRotationMatrix(matrix):
-        new T.Quaternion().setFromUnitVectors(axis,delta.clone().normalize());
-      add(a.clone().lerp(b,.5),w,h,delta.length()+.008,c,q);
-    },
-    flush(){
-      scatter(scene,box,new T.MeshBasicMaterial(),lamps,false);
-      for(const parts of batches.values()){
-        const mesh=new T.InstancedMesh(box,metal,parts.length);
-        parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c));});
-        mesh.castShadow=mesh.receiveShadow=true;
-        scene.add(mesh);
-      }
-    }
-  };
-}
 
 function ribbon(scene,track,material,left,right,start=0,end=track.N,period=1){
   const positions=[],uv=[],indices=[];

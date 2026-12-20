@@ -7,17 +7,17 @@ export function setConditions({scene,track,renderer,conditions,courseKey,night:c
   const {time,weather}=conditions;
   const rain=weather==='rain',night=time==='night';
   const originalTime=courseKey==='lake'||courseKey==='mesa'?'dusk':'day';
-  if(rain||night||cityCourse||time!==originalTime){
+  if(rain||night||cityCourse||courseKey==='alpine'||time!==originalTime){
     if(sunSprite)sunSprite.visible=false;
     replaceSky(scene,renderer,dirLight,sun,time,rain,LOWFX);
   }
-  const spacing=6; // Six samples between masts. The track wraps after 720 samples.
+  const spacing=6; // Both route sample counts are multiples of twelve for alternating masts.
   const lamps=night?floodlights(scene,track,CFG.trackHalfWidth,spacing,LOWFX):null;
   const drops=rain?rainfall(scene,LOWFX,night):null;
   if(night||rain)lightSurface(scene.getObjectByName('racing-surface'),track,spacing,night,rain);
-  return (subject,clock)=>{
+  return (subject,clock,covered)=>{
     lamps?.(subject.s/track.ds);
-    drops?.(clock,subject.speed,subject.yaw);
+    drops?.(clock,subject.speed,subject.yaw,covered);
   };
 }
 
@@ -225,7 +225,8 @@ function rainfall(scene,low,night){
   });
   const drops=new T.LineSegments(geometry,material);
   drops.frustumCulled=false;drops.layers.set(1);drops.renderOrder=6;scene.add(drops);
-  return (clock,speed,yaw)=>{
+  return (clock,speed,yaw,covered)=>{
+    drops.visible=!covered;
     uniforms.clock.value=clock;
     uniforms.velocity.value.set(-Math.sin(yaw)*speed,0,-Math.cos(yaw)*speed);
   };

@@ -191,10 +191,10 @@ export function createSimulation({
       P.wrongWay = fwdDot < -0.25;
     }
 
-    syncPlayerMesh(dt);
+    syncPlayerMesh(dt,!auto && tug);
   }
 
-  function syncPlayerMesh(dt) {
+  function syncPlayerMesh(dt,handbrake=false) {
     const P = player;
     const grp = P.car.group;
     grp.position.copy(P.pos);
@@ -221,7 +221,7 @@ export function createSimulation({
     }
     const gear=P.speed<-.5?-1:gearFor(playerV,P.speed);
     updateShift(P,gear,dt);
-    P.car.turnWheel(mclaren?-1.9*Math.tanh(steerAngle*4):-wheelInput*1.65,P.shift);
+    P.car.turnWheel(mclaren?-1.9*Math.tanh(steerAngle*4):-wheelInput*1.65,P.shift,handbrake,dt);
     P.car.pedal?.(P.speed,dt,wheelInput,P.yaw+P.drift,P.motion.air,P.shift);
     P.car.pig?.pose(wheelInput,P.motion.load);
     const body=P.car.chassis.rotation;

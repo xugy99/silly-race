@@ -154,7 +154,12 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
   transform:translate(-50%,-50%) scale(var(--fit,1)); overflow:hidden;
   --orange:#ff802d; --line:#ffffff30; --muted:#b0b9c6;
 }
+/* Fit the 0% screen even while the JavaScript modules are downloading. */
+@supports (transform:scale(calc(100vw / 1280px))) {
+  #screen {--fit:min(100vw / 1280px,100vh / 720px)}
+}
 #app,canvas.game {width:100%;height:100%}
+#loading:not(.hidden) ~ #menu {visibility:hidden}
 #menu, #loading {position:absolute;inset:0;z-index:20;color:#f7f8fc;user-select:none}
 #menu {
   background:linear-gradient(0deg,#080b11 0%,#080b11f7 19%,transparent 40%),
@@ -181,10 +186,13 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 #menu .utilities button, #menu #backToCar {gap:10px;font-size:15px;font-weight:600;color:#e3e6ee;padding:10px 0}
 #menu .utilities button:hover,#menu #backToCar:hover {color:var(--orange)}
 #menu .utilities svg {width:20px;height:20px}
-#viewSwitch {position:absolute;left:50%;transform:translateX(-50%);height:100%;gap:36px}
-#viewSwitch button {height:100%;font-size:17px;color:var(--muted);font-weight:700;border-bottom:3px solid transparent;padding:3px 8px 0}
-#viewSwitch button:hover {color:white}
-#viewSwitch [aria-pressed="true"] {color:white;border-color:var(--orange)}
+#soloTracks {display:none}
+.solo #soloTracks {display:flex}
+#viewSwitch,#soloTracks {position:absolute;left:50%;transform:translateX(-50%);height:100%;gap:36px}
+:is(#viewSwitch,#soloTracks) button {height:100%;gap:10px;font-size:17px;color:var(--muted);font-weight:700;border-bottom:3px solid transparent;padding:3px 8px 0}
+:is(#viewSwitch,#soloTracks) button:hover {color:white}
+:is(#viewSwitch,#soloTracks) [aria-pressed="true"] {color:white;border-color:var(--orange)}
+#soloTracks [aria-pressed="true"] svg {color:var(--orange)}
 #menu #controls {
   position:absolute;z-index:3;top:72px;right:42px;padding:22px 28px;background:#10151efc;
   border:1px solid var(--line);box-shadow:0 14px 44px #0009;display:grid;grid-template-columns:auto auto;gap:12px 24px;
@@ -197,8 +205,6 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
   font-weight:700;letter-spacing:2px;font-size:13px;line-height:1.25;color:var(--muted);text-transform:uppercase
 }
 .eyebrow {color:var(--orange);letter-spacing:2.6px}
-.solo .eyebrow {display:flex;align-items:center;gap:13px}
-.solo .eyebrow:before {content:'';height:2px;background:currentColor;width:34px}
 #menu .step {height:34px;width:36px;border:1px solid var(--line);border-radius:4px;background:#ffffff09}
 #menu .step:before {content:'';width:8px;height:8px;border:solid white;border-width:2px 2px 0 0;transform:translateX(2px) rotate(-135deg)}
 #menu .next:before {transform:translateX(-2px) rotate(45deg)}
@@ -230,9 +236,13 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 #trackStats {color:#bec6d3;display:block;font-size:14px;margin-top:3px}
 #carStage,#trackStage {position:absolute;touch-action:none;cursor:grab}
 #carStage {top:86px;bottom:190px;left:395px;right:12px}
+#carStage[aria-busy="true"] {cursor:progress}
 #carStage:active,#trackStage:active {cursor:grabbing}
 .note {position:absolute;right:48px;top:499px;gap:8px;color:#d2dae4;font-size:14px;text-shadow:0 1px 6px black}
 #menu .note svg {width:26px}
+#modelCredit {display:none;color:inherit;text-underline-offset:3px;margin-right:16px}
+#menu[data-vehicle-art="puma"] #modelCredit {display:inline}
+#modelCredit:hover {color:var(--orange)}
 #menu #backToCar, #trackStage {display:none}
 #menu.trackView {background:linear-gradient(0deg,#080b11 10%,transparent 28%)}
 .trackView #trackStage {display:block;top:208px;left:12px;width:436px;height:298px}
@@ -277,7 +287,7 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 #menu #startbtn:focus-visible {outline-offset:-6px}
 #menu #startbtn svg {width:25px;height:25px;stroke-width:2.4}
 #startbtn kbd {font:700 12px system-ui;background:none;border:1px solid #2215098f;padding:3px 7px}
-.solo #menu :is(#trackPrev,#trackNext,#carPrev,#carNext,#watchDemo,#viewSwitch,#itemsToggle,#opponents,.full),
+.solo #menu :is(#watchDemo,#viewSwitch,#itemsToggle,#opponents,.full),
 .solo #topleft > div:has(#posval) {display:none}
 .solo #vehicle {top:143px}
 .solo #menu #carModel {height:149px}

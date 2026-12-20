@@ -1,7 +1,9 @@
+const DEFAULT_SAMPLES=720;
+
 export function createRaceConfig() {
   return {
     laps: 3,
-    samples: 720,
+    samples: DEFAULT_SAMPLES,
     trackHalfWidth: 7.0,
     wallLimit: 6.2,
     vMax: 95,            // m/s (~342 km/h)
@@ -16,6 +18,7 @@ export function createRaceConfig() {
 }
 
 export function configureCourse(config, course) {
+  config.samples = course.samples ?? DEFAULT_SAMPLES;
   config.trackHalfWidth = course.width;
   config.wallLimit = course.width - .8;
   config.alatMax = course.snow ? 7 : course.gravel ? 9 : 26;

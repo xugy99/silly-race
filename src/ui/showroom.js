@@ -112,34 +112,16 @@ export async function makeShowroom(renderer,sky,low){
   vehicleScene.environment=scene.environment;
   const vehicleKey=key.clone();vehicleKey.castShadow=false;
   vehicleScene.add(fill.clone(),vehicleKey,rim.clone());
-  const closeUp=new T.PerspectiveCamera(30,1,.1,100);
+  const closeUp=new T.PerspectiveCamera(16,1,.1,100);
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  let distance,height,aim,turn=-.105,drag=null;
-  const subjects=new WeakMap();
-  let currentGroup=null;
-  const artVersion=new WeakMap();
-  const corners=[],projected=new T.Box3(),point=new T.Vector3(),transform=new T.Matrix4();
-  // Fit the solid parts, excluding transparent contact shadows and hidden
-  // cockpit parts. Cache the local dimensions as the user cycles tracks.
-  function frameBody(group){
-    if(!subjects.has(group)){
-      const box=new T.Box3(),part=new T.Box3();
-      group.updateWorldMatrix(true,true);
-      const inverse=group.matrixWorld.clone().invert();
-      group.traverseVisible(o=>{
-        if(!o.isMesh || o.material.depthWrite===false)return;
-        const source=o.isInstancedMesh?o:o.geometry;
-        if(!source.boundingBox)source.computeBoundingBox();
-        transform.multiplyMatrices(inverse,o.matrixWorld);
-        box.union(part.copy(source.boundingBox).applyMatrix4(transform));
-      });
-      subjects.set(group,box);
-    }
-    const {min,max}=subjects.get(group);
-    corners.length=0;
-    for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
-      corners.push(new T.Vector3(x,y,z));
-    }
+  let size,turn=-.105,drag=null;
+  let currentGroup;
+  // Keep one scale across the lineup. Reserve enough room for the
+  // largest projected angle before the user starts dragging.
+  function frameCar(camera,radius,aim=Math.max(.72,size.height*.5),tilt=.147){
+    camera.position.set(.777*radius,aim+radius*tilt,-.63*radius);
+    camera.lookAt(0,aim,0);
+    camera.updateProjectionMatrix();
   }
   function rotate(){
     pivot.rotation.y=turn+(motion.matches?0:.12*Math.sin(performance.now()*.00038));
@@ -172,43 +154,20 @@ export async function makeShowroom(renderer,sky,low){
     },
     show(car){
       const {group,v}=car;
-      const kind=car.kind==='mclaren'?'f1':car.kind;
-      if(currentGroup!==group&&currentGroup?.parent===pivot)pivot.remove(currentGroup);
+      if(currentGroup!==group)currentGroup?.removeFromParent();
       currentGroup=group;
-      const truck=kind==='truck',duck=kind==='duck';
-      pivot.add(group);group.position.set(0,0,0);group.rotation.set(0,0,0);
-      distance=kind==='pelican'?9.65:truck?16.8:duck?7.58:car.pig?8.65:car.kind==='f1'?11.2:kind==='f1'?10.65:kind==='van'?10.8:9.44;
-      if (artVersion.get(group)!==group.userData.vehicleArt) {
-        subjects.delete(group);
-        artVersion.set(group,group.userData.vehicleArt);
-      }
-      frameBody(group);
-      height=truck?2.49:duck?1.31:kind==='f1'?1.44:1.58;
-      aim=kind==='pelican'?1.32:truck?1.47:duck?.85:car.pig?.88:kind==='van'?.84:.67;
-      shadow.scale.set(v.wheelX*3.7,truck?10.6:duck?2.79:v.base+2.86,1);
+      size=v;
+      pivot.add(group);
+      shadow.scale.set(v.width*1.52,v.length*1.24,1);
     },
     renderVehicle(rect){
       if(!rect.width||!rect.height)return;
       if(pivot.parent!==vehicleScene)vehicleScene.add(pivot);
       rotate();
       closeUp.aspect=rect.width/rect.height;
-      closeUp.position.set(.777*distance,height+.064*distance,-.63*distance);
-      closeUp.zoom=1;
-      closeUp.lookAt(0,aim,0);
-      closeUp.updateProjectionMatrix();
-      // Project the corners after rotation so a long truck and a tall
-      // kart both fit inside the vehicle stage.
-      closeUp.updateMatrixWorld();
-      pivot.updateMatrix();
-      transform.multiplyMatrices(closeUp.projectionMatrix,closeUp.matrixWorldInverse).multiply(pivot.matrix);
-      projected.makeEmpty();
-      for(const v of corners)projected.expandByPoint(point.copy(v).applyMatrix4(transform));
-      const {min,max}=projected;
-      closeUp.zoom=Math.min(1.84/(max.x-min.x),1.67/(max.y-min.y));
-      closeUp.updateProjectionMatrix();
-      closeUp.projectionMatrix.elements[8]=(min.x+max.x)*.5*closeUp.zoom;
-      closeUp.projectionMatrix.elements[9]=(min.y+max.y)*.5*closeUp.zoom;
-      closeUp.projectionMatrixInverse.copy(closeUp.projectionMatrix).invert();
+      // A longer lens keeps the nose and tires inside this shallow
+      // viewport even when the car points straight at the camera.
+      frameCar(closeUp,Math.max(11.8,size.height*5.85),size.height*.46,.115);
       const y=HEIGHT-rect.bottom;
       renderer.setViewport(rect.left,y,rect.width,rect.height);
       renderer.setScissor(rect.left,y,rect.width,rect.height);
@@ -223,10 +182,8 @@ export async function makeShowroom(renderer,sky,low){
     frame(camera){
       if(pivot.parent!==scene)scene.add(pivot);
       rotate();
-      const radius=distance*.79;
-      camera.position.set(.777*radius,height+.28,-.63*radius);
-      camera.lookAt(0,aim,0);
-      camera.fov=34;camera.updateProjectionMatrix();
+      camera.fov=34;
+      frameCar(camera,Math.max(9,size.length*1.6,size.height*4.1));
       // Lens shift keeps the car to the right of its specs.
       camera.projectionMatrix.elements[8]=-.218;
       camera.projectionMatrix.elements[9]=-.15;

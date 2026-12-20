@@ -6,6 +6,8 @@ const byId=id=>document.getElementById(id);
 export const WIDTH=1280, HEIGHT=720;
 export function fitScreen(){
   const screen=byId('screen');
+  // Older browsers need a fallback for dividing two lengths in CSS.
+  if(getComputedStyle(screen).getPropertyValue('--fit'))return;
   const fit=()=>screen.style.setProperty('--fit',Math.min(innerWidth/WIDTH,innerHeight/HEIGHT));
   fit();
   window.addEventListener('resize',fit);
@@ -14,7 +16,7 @@ export function fitScreen(){
 export function showSpecs(vehicle,gravel,index,total){
   const name=byId('carName');
   const label=vehicle.label;
-  name.textContent=label.length>10?label.replace(' ','\n'):label;
+  name.textContent=vehicle.displayName??(label.length>10?label.replace(' ','\n'):label);
   if(total>1)byId('vehicleNumber').textContent='Car '+String(index+1).padStart(2,'0')+' / '+total;
   byId('topSpeed').textContent=Math.round(vehicle.top*3.6);
   byId('weight').textContent=vehicle.mass;
@@ -54,9 +56,9 @@ export function loadingScreen(menu){
       report(0,label);
     },
     report,
-    model(event){
-      if(event.total>0)report(20+60*event.loaded/event.total,
-        event.loaded===event.total?'Unpacking the McLaren':'Loading the McLaren');
+    model(event,label,start=20,span=60){
+      if(event.total>0)report(start+span*event.loaded/event.total,
+        (event.loaded===event.total?'Unpacking ':'Loading ')+label);
     },
     async reveal(){
       report(100,'Ready');

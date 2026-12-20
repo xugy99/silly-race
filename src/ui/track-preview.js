@@ -1,3 +1,4 @@
+import { bridge, gallery, liftSites } from '../tracks/alpine/sites.js';
 import { WIDTH, HEIGHT } from './garage.js';
 import * as T from 'three';
 import { scatter, seeded, paintTexture } from '../shared/art.js';
@@ -25,8 +26,8 @@ function model(key,track,course){
   const [low,high,rock,accent]=palettes[key];
   const box=new T.Box3().setFromPoints(track.pos);
   const center=box.getCenter(new T.Vector3());
-  const pos=track.pos.map(p=>new T.Vector3(p.x-center.x,p.y*3.3,p.z-center.z));
-  const n=pos.length,width=course.width*1.8;
+  const pos=track.pos.map(p=>new T.Vector3(p.x-center.x,p.y*(alpine?1.13:3.3),p.z-center.z));
+  const n=pos.length,width=course.width*(alpine?3.12:1.8);
   const lake=key==='lake'?new T.Vector3():null;
   if(lake){
     const plateau=pos.filter(p=>p.y>19.8);
@@ -64,14 +65,19 @@ function model(key,track,course){
     const hills=smoothstep(distance,22,117);
     const wave=Math.sin(.027*x+.019*z)+Math.cos(.033*z-.008*x)+.37*Math.sin(x*.09+z*.05);
     // Blend the two hillsides into one plateau between distant corners.
-    const plateau=night?1:alpine?22:11;
+    const plateau=night?1:alpine?9+155*smoothstep(-z-center.z,85,1270):11;
     let h=T.MathUtils.lerp(y,plateau,smoothstep(distance,25,77))-3.8+
       hills*(night?-1:((alpine?14:7)*(1.36+wave)));
+    if(alpine){
+      h=T.MathUtils.lerp(y-10,h-8,smoothstep(distance,26,75));
+      const reservoir=Math.hypot((x+center.x-557)/246,(z+center.z+93)/174);
+      h=T.MathUtils.lerp(-1,h,smoothstep(reservoir,.84,1.04));
+    }
     if(lake)h=T.MathUtils.lerp(-4,h,smoothstep(Math.hypot(x-lake.x,z-lake.z),142,179));
     return {h,distance,wave};
   }
   const vertices=[],indices=[],colors=[],rim=[];
-  const segments=144,rings=53;
+  const segments=alpine?262:144,rings=alpine?94:53;
   const color=new T.Color(),light=new T.Color(high);
   const layers=[[-7,1,rock],[-32,.989,rock],[-34,.986,0x18232f],[-39,.983,0x293540],
     [-41,.98,accent],[-48,.974,0x101723]];
@@ -85,6 +91,7 @@ function model(key,track,course){
         y=h+(random()-.5)*smoothstep(distance,20,62)*6;
         const tint=clamp(.57+.13*wave+random()*.12,0,1);
         color.setHex(low).lerp(light,tint).multiplyScalar(.68+.32*smoothstep(distance,11,38));
+        if(alpine && y<0)color.setHex(0x78b6ce);
         if(key==='cape' && dx*r+center.x<-17){y=-1;color.setHex(0x3aadc8);}
         if(j===rings)rim.push(new T.Vector3(dx*r,y,dz*r));
       }else{
@@ -142,14 +149,14 @@ function model(key,track,course){
       if(i%8===2)block(cubes,i,side*10,-16,6,32,6,0x7a8a88);
     }
   }
-  // Lay continuous edge, surface and kerb bands over the same 720
+  // Lay continuous edge, surface and kerb bands over the same
   // cross-sections that drive the race and minimap.
   const road=[],tri=[],paint=[];
   const cuts=[-1.3,-1.04,-.91,.91,1.04,1.3];
-  const roadColor=alpine?0xd6ebff:desert?0x9f4823:gravel?0xac693e:night?0x090f21:0x303b4a;
+  const roadColor=alpine?0xf8fdff:desert?0x9f4823:gravel?0xac693e:night?0x090f21:0x303b4a;
   for(let i=0;i<n;i++){
     const border=alpine?0x4890d9:gravel?0xf6cb89:night?accent:0xf6f8ef;
-    const kerb=alpine?0x779abd:night?0x5067af:gravel?0x825139:track.kAbs[i]>.004&&i%6<3?0xf44328:0xece2c9;
+    const kerb=alpine?0x314462:night?0x5067af:gravel?0x825139:track.kAbs[i]>.004&&i%6<3?0xf44328:0xece2c9;
     for(let b=0;b<5;b++){
       const k=road.length/3;
       const shade=new T.Color([kerb,border,roadColor,border,kerb][b]);
@@ -159,7 +166,7 @@ function model(key,track,course){
       tri.push(k,k+1,k+2,k,k+2,k+3);
     }
     if(!gravel && i%5===0)block(lit,i,0,.39,1.55,.3,track.ds*2.4,0xe9ecff);
-    if(i%4===0){
+    if(i%4===0 && !(alpine&&i>bridge[0]&&i<bridge[1])){
       const depth=Math.max(8,pos[i].y+4);
       block(cubes,i,0,-depth/2-1,width*2.4,depth,track.ds*4.6,night?0x10142d:0x5d5548);
     }
@@ -176,6 +183,7 @@ function model(key,track,course){
     const r=(radius(dx,dz)-20)*Math.sqrt(random());
     const x=dx*r,z=dz*r;
     const {h:y,distance}=ground(x,z);
+    if(alpine && y<0)continue;
     if(distance<width+18 || (lake && Math.hypot(x-lake.x,z-lake.z)<165))continue;
     if(key==='cape' && (x+center.x<-12 || j%6))continue;
     if(key==='blossom'){
@@ -212,7 +220,7 @@ function model(key,track,course){
       const yaw=random()*TAU;
       caps.push([x,y+h*.5-9,z,w,h,w,yaw,0x597488],[x,y+h*.8-9,z,.406*w,.413*h,.406*w,yaw,0xffffff]);
     }else{
-      const h=13+random()*24;
+      const h=alpine?20+random()*44:13+random()*24;
       const yaw=random()*TAU;
       const c=(alpine?[0x244b51,0x42716a,0x39706c]:[0x1c5239,0x408343,0x326636,0x6a9c49])[j%(alpine?3:4)];
       trees.push([x,y+h*.35-3,z,h*.29,h*.88,h*.29,yaw,c],
@@ -277,7 +285,17 @@ function model(key,track,course){
     }
   }
   if(alpine){
-    for(const i of [27,143,261,374,492,604]){
+    for(let i=bridge[0];i<bridge[1];i+=4){
+      for(const side of [-1,1]){
+        block(lit,i,side*width,14,4,32,4,0xbc3019);
+        block(lit,i,side*width,29,5,5,track.ds*4.4,0xe53d20);
+      }
+      if(i%8===0)block(lit,i,0,28,2*width,5,4,0xdf3c1e);
+    }
+    for(let i=gallery[0];i<gallery[1];i+=3){
+      block(cubes,i,0,15,2.5*width,5,track.ds*3.25,0x8398ad);
+    }
+    for(const i of liftSites){
       for(const side of [-1,1])block(cubes,i,side*36,20,3,53,4,0x334053);
       block(cubes,i,0,46,118,1.9,2,0x19273d);
       const cabin=new T.Group();
@@ -288,7 +306,7 @@ function model(key,track,course){
     }
   }
   if(key==='forest'||alpine){
-    for(const i of [36,106,197,283,402,521,617,698]){
+    for(const i of (alpine?[7,17,35,710,724,1195,1722,1784,1886,1899,1911]:[36,106,197,283,402,521,617,698])){
       const x=i%2?36:-36;
       block(cubes,i,x,6,19,17,27,0xc06733);block(cubes,i,x,16,24,5,30,alpine?0xfffffd:0x722920);
       block(lit,i,x,9,20,5,21,0xffcf74);
@@ -402,7 +420,7 @@ export function makeTrackPreview(menu,low){
     active=next;scene.add(active.root);
     uniforms.accent.value.setHex(active.accent);
     time=0;intro=motion.matches?1:0;direction=step;
-    angle=key==='lake'?-.62:.46;elevation=.88;delay=0;
+    angle=key==='lake'?-.62:key==='alpine'?-.18:.46;elevation=key==='alpine'?1.03:.88;delay=0;
     toggle(true);
   }
   const events=new AbortController();

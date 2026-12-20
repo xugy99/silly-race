@@ -2,7 +2,7 @@ import {cyclePose,pedalStep} from './bike-motion.mjs';
 import * as T from 'three';
 
 // Local -Z points forward. The fork turns independently of the crank.
-export function pelicanBike(v,color,contactMap){
+export function pelicanBike(v,color,contactMap,preview=false){
   const group=new T.Group(),chassis=new T.Group(),rider=new T.Group(),fork=new T.Group();
   const leanRoot=new T.Group(),pose=cyclePose();
   group.add(leanRoot);leanRoot.add(chassis,fork);chassis.add(rider);
@@ -12,7 +12,7 @@ export function pelicanBike(v,color,contactMap){
   const red=mat(0xf33724),blue=mat(0x07cee8,.47,.15),ink=mat(0x070e24,.2,.15);
   const lamp=new T.MeshBasicMaterial({color:0xdb1135});
   const up=new T.Vector3(0,1,0),vec=new T.Vector3();
-  const sphere=new T.SphereGeometry(1,32,22),cylinder=new T.CylinderGeometry(1,1,1,12);
+  const sphere=preview?new T.SphereGeometry(1,20,14):new T.SphereGeometry(1,32,22),cylinder=new T.CylinderGeometry(1,1,1,12);
   function add(g,geo,m,x=0,y=0,z=0){
     const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);o.castShadow=true;return o;
   }
@@ -25,7 +25,7 @@ export function pelicanBike(v,color,contactMap){
   }
   const rod=(g,m,a,b,r)=>line(add(g,cylinder,m),new T.Vector3(...a),new T.Vector3(...b),r);
   function ring(g,m,r,w,x,y,z){
-    return add(g,new T.TorusGeometry(r,w,10,56).rotateY(Math.PI/2),m,x,y,z);
+    return add(g,new T.TorusGeometry(r,w,preview?6:10,preview?40:56).rotateY(Math.PI/2),m,x,y,z);
   }
   function curve(g,m,points,r){
     const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));

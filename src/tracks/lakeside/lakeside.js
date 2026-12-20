@@ -1,3 +1,4 @@
+import { noise } from '../../shared/terrain-noise.js';
 import {rockyIslands,lakeBirds} from './lake-shore.js';
 import * as T from 'three';
 import { scatter, seeded } from '../../shared/art.js';
@@ -88,17 +89,6 @@ function dusk(scene,light,sun){
       scene.add(sky);generator.dispose();
     }
   };
-}
-
-// Seeded, continuous elevation noise. Both the rock cuttings and the far
-// ridges use world coordinates, so the view also works in the rear mirror.
-const noiseGrid=Float32Array.from({length:65536},seeded(714));
-function noise(x,z){
-  const a=Math.floor(x),b=Math.floor(z);
-  const u=smoothstep(x-a,0,1),v=smoothstep(z-b,0,1);
-  const i=(a+256*b)&65535;
-  return lerp(lerp(noiseGrid[i],noiseGrid[(i+1)&65535],u),
-    lerp(noiseGrid[(i+256)&65535],noiseGrid[(i+257)&65535],u),v);
 }
 
 function ridges(scene,rock,low,sun,sunset){

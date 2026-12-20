@@ -67,6 +67,7 @@ export function makeMirror(low){
       view.position.y+=1.29-grade*rear;
       view.lookAt(aim.set(sin,-grade-.07,cos).add(view.position));
       capture(renderer,scene,view,target,player.car.group);
+      player.car.sideMirrors?.(target.texture);
       last=now;
     }
     warn.set(0,0);

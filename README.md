@@ -1,35 +1,45 @@
 # Octane GP
 
-A browser-based 3D racing game built with Three.js.
+Race across the Lakeside GP bridge at sunset in the McLaren F1 Concept, or drift through the snow on Alpine Pass in the Ford Puma Rally1.
 
-![Garage and track preview](screenshots/main.png)
+**[Play online](https://xugy99.github.io/silly-race/)** · [Play this version locally](#play-locally) · [Game guide](docs/game-guide.md)
 
-![Driving across Lakeside GP bridge](screenshots/drive.png)
+<p>
+  <img src="screenshots/drive.png" width="49%" alt="McLaren crossing the Lakeside GP bridge at sunset">
+  <img src="screenshots/puma-drift.png" width="49%" alt="Puma driver pulling the handbrake on Alpine Pass">
+</p>
 
-## Play online
+## Your first lap
 
-Once GitHub Pages is enabled (**Settings → Pages → GitHub Actions**), play directly at:
-[https://xugy99.github.io/silly-race/](https://xugy99.github.io/silly-race/)
+The solo garage has two cars and two tracks. Use **A / D** to pick a car and **Q / E** to pick a track. Press **Enter** to start.
 
-## Launch locally
+- Hold **W** to accelerate. Steer with **A / D** and brake with **S**.
+- To drift, turn above **36 km/h** and tap **Space** with drive assist off. In the Puma cockpit, watch the driver pull the red handbrake.
+- Press **C** to switch views or **B** to turn drive assist on or off.
 
-Install Python 3 and use a WebGL-capable browser. From the repository root:
+The [full garage](docs/game-guide.md#full-garage) lets you choose from **13 vehicles and 9 tracks** and race against **10 rivals**.
+
+## Play locally
+
+You need Python 3 and a browser with WebGL. Run this from the project folder.
 
 ```sh
 ./serve.sh
 ```
 
-Open [http://127.0.0.1:8123/](http://127.0.0.1:8123/) and select **Start Race** for a solo McLaren run on Lakeside GP.
-Open the [full garage](http://127.0.0.1:8123/?full=1) for the other cars and tracks.
-Press **Ctrl+C** in the terminal to stop the server. No build step is required.
+Open the [local garage](http://127.0.0.1:8123/) or jump straight to a setup.
 
-To open directly with the McLaren F1 Concept, use [McLaren F1 Concept](http://127.0.0.1:8123/?car=mclaren&demo=0&sharp=1&items=off&mute=1).
+- [McLaren at Lakeside GP](http://127.0.0.1:8123/?car=mclaren&track=lake&time=dusk&demo=0&sharp=1&items=off&mute=1)
+- [Puma on Alpine Pass](http://127.0.0.1:8123/?car=puma&track=alpine&time=day&items=off&mute=1)
+- [All cars and tracks](http://127.0.0.1:8123/?full=1)
 
-## Credits
+Press **Ctrl+C** in the terminal to stop the server.
 
-- **McLaren F1 Concept model:** [F1 2025 McLaren MCL39](https://sketchfab.com/3d-models/f1-2025-mclaren-mcl39-c6194270002b401bb25be7e35ab56e34) by **shunqi** ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
-- See [the game guide](docs/game-guide.md) for controls, tracks, and full asset credits.
+## Vehicle models
 
-## License
+- [F1 2025 McLaren MCL39](https://sketchfab.com/3d-models/f1-2025-mclaren-mcl39-c6194270002b401bb25be7e35ab56e34) by **[shunqi](https://sketchfab.com/shunqi)**
+- [2021 | Ford Puma Rally1](https://sketchfab.com/3d-models/2021-ford-puma-rally1-b66d0653ceec4a9dbe9e51ef6e0153ce) by **[kevin (ケビン)](https://sketchfab.com/sohyalebret)**
 
-This project is licensed under the [MIT License](LICENSE). Third-party 3D models, textures, and libraries retain their respective licenses as noted in [the game guide](docs/game-guide.md).
+Both models use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Octane GP adjusts their scale, paint and lighting, animates the wheels and cockpit controls, and uses lighter copies in the garage. The game builds the other 11 vehicles in Three.js.
+
+The game code uses the [MIT License](LICENSE). See the [game guide](docs/game-guide.md#local-asset-credits) for texture, scenery and library credits.

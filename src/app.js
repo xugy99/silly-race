@@ -40,7 +40,12 @@ let level=LEVELS.Normal,itemsEnabled=true,itemSystem;
 const colors={};
 
 const VEHICLES = createVehicleCatalog();
-const VEHICLE_ORDER = solo ? ['mclaren'] : ['f1','mclaren',...BASE_VEHICLE_ORDER.slice(1)];
+const importedCars = {
+  mclaren: async () => (await import('./vehicles/mclaren-art.js')).fitMcLaren,
+  puma: async () => (await import('./vehicles/puma-art.js')).fitPuma,
+};
+const soloCars=Object.keys(importedCars);
+const VEHICLE_ORDER = solo ? soloCars : ['f1',...soloCars,...BASE_VEHICLE_ORDER.slice(1)];
 const GRID_SIZE=solo?1:DRIVERS.length+1;
 let playerV = VEHICLES.f1;
 const gridSlot=i=>({s:10+(GRID_SIZE-1-i)*8.1,lat:i%2===0?-2.4:2.4});
@@ -101,12 +106,14 @@ function setupRaceOptions(){
 }
 
 let movie,director,expose;
-let courseKey=!solo && Object.hasOwn(COURSES,params.get('track'))?params.get('track'):'lake';
+const soloTracks=[...document.querySelectorAll('#soloTracks button')];
+const courseKeys=solo?soloTracks.map(button=>button.dataset.course):Object.keys(COURSES);
+let courseKey=courseKeys.includes(params.get('track'))?params.get('track'):'lake';
 let gravel=false, night=false, worldReady=false;
 let world, mirror, cityRoad, tireMarks, particles, simulation;
 let lighting, drivingCamera;
 function selectCourse(key,direction=1){
-  if(worldReady || (G.mode==='menu' && loading.active) || (solo && key!=='lake') || !Object.hasOwn(COURSES,key))return false;
+  if(worldReady || (G.mode==='menu' && loading.active) || !courseKeys.includes(key))return false;
   courseKey=key;
   const course=COURSES[key];
   gravel=!!course.gravel;
@@ -118,6 +125,9 @@ function selectCourse(key,direction=1){
   minimap.buildMinimap(track, night, gravel);
   ui.handbrake.textContent='Drift while steering / Handbrake';
   ui.trackName.textContent=course.name;
+  if(solo){
+    for(const button of soloTracks)button.setAttribute('aria-pressed',button.dataset.course===key);
+  }
   ui.trackStats.textContent=(course.snow?'Snow':gravel?'Gravel':'Asphalt')+'  ·  '+(track.length/1000).toFixed(2)+' km';
   if(G.mode==='menu'){
     applyCarSel();
@@ -126,9 +136,8 @@ function selectCourse(key,direction=1){
   return true;
 }
 function cycleCourse(step){
-  if(solo)return;
-  const keys=Object.keys(COURSES);
-  selectCourse(keys[(keys.indexOf(courseKey)+step+keys.length)%keys.length],step);
+  const index=(courseKeys.indexOf(courseKey)+step+courseKeys.length)%courseKeys.length;
+  selectCourse(courseKeys[index],step);
 }
 function backToGarage(){
   const url=new URL(location.href);
@@ -211,21 +220,67 @@ function renderGarage(dt=0){
   }
 }
 
-async function showGarageCar() {
-  const car=player.car;
-  const mclaren=car.kind==='mclaren';
-  document.getElementById('paintColor').disabled=mclaren;
-  const needsModel=mclaren&&car.group.userData.vehicleArt!=='mclaren';
-  if(needsModel){
-    if(!loading.active)loading.begin('Preparing the McLaren');
-    ui.startbtn.disabled=true;
-    loading.report(20,'Loading the McLaren');
-    const {fitMcLaren}=await import('./vehicles/mclaren-art.js');
-    await fitMcLaren(car,renderer.capabilities.getMaxAnisotropy(),loading.model);
+// The garage keeps a small rotating cache. A slow preview can finish
+// after another selection, but only the latest choice can enter the bay.
+const carStage=document.getElementById('carStage');
+function releaseCar(car){
+  car.group.removeFromParent();
+  const resources=new Set();
+  car.group.traverse(node=>{
+    if(node.geometry)resources.add(node.geometry);
+    if(node.isInstancedMesh)resources.add(node);
+    for(const m of [node.material].flat()){
+      if(!m)continue;
+      resources.add(m);
+      for(const value of Object.values(m))if(value?.isTexture)resources.add(value);
+    }
+  });
+  for(const resource of resources){
+    resource.dispose();
+    if(resource.isTexture)resource.image?.close?.();
   }
+}
+
+async function showGarageCar(){
+  const kind=selKind, load=importedCars[kind], opening=loading.active;
+  playerV=VEHICLES[kind];
+  document.getElementById('paintColor').disabled=!!load;
+  let car=carGarage.get(kind);
+  if(!car){
+    car=buildCar(null,VEHICLES,paintFor(kind),kind,{preview:true});
+    if(load){
+      const progress=opening?event=>loading.model(event,car.v.label):undefined;
+      car.ready=load().then(fit=>fit(car,renderer.capabilities.getMaxAnisotropy(),progress,true));
+    }
+  }
+  carGarage.delete(kind);
+  carGarage.set(kind,car);
+  player.car=car;
+  if(car.ready){
+    carStage.setAttribute('aria-busy','true');
+    try{
+      await car.ready;
+    }catch(error){
+      if(carGarage.get(kind)===car){
+        carGarage.delete(kind);
+        releaseCar(car);
+      }
+      if(player.car===car && (opening||!loading.active))throw error;
+      return;
+    }
+    car.ready=null;
+    if(car!==player.car || !showroom || (!opening && loading.active))return;
+  }
+  carStage.removeAttribute('aria-busy');
   ui.menu.dataset.vehicleArt=car.group.userData.vehicleArt||'procedural';
   showroom.show(car);
-  if(loading.active){
+  for(const [key,cached] of carGarage){
+    if(carGarage.size<=3)break;
+    if(cached.ready || cached===car)continue;
+    carGarage.delete(key);
+    releaseCar(cached);
+  }
+  if(opening){
     loading.report(92,'Drawing the garage');
     await nextPaint();
     renderGarage();
@@ -238,18 +293,18 @@ let selKind = VEHICLE_ORDER.includes(params.get('car'))?params.get('car'):VEHICL
 function applyCarSel() {
   const V = VEHICLES[selKind];
   showSpecs(V,gravel,VEHICLE_ORDER.indexOf(selKind),VEHICLE_ORDER.length);
-  document.getElementById('cameraViews').textContent=selKind==='mclaren'?'Cockpit / Chase / Close':'Cockpit / Chase camera';
-  if(selKind!=='mclaren'&&G.camMode==='close')setCamera('cockpit');
+  if(solo)document.title=COURSES[courseKey].name+' · '+V.label;
+  document.getElementById('cameraViews').textContent=importedCars[selKind]?'Cockpit / Chase / Close':'Cockpit / Chase camera';
+  if(!importedCars[selKind]&&G.camMode==='close')setCamera('cockpit');
   document.getElementById('specialName').textContent=SPECIALS[selKind].name;
   document.getElementById('moveName').textContent=ITEMS[selKind].name;
   document.getElementById('paintColor').value=hexString(paintFor(selKind));
   if (G.mode === 'menu') {
-    selectPlayerCar();
     return showGarageCar().catch(showError);
   }
 }
 function cycleCar(d) {
-  if(solo)return;
+  if(loading.active)return;
   const i = VEHICLE_ORDER.indexOf(selKind);
   selKind = VEHICLE_ORDER[(i + d + VEHICLE_ORDER.length) % VEHICLE_ORDER.length];
   applyCarSel();
@@ -299,7 +354,7 @@ window.addEventListener('keydown', (e) => {
   if(e.target.matches?.('input[type=radio]')){
     if(e.code==='Space'||e.code.startsWith('Arrow'))return;
   }else if(e.target.closest?.('select,input'))return;
-  if(e.target.closest?.('button') && (e.code==='Space'||(e.code==='Enter'&&G.mode!=='menu')))return;
+  if(e.target.closest?.('button,a') && (e.code==='Space'||e.code==='Enter'))return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if(e.code==='Enter' && G.mode==='menu')e.preventDefault();
   if (!e.repeat) onPress(e.code);
@@ -385,23 +440,14 @@ function resetRace() {
   ui.wrongway.classList.add('hidden');
 }
 
-function selectPlayerCar() {
-  playerV = VEHICLES[selKind];
-  if (!player.car || player.car.kind !== selKind) {
-    if (player.car) player.car.group.visible=false;
-    if (!carGarage.has(selKind)) carGarage.set(selKind,makeCar(paintFor(selKind),true,selKind));
-    player.car=carGarage.get(selKind);player.car.group.visible=true;
-  }
-}
-
 // Only allocate the selected environment and its rivals. Restarts reuse it.
 function prepareWorld(){
   if(worldReady)return;
   world = createCourseWorld({ scene, renderer, track, courseKey, CFG, LOWFX, gravel, night, conditions,
     ...lighting, gridSlot, GRID_SIZE });
   ({ cityRoad, tireMarks } = world);
-  if(courseKey==='lake' && !LOWFX && !filming){
-    expose=filmPass(renderer,{...COURSES.lake,night:conditions.time==='night'},{
+  if((courseKey==='lake'||courseKey==='alpine') && !LOWFX && !filming){
+    expose=filmPass(renderer,{...COURSES[courseKey],night:conditions.time==='night'},{
       sun:lighting.sun,glare:conditions.time!=='night'&&conditions.weather==='clear',sharp:params.has('sharp')});
   }
   particles = createParticles(scene, camera, gravel);
@@ -424,7 +470,7 @@ function buildGrid(){
   rivals.forEach((kind,i)=>{
     const v=VEHICLES[kind],colorHex=paintFor(kind);
     ais.push({
-      name:DRIVERS[i],colorHex,skill:level.pace*(1-.012*i),car:makeCar(colorHex,false,kind,i+1),
+      name:DRIVERS[i],colorHex,skill:level.pace*(1-.012*i),car:makeCar(colorHex,kind,{raceNumber:i+1}),
       top:v.top,accel:v.accel,brake:v.brake,gripFrac:Math.min(1,Math.sqrt(v.grip/CFG.alatMax)),
       pos:new THREE.Vector3(),yaw:0,speed:0,idx:0,s:0,sPrev:0,lat:0,latBase:0,phase:0,
       lap:0,lapStart:0,best:0,finished:false,totalTime:0,
@@ -456,7 +502,17 @@ async function startRace() {
     try{
       preview.dispose();preview=null;
       showroom.dispose();showroom=null;
+      for(const car of carGarage.values()){
+        if(car.ready)car.ready.then(()=>releaseCar(car),()=>releaseCar(car));
+        else releaseCar(car);
+      }
       carGarage.clear();
+      player.car=makeCar(paintFor(selKind),selKind,{player:true});
+      if(importedCars[selKind]){
+        const fit=await importedCars[selKind]();
+        await fit(player.car,renderer.capabilities.getMaxAnisotropy(),
+          event=>loading.model(event,playerV.label,5,35));
+      }
       await loadCourse(THREE.DefaultLoadingManager,prepareWorld,loading.report);
       loading.report(94,'Preparing the grid');
       await nextPaint();
@@ -476,6 +532,7 @@ async function startRace() {
   if(first){
     simulation.syncPlayerMesh(0);
     drivingCamera.updateCamera(0,playerV,gravel);
+    drawInstruments();
     world.frame(player,player,0,camera,-G.countdown);
     drawRace(performance.now(),0);
     await loading.reveal();
@@ -496,7 +553,7 @@ function togglePause() {
   } else if (G.mode === 'racing' || G.mode === 'countdown') {
     G.prevMode = G.mode;
     G.mode = 'paused';
-    AudioSys.update(0,0,false);
+    AudioSys.update(0,0,false,playerV,0);
     ui.paused.classList.remove('hidden');
   }
 }
@@ -589,6 +646,11 @@ function stepRace(h) {
   }
 }
 
+function drawInstruments(){
+  updateHud({ ui, G, player, playerV, CFG, track, gravel, itemsEnabled, itemSystem });
+  minimap.drawMinimap(track, player, ais);
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - lastNow) / 1000, director ? .12 : .05);
@@ -626,10 +688,7 @@ function frame(now) {
     AudioSys.update(player.speed, thr,
       G.mode === 'racing' || G.mode === 'countdown' || G.mode === 'finished', playerV, player.drift);
 
-    if (!director && G.mode !== 'menu') {
-      updateHud({ ui, G, player, playerV, CFG, track, gravel, itemsEnabled, itemSystem });
-      minimap.drawMinimap(track, player, ais);
-    }
+    if (!director && G.mode !== 'menu') drawInstruments();
 
     const subject=director?.subject||player;
     world?.frame(subject,player,G.time,camera,G.mode==='countdown'?-G.countdown:G.time);
@@ -712,7 +771,7 @@ async function boot() {
 
   if(solo){
     document.body.classList.add('solo');
-    document.title='Lakeside GP · McLaren F1';
+    for(const button of soloTracks)button.onclick=()=>selectCourse(button.dataset.course);
     document.querySelector('#paused .garageReturn').textContent='Garage · G';
   }
   preview=makeTrackPreview(ui.menu,LOWFX);
@@ -724,6 +783,11 @@ async function boot() {
   document.getElementById('backToCar').onclick=preview.car;
   if(params.get('view')==='track')viewTrack();
   bindHelp(ui.menu);
+  // Pointer users can press Enter to start after clicking a selector.
+  // Keep native Enter and Space activation for keyboard-focused buttons.
+  ui.menu.addEventListener('click',event=>{
+    if(event.detail>0)event.target.closest('button')?.blur();
+  });
   setupRaceOptions();
   ui.trackPrev.onclick=()=>cycleCourse(-1);
   ui.trackNext.onclick=()=>cycleCourse(1);
@@ -749,7 +813,7 @@ async function boot() {
       const url=new URL(location.href);url.searchParams.delete('resume');
       history.replaceState(null,'',url.href);
     }
-    if(!solo)movie=idleMovie(()=>G.mode==='menu'&&!loading.active,!returning&&params.get('demo')!=='0',LOWFX);
+    if(!solo)movie=idleMovie(()=>G.mode==='menu'&&!loading.active,!returning&&params.get('demo')==='1',LOWFX);
   }
   requestAnimationFrame(frame);
 
@@ -765,6 +829,7 @@ async function boot() {
     selectCourse,
     get vehicle() { return { kind: player.car.kind, color:player.car.color, mass: playerV.mass, kw: playerV.kw }; },
     get vehicleOptions(){return VEHICLE_ORDER.slice();},
+    get vehicleGroup(){return player.car.group;},
     get frontWheels(){return player.car.spinners.filter(w=>w.userData.front);},
     get vehicleArt() { return player.car.group.userData.vehicleArt||'procedural'; },
     get mode() { return movie?.active?'demo':G.mode; },

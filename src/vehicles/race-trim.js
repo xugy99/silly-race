@@ -42,15 +42,15 @@ export function raceTrim(group,kind,metal,paint,carbon,dark,red,white){
   }
   if(kind==='f1'){
     // DRS actuator, blade supports, rear safety light and helmet camera.
-    detail(carbon,0,1.561,2.258,.093,.096,.431);
-    detail(metal,0,1.558,2.489,.039,.041,.138);
+    detail(carbon,0,1.391,2.258,.093,.096,.431);
+    detail(metal,0,1.388,2.489,.039,.041,.138);
     detail(dark,0,.391,2.382,.131,.19,.037);
     for(let i=0;i<5;i++)detail(red,0,.317+i*.037,2.406,.108,.02,.009);
     detail(dark,0,1.367,.539,.07,.126,.106);
     detail(gold,0,1.428,.539,.294,.052,.089);
     for(const s of [-1,1]){
-      for(const dz of [-.165,0,.165])detail(metal,s*.81,1.371,2.35+dz,.007,.012,.012,sphere);
-      detail(paint,s*.809,1.175,2.354,.009,.028,.465).rotation.x=.12;
+      for(const dz of [-.165,0,.165])detail(metal,s*.81,1.201,2.35+dz,.007,.012,.012,sphere);
+      detail(paint,s*.809,1.005,2.354,.009,.028,.465).rotation.x=.12;
       for(let j=0;j<3;j++)detail(carbon,s*(.195+.126*j),.202,2.255,.017,.174,.443).rotation.x=-.09;
     }
   }
@@ -87,9 +87,9 @@ export function raceTrim(group,kind,metal,paint,carbon,dark,red,white){
       }
       for(let j=0;j<5;j++)detail(j%2?red:white,s*(.14+j*.229),.893,4.409,.216,.048,.019);
       for(let j=0;j<3;j++)detail(gold,s*(.16+j*.274),2.724,-3.54,.075,.04,.066,sphere);
-      detail(carbon,s*1.079,.287,3.263,.337,.436,.042);
-      detail(white,s*1.079,.142,3.29,.271,.027,.016);
-      detail(metal,s*1.499,2.066,-3.432,.136,.227,.021);
+      detail(carbon,s*1.079,.287,3.83,.337,.436,.042);
+      detail(white,s*1.079,.142,3.86,.271,.027,.016);
+      detail(metal,s*1.499,2.066,-3.432,.136,.227,.021).name='Side mirror';
     }
   }
 }

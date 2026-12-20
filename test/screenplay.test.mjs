@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tour,routes} from '../src/cinema/screenplay.mjs';
+import {BASE_VEHICLE_ORDER} from '../src/vehicles/catalog.js';
 import {DATA} from '../src/race/vehicle-physics.mjs';
 import {COURSES} from '../src/tracks/courses.mjs';
 import {SPECIALS} from '../src/race/abilities.mjs';
@@ -10,7 +11,7 @@ test('the opening gives every course and stock racer a featured shot',()=>{
   const shots=Object.values(tour).flat();
   assert.equal(shots.length,27);
   assert.equal(shots.filter(s=>s.action).length,4);
-  assert.deepEqual([...new Set(shots.map(s=>s.car))].sort(),Object.keys(DATA).filter(k=>k!=='mclaren').sort());
+  assert.deepEqual([...new Set(shots.map(s=>s.car))].sort(),[...BASE_VEHICLE_ORDER].sort());
   assert.ok(Math.abs(shots.reduce((n,s)=>n+s.seconds,0)-92.7)<.01);
   for(const key of routes){
     let lineup=[];

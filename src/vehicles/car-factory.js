@@ -7,15 +7,16 @@ import { pelicanBike } from './pelican-bike.js';
 import { pigRacer } from './pig-racers.js';
 import { loft, interpolateRows, coachwork, instrumentCluster, putBadge, aerodynamicWing } from './car-detail.js';
 
-export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', raceNumber = 17) {
-  const kind=vehicle==='mclaren'?'f1':vehicle;
+export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false, preview=false, raceNumber=17}={}) {
+  const imported=kind==='mclaren'||kind==='puma';
   const contactMap=canvasTexture(128,128,(c,w,h)=>{const grad=c.createRadialGradient(w/2,h/2,12,w/2,h/2,w/2);grad.addColorStop(0,'rgba(0,0,0,.82)');grad.addColorStop(.55,'rgba(0,0,0,.53)');grad.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=grad;c.fillRect(0,0,w,h);});
   if(kind==='pelican'){
-    const bike=pelicanBike(VEHICLES[kind],colorHex,contactMap);
-    scene.add(bike.group);return bike;
+    const bike=pelicanBike(VEHICLES[kind],colorHex,contactMap,preview);
+    scene?.add(bike.group);return bike;
   }
   const g = new THREE.Group();
-  const V = VEHICLES[vehicle];
+  g.userData.preview=preview;
+  const V = VEHICLES[kind];
   const gloss = kind==='rally'||kind === 'f1' || kind === 'ferrari' || kind === 'mazda6' || kind === 'golf';
   const bodyMat = gloss
     ? new THREE.MeshPhysicalMaterial({
@@ -150,10 +151,10 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
   box(1.134,.054,1.17,carbon,0,.179,1.658);
 
   // rear wing
-  aerodynamicWing(g,0,1.54,2.35,1.42,.50,carbon);
-  aerodynamicWing(g,0,1.45,2.42,1.16,.35,bodyMat);
+  aerodynamicWing(g,0,1.54,2.35,1.25,.50,carbon);
+  aerodynamicWing(g,0,1.45,2.42,1.02,.35,bodyMat);
   for(const side of [-1,1]){
-    const upright=box(.046,.99,.15,carbon,side*.146,.88,2.236);
+    const upright=box(.046,.84,.15,carbon,side*.146,.805,2.236);
     upright.rotation.x=.268;
     box(.026,.14,.6,carbon,side*.55,.25,2.05);
     box(.37,.036,.62,carbon,side*.387,.206,2.014).rotation.x=-.148;
@@ -163,8 +164,8 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
   exhaust.position.set(0,.555,2.253);g.add(exhaust);
   const bore=new THREE.Mesh(new THREE.CircleGeometry(.083,32),darkMat);
   bore.position.set(0,.555,2.249);g.add(bore);
-  box(0.05, 0.42, 0.55, darkMat, 0.78, 1.28, 2.35);
-  box(0.05, 0.42, 0.55, darkMat, -0.78, 1.28, 2.35);
+  box(0.05, 0.42, 0.55, darkMat, 0.78, 1.11, 2.35);
+  box(0.05, 0.42, 0.55, darkMat, -0.78, 1.11, 2.35);
 
   const haloLine = new THREE.CatmullRomCurve3([
     [-.31,.759,.493],[-.403,1.171,.22],[-.397,1.239,-.37],[-.284,1.25,-.681],
@@ -175,27 +176,37 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
   const strut=new THREE.Mesh(new THREE.CylinderGeometry(.027,.038,.61,10),darkMat);
   strut.position.set(0,.956,-.81);
   g.add(strut);
-  } else {
+  } else if(!imported) {
     buildRoadBody(kind);
   }
 
-  raceTrim(g,kind,rimMat,bodyMat,carbon,darkMat,tailMat,headMat);
-  const bodyArt=g.children.slice();
+  if(!imported)raceTrim(g,kind,rimMat,bodyMat,carbon,darkMat,tailMat,headMat);
+
   // wheels: geometry pre-rotated so the axle lies on local X; spin = rotation.x
   const steerPivots = [], spinners = [], pads=[];
   const wx = V.wheelX;
   const zf = V.wheelFZ, zr = V.wheelRZ;
+  function mount(tire,pivot,width,radius,front) {
+    const pad=new THREE.Mesh(new THREE.PlaneGeometry(width+.19,radius*1.75),new THREE.MeshBasicMaterial({color:0x030407,map:contactMap,transparent:true,depthWrite:false,opacity:.94}));
+    pad.rotation.x=-Math.PI/2;pad.position.y=-radius+.013;pad.castShadow=false;
+    pivot.add(pad);pads.push(pad);
+    pivot.add(tire);
+    g.add(pivot);tire.userData.radius=radius;tire.userData.front=front;spinners.push(tire);
+    if(front)steerPivots.push(pivot);
+    return pivot;
+  }
   function wheel(x, z, front) {
     const idx=front?0:1, radius=V.tires[idx];
     const width=kind==='f1'?(front?.295:.375):kind==='truck'?.28:kind==='duck'?.13:kind==='ferrari'?(front?.24:.30):.205;
     const pivot = new THREE.Group();
     pivot.position.set(x, radius, z);
+    if(imported)return mount(new THREE.Group(),pivot,kind==='puma'?.22:front?.295:.375,radius,front);
     const profile=[[radius*.58,-width*.44],[radius*.74,-width*.5],[radius*.91,-width*.5],[radius*.975,-width*.42],[radius,-width*.29],[radius,width*.29],[radius*.975,width*.42],[radius*.91,width*.5],[radius*.74,width*.5],[radius*.58,width*.44]].map(p=>new THREE.Vector2(...p));
-    const tire = new THREE.Mesh(new THREE.LatheGeometry(profile,64).rotateZ(Math.PI/2), tireMat);
+    const tire = new THREE.Mesh(new THREE.LatheGeometry(profile,preview?32:64).rotateZ(Math.PI/2), tireMat);
     tire.castShadow = true;
     const sign=Math.sign(x),face=sign*(width*.5+.003),rimRadius=radius*(kind==='f1'?.66:kind==='rally'?.622:.73);
     tireLabel(kind,tire,radius,face,sign);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(rimRadius,radius*.032,12,64).rotateY(Math.PI/2),rimMat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rimRadius,radius*.032,preview?6:12,preview?32:64).rotateY(Math.PI/2),rimMat);
     ring.position.x=face;tire.add(ring);
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(rimRadius,rimRadius,width*.63,48,1,true).rotateZ(Math.PI/2),darkMat);tire.add(barrel);
     const discMat=new THREE.MeshStandardMaterial({color:0x383b40,metalness:.82,roughness:.48});
@@ -212,7 +223,7 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
       const x=r*rimRadius,y=t*rimRadius*(fork?.68:1);
       if(i===0)blade.moveTo(x,y);else blade.lineTo(x,y);
     }
-    const spokeGeo=new THREE.ExtrudeGeometry(blade,{depth:.016,bevelThickness:.003,bevelSize:.003,bevelSegments:2});
+    const spokeGeo=new THREE.ExtrudeGeometry(blade,{depth:.016,bevelThickness:.003,bevelSize:.003,bevelSegments:preview?1:2});
     spokeGeo.translate(0,0,-.008).rotateY(Math.PI/2).rotateX(Math.PI/2);
     const spokes=new THREE.InstancedMesh(spokeGeo,rimMat,count*(fork?2:1));
     const transform=new THREE.Object3D();
@@ -228,13 +239,15 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
       const blocks=new THREE.InstancedMesh(new THREE.BoxGeometry(.098,.038,.013),tireMat,88);
       for(let j=0;j<88;j++){
         const angle=j*Math.PI/44;
-        transform.position.set(j%2?.052:-.052,radius*Math.cos(angle),radius*Math.sin(angle));
+        // The tread block tops, not their centres, meet the road.
+        const r=radius-.008;
+        transform.position.set(j%2?.052:-.052,r*Math.cos(angle),r*Math.sin(angle));
         transform.rotation.set(angle-Math.PI/2,0,j%2?.25:-.25,'XYZ');
         transform.updateMatrix();blocks.setMatrixAt(j,transform.matrix);
       }
       tire.add(blocks);
     }
-    if(kind==='ferrari'||kind==='golf'||kind==='mazda6'){
+    if(!preview && (kind==='ferrari'||kind==='golf'||kind==='mazda6')){
       const holes=new THREE.InstancedMesh(new THREE.CircleGeometry(.005,6).rotateY(sign*Math.PI/2),darkMat,48);
       for(let i=0;i<48;i++){
         const angle=i*Math.PI/12+(i%2)*.026,offset=rimRadius*(i%2?.727:.605);
@@ -249,7 +262,7 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
     transform.rotation.set(0,0,0);
     for(let j=0;j<5;j++){
       const a=j/5*2*Math.PI;
-      transform.position.set(face+sign*.024,Math.cos(a)*rimRadius*.17,Math.sin(a)*rimRadius*.17);
+      transform.position.set(face+sign*.006,Math.cos(a)*rimRadius*.17,Math.sin(a)*rimRadius*.17);
       transform.updateMatrix();nuts.setMatrixAt(j,transform.matrix);
     }
     tire.add(nuts);
@@ -269,20 +282,14 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
       const type=new THREE.Mesh(new THREE.PlaneGeometry(2*radius,2*radius).rotateY(sign*Math.PI/2),new THREE.MeshBasicMaterial({map:print,transparent:true,depthWrite:false}));
       type.position.x=face+sign*.004;tire.add(type);
       const sidewall=new THREE.Mesh(new THREE.TorusGeometry(radius*.78,.004,6,64).rotateY(Math.PI/2),accentMat);sidewall.position.x=face;tire.add(sidewall);
-    } else {
-      for(const f of [-.22,0,.22]){const groove=new THREE.Mesh(new THREE.TorusGeometry(radius-.003,.004,5,48).rotateY(Math.PI/2),darkMat);groove.position.x=width*f;tire.add(groove);}
+    } else if(!preview){
+      for(const f of [-.22,0,.22]){const groove=new THREE.Mesh(new THREE.TorusGeometry(radius-.004,.004,5,48).rotateY(Math.PI/2),darkMat);groove.position.x=width*f;tire.add(groove);}
     }
-    const pad=new THREE.Mesh(new THREE.PlaneGeometry(width+.19,radius*1.75),new THREE.MeshBasicMaterial({color:0x030407,map:contactMap,transparent:true,depthWrite:false,opacity:.94}));
-    pad.rotation.x=-Math.PI/2;pad.position.y=-radius+.013;pad.castShadow=false;
-    pivot.add(pad);pads.push(pad);
-    pivot.add(tire);
-    g.add(pivot);tire.userData.radius=radius;tire.userData.front=front;spinners.push(tire);
-    if(front)steerPivots.push(pivot);
-    return pivot;
+    return mount(tire,pivot,width,radius,front);
   }
   for(const side of [-1,1]){
     wheel(side*wx,zf,true);wheel(side*wx,zr,false);
-    if(kind==='truck')wheel(side*wx,zr+1.0,false);
+    if(V.tagAxleZ)wheel(side*wx,V.tagAxleZ,false);
   }
 
   // driver helmet (hidden for the player: the camera lives there)
@@ -296,7 +303,7 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
   visor.rotation.y=Math.PI;helmet.add(visor);
   const band=new THREE.Mesh(new THREE.TorusGeometry(.174,.009,8,42),darkMat);
   band.rotation.x=Math.PI/2;band.position.y=.035;helmet.add(band);
-  helmet.visible = kind === 'f1';
+  helmet.visible = kind === 'f1' || kind==='mclaren';
   helmet.castShadow = true;
   g.add(helmet);
 
@@ -306,7 +313,7 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
   const brakeGlow=[];
   const lampPositions={comet:[.31,.546,1.477],manta:[.31,.546,1.643],rally:[.57,.83,2.062],ferrari:[.595,.681,2.285],mazda6:[.564,.82,2.456],
     golf:[.59,.825,2.146],van:[.645,.90,2.556],truck:[.94,.77,4.42]};
-  if(lampPositions[kind]){
+  if(!preview && lampPositions[kind]){
     const [x,y,z]=lampPositions[kind];
     const glowMat=new THREE.SpriteMaterial({map:makeSunTex(),color:0xff180a,opacity:.71,
       blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false});
@@ -333,7 +340,7 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
         else m.color.setHex(value);
       }
     },
-    group: g, pig, steerPivots, spinners, pads, helmet, driverParts, bodyArt, kind:vehicle, v: V,
+    group: g, pig, steerPivots, spinners, pads, helmet, driverParts, kind, v: V,
     exhaustV3: new THREE.Vector3(V.exhaust[0], V.exhaust[1], V.exhaust[2]),
     smokeAcc: 0,
     setBrakeLights(on) {
@@ -343,7 +350,7 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
   };
 
   /* ---- cockpit rig (player only) ---- */
-  if (isPlayer && vehicle!=='mclaren') {
+  if (isPlayer && !imported) {
     const cockpitStart=g.children.length;
     const wheelGrp = new THREE.Group();
     wheelGrp.position.set(V.seatX || 0, V.wheelC[0], V.wheelC[1]);
@@ -463,17 +470,18 @@ export function makeCar(scene, VEHICLES, colorHex, isPlayer, vehicle = 'f1', rac
     for(const piece of car.interior)piece.visible=false;
 
   }
-  if(isPlayer){
+  if(isPlayer || imported || V.shellScale.some(n=>n!==1)){
     // The suspended body moves independently of the tire contact patches.
     const axles=new Set(spinners.map(w=>w.parent));
     car.chassis=new THREE.Group();
     for(const part of [...g.children]){
       if(part!==contact && !axles.has(part))car.chassis.add(part);
     }
+    car.chassis.scale.set(...V.shellScale);
+    car.exhaustV3.multiply(car.chassis.scale);
     g.add(car.chassis);
-
   }
 
-  scene.add(g);
+  scene?.add(g);
   return car;
 }
