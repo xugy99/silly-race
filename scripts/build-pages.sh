@@ -5,7 +5,7 @@ cd "$(git rev-parse --show-toplevel)"
 output="${1:?Usage: scripts/build-pages.sh OUTPUT_DIRECTORY}"
 mkdir -p "$output"
 
-git ls-files -z -- index.html game.js three.module.js src/ assets/ |
+git ls-files -z -- index.html game.js three.module.js src/ assets/ ':!assets/vehicle-previews/**' |
   while IFS= read -r -d '' file; do
     mkdir -p "$output/$(dirname "$file")"
     cp "$file" "$output/$file"
@@ -16,5 +16,11 @@ test -s "$output/game.js"
 test -s "$output/src/app.js"
 test -s "$output/src/ui/game.css"
 test -s "$output/three.module.js"
-test -s "$output/assets/vehicle-previews/mclaren-mcl39.glb"
+# Ship only the approved vehicle files. A local garage may have other art.
+cars=assets/vehicle-previews
+mkdir -p "$output/$cars"
+for file in mclaren-mcl39{,-garage}.glb ford-puma-rally1{,-garage}.glb puma-credit.txt; do
+  test -s "$cars/$file"
+  cp "$cars/$file" "$output/$cars/$file"
+done
 touch "$output/.nojekyll"

@@ -1,4 +1,4 @@
-import {packedSnow,snowfall} from './snow.js';
+import { ribbon } from './road-geometry.js';
 import {bankHeight} from './event-detail.js';
 import {addLodges,addMetro} from './trackside.js';
 import * as T from 'three';
@@ -13,54 +13,27 @@ function at(track,i,x,y,w,h,d,color,angle=0){
   return [p.x,p.y+y,p.z,w,h,d,track.yaw[i]+angle,color];
 }
 
-// Each row shares the road's sampled elevation. Fade the earth banks back
-// down to the surrounding ground, including at the two hill crests.
-function ribbon(scene,track,cols,position,material){
-  const vertices=[],uv=[],index=[],colors=[];
-  for(let j=0;j<=track.N;j++){
-    const i=j%track.N;
-    for(let a=0;a<=cols;a++){
-      const [x,y,u,shade=1]=position(i,a/cols);
-      const p=track.pos[i].clone().addScaledVector(track.right[i],x);
-      vertices.push(p.x,p.y+y,p.z);
-      colors.push(shade,shade,shade);
-      uv.push(u,j/track.N*Math.round(track.length/5));
-      if(a<cols&&j<track.N){
-        const k=j*(cols+1)+a;
-        index.push(k,k+1,k+cols+2,k,k+cols+2,k+cols+1);
-      }
-    }
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  geo.setIndex(index);geo.computeVertexNormals();
-  const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);
-  return mesh;
-}
 function texture(path,color=true){
   const t=new T.TextureLoader().load('./assets/'+path+'.jpg');
   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;
   if(color)t.colorSpace=T.SRGBColorSpace;
   return t;
 }
-export function buildGravel(scene,track,width,low,clear,key,rain){
-  const desert=key==='mesa',alpine=key==='alpine';
+export function buildGravel(scene,track,width,low,clear,key){
+  const desert=key==='mesa';
   const random=seeded(324);
-  const gravel=new T.MeshStandardMaterial({map:alpine?packedSnow():texture('gravel-diff'),normalMap:texture('gravel-normal',false),
-    normalScale:new T.Vector2().setScalar(alpine?.16:.55),roughness:alpine?.53:1,vertexColors:true,color:desert?0xe89065:alpine?0xf8fbff:0xe4bd91});
+  const gravel=new T.MeshStandardMaterial({map:texture('gravel-diff'),normalMap:texture('gravel-normal',false),
+    normalScale:new T.Vector2().setScalar(.55),roughness:1,vertexColors:true,color:desert?0xe89065:0xe4bd91});
   ribbon(scene,track,48,(i,u)=>{
     const x=(u*2-1)*width;
     const line=Math.sin(12*Math.PI*i/track.N)*.4 + Math.tanh(track.kSmooth[i]*75)*2;
     const wear=Math.exp(-((Math.abs(x-line)-.81)**2)/.16);
     const verge=T.MathUtils.smoothstep(Math.abs(x),width-1.1,width);
-    if(alpine)return [x,verge*.065,u*1.73,.82-.28*wear+.21*verge+.04*Math.sin(i*.64+x)];
     return [x,0,u*2.35,(1-.39*wear-.3*verge)*(.92+.06*Math.sin(i*.47+x))];
   },gravel).name='racing-surface';
-  const ground=desert?'gravel':alpine?'concrete':'grass';
-  const verge=new T.MeshStandardMaterial({map:texture(ground+'-diff'),normalMap:texture((alpine?'gravel':ground)+'-normal',false),
-    vertexColors:true,roughness:1,color:desert?0xe29e68:alpine?new T.Color(2.4,2.75,3):0xa2ad71});
+  const ground=desert?'gravel':'grass';
+  const verge=new T.MeshStandardMaterial({map:texture(ground+'-diff'),normalMap:texture(ground+'-normal',false),
+    vertexColors:true,roughness:1,color:desert?0xe29e68:0xa2ad71});
   const posts=[],tape=[],rocks=[],bales=[],logs=[],ends=[],stakes=[];
   const bank=(i,d,sign)=>bankHeight(track,i,d,sign);
   const nearSign=i=>track.jumps.some(([crest])=>Math.abs(i-(crest-Math.round(65/track.ds)))<=1);
@@ -68,10 +41,6 @@ export function buildGravel(scene,track,width,low,clear,key,rain){
   for(const sign of [-1,1]){
     ribbon(scene,track,18,(i,u)=>{
       const d=sign>0?u:1-u;
-      if(alpine){
-        const drift=Math.exp(-((d-.067)**2)/.003)*(.38+.14*Math.sin(i*.38));
-        return [sign*(width+d*16),bank(i,d,sign)+drift,u*3.5,.97+.08*Math.cos(i*.36+d*6)];
-      }
       return [sign*(width+d*16),bank(i,d,sign),u*3.5,.48+.45*d+.11*Math.sin(i*1.7+d*5)];
     },verge);
     for(let i=0;i<track.N;i++){
@@ -102,7 +71,7 @@ export function buildGravel(scene,track,width,low,clear,key,rain){
       }
       if(random()<.69){
         const d=.09+random()*.6,scale=.26+random()*1.5;
-        if(!nearSign(i)||d>.27)rocks.push(at(track,i,sign*(width+d*16),bank(i,d,sign),scale,scale*.72,scale*1.29,desert?0xb56138:alpine?0x626779:random()<.4?0x766c58:0x575248,random()*5));
+        if(!nearSign(i)||d>.27)rocks.push(at(track,i,sign*(width+d*16),bank(i,d,sign),scale,scale*.72,scale*1.29,desert?0xb56138:random()<.4?0x766c58:0x575248,random()*5));
       }
     }
   }
@@ -132,7 +101,6 @@ export function buildGravel(scene,track,width,low,clear,key,rain){
   // layer of brush at ground level. Shadows use the same alpha mask.
   const trunks=[],crowns=[],clumps=[];
   for(let i=0;i<track.N;i+=low?2:1)for(const side of [-1,1]){
-    if(alpine && i%114<58)continue;
     const x=side*(10+random()*16);
     const p=at(track,i,x,0,1,1,1);
     if(!clear(p[0],p[2],9.75)||nearCabin(p[0],p[2]))continue;
@@ -140,13 +108,12 @@ export function buildGravel(scene,track,width,low,clear,key,rain){
     const y=Math.max(-.15,track.pos[i].y+bank(i,Math.min(1,(Math.abs(x)-width)/16),side)-.65);
     trunks.push([p[0],y+h*.21,p[2],.158,h*.53,.158,0,0x4e3829]);
     const angle=random()*Math.PI;
-    const color=alpine?0xa2bbd2:[0xd6dfa8,0xd3efec,0xfdf2c1,0xabcaad][i%4];
+    const color=[0xd6dfa8,0xd3efec,0xfdf2c1,0xabcaad][i%4];
     for(let j=0;j<3;j++){
       crowns.push([p[0],y+h*.51,p[2],w,h,1,angle+j*Math.PI/3,color]);
     }
   }
   for(let i=0;i<track.N;i++)for(const side of [-1,1]){
-    if(alpine)continue;
     for(let j=0;j<(low?2:6);j++){
       const d=.01+random()*.18,h=.18+random()*.42;
       const item=at(track,i,side*(width+16*d),bank(i,d,side)+h*.27,.81,h,1,0x909f77,random()*Math.PI);
@@ -159,7 +126,6 @@ export function buildGravel(scene,track,width,low,clear,key,rain){
   const background=seeded(743);
   for(let i=0;i<track.N;i+=low?3:1)for(const side of [-1,1]){
     for(let layer=0;layer<3;layer++){
-      if(alpine && (layer===0 || i%114<58 && i%3!==0))continue;
       const offset=layer?24+layer*11+background()*20:9+background()*8;
       const h=layer?10+background()*15:1.6+background()*4;
       const y=layer?-.45:bank(i,(offset-width)/16,side)+track.pos[i].y-.33;
@@ -170,7 +136,7 @@ export function buildGravel(scene,track,width,low,clear,key,rain){
       for(let a=0;a<2;a++)crowns.push([p[0],y+h*.5,p[2],h*.62,h,1,angle+a*Math.PI/2,color]);
     }
   }
-  const grass=!alpine && paintTexture(128,(c,n)=>{
+  const grass=paintTexture(128,(c,n)=>{
     for(let j=0;j<165;j++){
       const x=64+(random()+random()-1)*48,y=9+random()*91+Math.abs(x-64)*.65;
       c.fillStyle=['#6a8028','#526228','#b2b662','#847830'][j%4];
@@ -180,10 +146,6 @@ export function buildGravel(scene,track,width,low,clear,key,rain){
   const cutout=map=>new T.MeshBasicMaterial({map,side:T.DoubleSide,alphaTest:.4});
   scatter(scene,new T.CylinderGeometry(.6,1,1,7),solid(),trunks);
   scatter(scene,new T.PlaneGeometry(),cutout(pineTexture(random)),crowns,!low);
-  if(alpine){
-    const lift=cableCars(scene,track,width),fall=rain?null:snowfall(scene,low);
-    return t=>{lift(t);fall?.(t);};
-  }
   scatter(scene,new T.PlaneGeometry(),cutout(grass),clumps,false);
 
 }
@@ -463,58 +425,6 @@ function sandstone(scene,track,width,bank,clear){
   scatter(scene,new T.CylinderGeometry(.88,1,1,9),solid(),stems);
   scatter(scene,new T.SphereGeometry(1,8,6),solid(),caps);
   scatter(scene,cube,solid(),arms);
-}
-
-function cableCars(scene,track,width){
-  const steel=[],poles=[],cars=[];
-  for(let i=0;i<track.N;i+=4)for(const side of [-1,1]){
-    const x=(width+.46)*side;
-    poles.push(at(track,i,x,1.14,.066,2.26,.066,0xf13d0c),at(track,i,x,2.17,.08,.16,.08,0xffffff));
-  }
-  for(const i of [27,143,261,374,492,604]){
-    const center=track.pos[i],axis=track.right[i];
-    for(const side of [-1,1]){
-      steel.push(at(track,i,side*15,5.7,.64,16,.72,0x46505e),
-        at(track,i,side*15,13.54,1,.54,6.6,0x363e48),
-        at(track,i,side*15,.6,1.44,5.4,1.41,0x888886));
-      const line=at(track,i,0,13.82,340,.07,.07,0x313744);
-      const height=center.y+14;
-      const station=at(track,i,side*166,height/2-center.y-.2,9,height,10,0x44434c);
-      if(track.pos.every(p=>Math.hypot(p.x-station[0],p.z-station[2])>17)){
-        steel.push(station,at(track,i,side*166,14.4,11,1.2,11,0xb32a1b),
-          at(track,i,side*166,15.07,11.2,.22,11.2,0xe5eaf2),
-          at(track,i,side*166,11.32,9.1,2.45,10.1,0x172d46));
-        for(let j=-4;j<=4;j+=2){
-          const beam=at(track,i,side*166,11.32,9.25,2.63,.12,0xd2d6e2);
-          beam[0]+=track.tan[i].x*j;beam[2]+=track.tan[i].z*j;
-          steel.push(beam);
-        }
-      }
-      line[0]+=track.tan[i].x*side*2.6;line[2]+=track.tan[i].z*side*2.6;
-      steel.push(line);
-      const group=new T.Group();
-      const panel=(x,y,z,w,h,d,color)=>{
-        const m=new T.Mesh(cube,new T.MeshStandardMaterial({color,roughness:.42}));
-        m.scale.set(w,h,d);m.position.set(x,y,z);group.add(m);
-      };
-      panel(0,-.88,0,.12,1.77,.14,0x333f49);
-      panel(0,-1.65,0,3.13,.24,2.18,0xdf3a1b);
-      panel(0,-2.43,0,2.91,1.42,1.95,0x203747);
-      panel(0,-3.4,0,3,.59,2,0xc72519);
-      panel(0,-3.09,0,3.02,.11,2.02,0xf9f3e5);
-      for(const x of [-1.42,-.48,.48,1.42])panel(x,-2.41,0,.069,1.43,2,0xd9e5e8);
-      group.rotation.y=track.yaw[i];scene.add(group);
-      const origin=center.clone().addScaledVector(track.tan[i],side*2.6);origin.y+=13.82;
-      cars.push({group,origin,axis,side,i});
-    }
-  }
-  scatter(scene,cube,solid(),[...steel,...poles]);
-  return t=>{
-    for(const car of cars){
-      const x=((t*4.7+car.i*7+174+car.side*11)%332)-166;
-      car.group.position.copy(car.origin).addScaledVector(car.axis,x*car.side);
-    }
-  };
 }
 
 function lightTunnels(scene,track){

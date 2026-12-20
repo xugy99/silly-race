@@ -1,6 +1,7 @@
 // Headless Chrome CDP smoke test for Octane GP
 import {tour} from '../src/cinema/screenplay.mjs';
 import {COURSES} from '../src/tracks/courses.mjs';
+import {rpmFor,shiftLights} from '../src/vehicles/instruments.js';
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
@@ -8,6 +9,8 @@ const PORT = Number(process.env.OCTANE_DEBUG_PORT || 9333);
 const TARGET = process.env.OCTANE_URL || 'http://127.0.0.1:8123/index.html?lowfx=1';
 const expected = new URL(TARGET).searchParams;
 const solo=expected.get('full')!=='1';
+const puma=expected.get('car')==='puma';
+const soloCar=puma?'puma':'mclaren';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PROFILE = '/tmp/f1gp-cdp-profile-' + Date.now();
 
@@ -99,48 +102,83 @@ async function key(type, k, code, vk) {
   await send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
 }
 
+async function checkPicture(){
+  const width=expected.has('lowfx')?1280:1920;
+  await waitJs(`(()=>{
+    const canvas=document.querySelector('canvas.game');
+    const rect=canvas.getBoundingClientRect();
+    const fit=Math.min(innerWidth/16,innerHeight/9);
+    return canvas.width===${width} && canvas.height===${width*9/16}
+      && Math.abs(rect.width-16*fit)<1 && Math.abs(rect.height-9*fit)<1
+      && Math.abs(rect.left+rect.right-innerWidth)<1 && Math.abs(rect.top+rect.bottom-innerHeight)<1;
+  })()`,3000,'fixed resolution and centered 16:9 picture');
+}
+async function checkInstruments(){
+  const data=await evalJs(`(()=>{
+    const {gear,rev}=__game.player;
+    return {gear,rev,kind:__game.vehicle.kind,visible:document.querySelector('#speedo').offsetWidth>0,
+      label:document.querySelector('#gear').textContent,rpm:Number(document.querySelector('#rpm').textContent),
+      leds:document.querySelectorAll('#shiftLights i').length,lit:document.querySelectorAll('#shiftLights .lit').length};
+  })()`);
+  if(!data.visible || data.label!==(data.gear<0?'R':String(data.gear||'N')) ||
+    data.rpm!==rpmFor(data.kind,data.rev) || data.leds!==15 || data.lit!==shiftLights(data.rev)){
+    throw Error('Outside instruments out of sync '+JSON.stringify(data));
+  }
+}
+
 console.log('1) waiting for game boot...');
-await waitJs('window.__game && window.__game.ready === true', 25000, '__game.ready');
+await waitJs('window.__game && window.__game.ready === true', solo||puma||expected.get('car')==='mclaren'?55000:25000, '__game.ready');
+const loaded="document.querySelector('#loading').classList.contains('hidden') && document.querySelector('#loadBar').value===100";
+if(!await evalJs(loaded+" && !document.querySelector('#menu').inert"))throw Error('Garage opened before loading finished');
+await checkPicture();
+const settings=await evalJs('__game.settings');
+for(const name of ['weather','time']){
+  if(expected.has(name) && expected.get(name)!==settings[name])throw Error('Wrong '+name+' setting');
+}
 if(solo){
-  await waitJs("window.__game?.vehicleArt==='mclaren'",55000,'solo McLaren model');
-  if(!await evalJs(`__game.course==='lake' && __game.vehicle.kind==='mclaren'
-    && !__game.settings.items && __game.vehicleOptions.join() === 'mclaren'
+  await waitJs(`__game.vehicleArt==='${soloCar}'`,55000,'solo car model');
+  const first=expected.get('track')==='alpine'?'alpine':'lake';
+  const other=first==='lake'?'alpine':'lake';
+  if(!await evalJs(`__game.course==='${first}' && __game.vehicle.kind==='${soloCar}'
+    && !__game.settings.items && __game.vehicleOptions.join() === 'mclaren,puma'
     && !__game.select('f1') && !__game.selectCourse('cape')`))throw Error('Solo selection changed');
-  for(const key of ['KeyD','KeyQ','KeyE','KeyA'])await evalJs(`__game.pressKey('${key}')`);
-  if(!await evalJs(`['carNext','trackNext','itemsToggle','watchDemo','viewSwitch'].every(
+  if(!await evalJs(`['trackPrev','trackNext','carPrev','carNext'].every(id=>document.getElementById(id).offsetWidth>0)`))
+    throw Error('Missing car or track controls in solo');
+  if(!await evalJs(`(()=>{
+    document.getElementById('carNext').click();
+    if(!(${loaded}) || document.querySelector('#menu').inert)return false;
+    // Reuse the request when the user changes their mind mid-download.
+    __game.pressKey('KeyA');
+    if(__game.vehicleArt!=='${soloCar}')return false;
+    __game.pressKey('KeyD');
+    return ${loaded};
+  })()`))throw Error('Car switch blocked the garage');
+  await waitJs(loaded+` && __game.vehicleArt==='${puma?'mclaren':'puma'}'`,55000,'switch solo car');
+  await evalJs("__game.pressKey('KeyA')");
+  await waitJs(loaded+` && __game.vehicleArt==='${soloCar}'`,5000,'return to selected car');
+  for(const name of [other,first]){
+    const tab=`document.querySelector('#soloTracks button[data-course="${name}"]')`;
+    await evalJs(tab+'.click()');
+    if(!await evalJs(`${tab}.offsetWidth && ${tab}.ariaPressed==='true' && __game.course==='${name}'`))
+      throw Error('Solo track tab failed for '+name);
+  }
+  for(const [action,course] of [["document.getElementById('trackNext').click()",other],
+    ["document.getElementById('trackPrev').click()",first],["__game.pressKey('KeyQ')",other],["__game.pressKey('KeyE')",first]]){
+    await evalJs(action);
+    if(!await evalJs(`__game.course==='${course}' && __game.vehicleArt==='${soloCar}'
+      && document.getElementById('trackName').textContent==='${COURSES[course].name}'
+      && __game.jumps.length===${COURSES[course].jumps?.length||0}`))throw Error('Solo track switch to '+course);
+  }
+  if(expected.get('view')!=='track')await evalJs("document.getElementById('backToCar').click()");
+  if(!await evalJs(`['itemsToggle','watchDemo','viewSwitch'].every(
     id=>!document.getElementById(id).getClientRects().length)`))throw Error('Full garage controls in solo');
-  console.log('Solo McLaren and Lakeside selection locked');
+  console.log('Switched solo cars and tracks with',soloCar);
 }else if(process.env.OCTANE_MCLAREN) {
   await waitJs("__game.vehicle.kind==='mclaren' && __game.vehicleArt === 'mclaren'",55000,'textured McLaren model and wheel rig');
   if(!await evalJs("__game.vehicleOptions.includes('mclaren') && __game.vehicleOptions.includes('f1')"))throw Error('Expected independent F1 entries');
   if(!await evalJs("__game.select('f1') && __game.vehicle.kind==='f1' && __game.vehicleArt==='procedural'"))throw Error('Original F1 was replaced');
   if(!await evalJs("__game.select('mclaren') && __game.vehicle.kind==='mclaren' && __game.vehicleArt==='mclaren'"))throw Error('McLaren could not be reselected');
   console.log('Original F1 and McLaren are separately selectable');
-}
-if(solo || process.env.OCTANE_MCLAREN){
-  // Measure the actual fitted tread at 16 spin angles in the steering
-  // pivot's frame. Check both lateral runout and ground contact in mm.
-  const mm=await evalJs(`__game.frontWheels.map(w=>{
-    const tire=w.getObjectByName('front_tire');
-    const {index,attributes}=tire.geometry;
-    const vertices=new Set(index.array);
-    const point=w.position.clone(),bounds=tire.geometry.boundingBox.clone();
-    const spin=w.rotation.clone(),matrix=w.matrix.clone();
-    const samples=[];
-    for(let i=0;i<16;i++){
-      spin.x=i*Math.PI/8;
-      matrix.makeRotationFromEuler(spin).multiply(tire.matrix);
-      bounds.makeEmpty();
-      for(const j of vertices)bounds.expandByPoint(point.fromBufferAttribute(attributes.position,j).applyMatrix4(matrix));
-      samples.push([bounds.min.x,bounds.max.x,bounds.min.y,bounds.max.y]);
-    }
-    return 1000*Math.max(...samples[0].map((_,k)=>{
-      const values=samples.map(s=>s[k]);
-      return Math.max(...values)-Math.min(...values);
-    }));
-  })`);
-  if(mm?.length!==2||!mm.every(v=>Number.isFinite(v)&&v<.1))throw Error('Front wheel wobble in mm '+mm);
-  console.log('McLaren front tire runout in mm',mm);
 }
 if(process.env.OCTANE_FILM){
   const before=await evalJs('[__game.vehicle.kind,__game.course,__game.settings]');
@@ -197,13 +235,15 @@ if(process.env.OCTANE_PREVIEW){
     if(JSON.stringify(actual)!==JSON.stringify([course,car,'true',true,COURSES[course].name]))
       throw Error('Track and car mismatch '+JSON.stringify(actual));
   };
-  const ids=Object.keys(COURSES);
+  const ids=solo?['lake','alpine']:Object.keys(COURSES);
   for(let i=1;i<=ids.length;i++){
     await tap('E');
     await checkPair(ids[(ids.indexOf(selection[0])+i)%ids.length],selection[1]);
   }
   await tap('Q');await tap('E');
-  await tap('D');await tap('A');
+  const previewReady=loaded+" && !document.querySelector('#carStage').hasAttribute('aria-busy')";
+  await tap('D');await waitJs(previewReady,55000,'next car');
+  await tap('A');await waitJs(previewReady,55000,'previous car');
   await checkPair(...selection);
   await sleep(950);await shot('track-and-car');
   const crop=async (x,y,width,height)=>(await send('Page.captureScreenshot',{
@@ -242,14 +282,62 @@ if(process.env.OCTANE_PREVIEW){
 }
 
 
+const modelRequests=`performance.getEntriesByType('resource').filter(e=>e.name.endsWith('.glb'))
+  .map(e=>[new URL(e.name).pathname.split('/').pop(),e.decodedBodySize])`;
+const previews=await evalJs(modelRequests);
+if(previews.some(([file])=>!file.endsWith('-garage.glb')))throw Error('Full model in garage '+JSON.stringify(previews));
+if(solo && (previews.length!==2||new Set(previews.map(([f])=>f)).size!==2))throw Error('Preview cache missed '+JSON.stringify(previews));
+console.log('Garage GLBs',previews);
 console.log('2) pressing ENTER to start...');
 await key('keyDown', 'Enter', 'Enter', 13);
 await key('keyUp', 'Enter', 'Enter', 13);
-await waitJs("__game.mode === 'countdown'", 6000, 'countdown mode');
+await waitJs("__game.mode === 'countdown'", 55000, 'countdown mode');
+await waitJs(loaded,55000,'track loading finished');
+const raceModels=(await evalJs(modelRequests)).filter(([name])=>!name.endsWith('-garage.glb'));
+const fullModel={puma:'ford-puma-rally1.glb',mclaren:'mclaren-mcl39.glb'}[selection[1]];
+if(raceModels.length!==(fullModel?1:0)||raceModels[0]?.[0]!==fullModel)
+  throw Error('Wrong race model '+JSON.stringify(raceModels));
+console.log('Race GLBs',raceModels);
+if(puma){
+  const mounted=await evalJs(`__game.vehicleArt==='puma' && __game.frontWheels.length===2 &&
+    __game.frontWheels.every(w=>w.getObjectByName('Puma tread') && w.getObjectByName('Puma rim')) &&
+    document.getElementById('paintColor').disabled`);
+  if(!mounted)throw Error('Puma model, wheels or paint control missing');
+}else if(solo || process.env.OCTANE_MCLAREN){
+  // Measure the actual fitted tread at 16 spin angles in the steering
+  // pivot's frame. Check both lateral runout and ground contact in mm.
+  const mm=await evalJs(`__game.frontWheels.map(w=>{
+    const tire=w.getObjectByName('front_tire');
+    const {index,attributes}=tire.geometry;
+    const vertices=new Set(index.array);
+    const point=w.position.clone(),bounds=tire.geometry.boundingBox.clone();
+    const spin=w.rotation.clone(),matrix=w.matrix.clone();
+    const samples=[];
+    for(let i=0;i<16;i++){
+      spin.x=i*Math.PI/8;
+      matrix.makeRotationFromEuler(spin).multiply(tire.matrix);
+      bounds.makeEmpty();
+      for(const j of vertices)bounds.expandByPoint(point.fromBufferAttribute(attributes.position,j).applyMatrix4(matrix));
+      samples.push([bounds.min.x,bounds.max.x,bounds.min.y,bounds.max.y]);
+    }
+    return 1000*Math.max(...samples[0].map((_,k)=>{
+      const values=samples.map(s=>s[k]);
+      return Math.max(...values)-Math.min(...values);
+    }));
+  })`);
+  if(mm?.length!==2||!mm.every(v=>Number.isFinite(v)&&v<.1))throw Error('Front wheel wobble in mm '+mm);
+  console.log('McLaren front tire runout in mm',mm);
+}
+
 await sleep(1200);
 await shot('2-countdown');
 await waitJs("__game.mode === 'racing'", 15000, 'racing mode');
 console.log('   racing started');
+for(const mode of ['paused','racing']){
+  await key('keyDown','p','KeyP',80);
+  await key('keyUp','p','KeyP',80);
+  await waitJs(`__game.mode==='${mode}'`,2500,'toggle pause to '+mode);
+}
 
 async function checkBike(){
  const tap=async (k,down)=>key(down?'keyDown':'keyUp',k,'Key'+k.toUpperCase(),k.toUpperCase().charCodeAt(0));
@@ -313,6 +401,25 @@ if(process.env.OCTANE_ITEMS){
   await evalJs('__game.setTimeScale(2)');
 }
 
+// Measure the actual driver rig, including a held pull and the return
+// after a quick drift tap. Positions here are in cockpit millimetres.
+const handPosition=`(() => {
+  const car=__game.frontWheels[0].parent.parent;
+  const part=name=>car.getObjectByName(name);
+  const brake=part('Puma handbrake'),wheel=part('Puma steering wheel');
+  const right=part('Right glove').position,left=part('Left glove').position;
+  const offset=(hand,x)=>hand.clone().applyMatrix4(wheel.matrix.clone().invert()).distanceTo(hand.clone().set(x,0,0));
+  return {pull:brake.rotation.x,brakeGap:right.distanceTo(right.clone().set(0,407,36).applyMatrix4(brake.matrix)),
+    leftGap:offset(left,-157),rightGap:offset(right,157)};
+})()`;
+if(puma){
+  await key('keyDown',' ','Space',32);
+  await waitJs(`(${handPosition}).pull>.19`,3000,'handbrake held');
+  const pose=await evalJs(handPosition);
+  if(pose.brakeGap>1 || pose.leftGap>1 || pose.rightGap<100)throw Error('Handbrake grip '+JSON.stringify(pose));
+  await key('keyUp',' ','Space',32);
+  await waitJs(`(${handPosition}).rightGap<1 && (${handPosition}).pull===0`,3000,'release handbrake');
+}
 if(process.env.OCTANE_DRIFT){
   const gravel=COURSES[selection[0]].gravel;
   const sendKey=(type,k)=>key(type,k,k===' '?'Space':'Key'+k.toUpperCase(),k.toUpperCase().charCodeAt(0));
@@ -337,6 +444,10 @@ if(process.env.OCTANE_DRIFT){
       throw Error('Drift failed '+JSON.stringify(held));
     const direction=Math.atan2(entry.x-held.x,entry.z-held.z);
     if (Math.sin(direction-held.yaw)<.17) throw Error('Car did not travel sideways');
+    if(puma){
+      const pose=await evalJs(handPosition);
+      if(pose.pull<=0 || pose.leftGap>1 || pose.brakeGap>1)throw Error('No drift pull '+JSON.stringify(pose));
+    }
     await shot('drift-cockpit');
   }
   await sendKey('keyUp','d');
@@ -344,6 +455,7 @@ if(process.env.OCTANE_DRIFT){
   await waitJs('Math.abs(__game.player.drift)<.06',3000,'countersteer');
   await sendKey('keyUp','a');
   await sendKey('keyUp','w');
+  if(puma)await waitJs(`(${handPosition}).rightGap<1`,3000,'glove returned to wheel');
   console.log('Slip angle in degrees at entry, hold and recovery',
     [entry.drift,held.drift,await evalJs('__game.player.drift')].map(x=>Math.round(x*180/Math.PI)));
   await evalJs('__game.setTimeScale(3);__game.restart()');
@@ -357,12 +469,16 @@ await waitJs('__game.speed>10 && __game.player.s>55',20000,'assist driving past 
 const sp = await evalJs('__game.speed');
 console.log('   speed =', sp, 'm/s');
 if (!(sp > 10)) throw new Error('player not moving (speed=' + sp + ')');
-if(solo){
+if(puma){
+  await waitJs(`[-.26,-.32,-.38,-.44,-.50].some(y=>
+    __game.pick(0,y)[0]?.name==='Puma instruments')`,3000,'visible Puma display');
+}else if(solo){
   // The halo must not cover the wheel display.
   await waitJs(`[-.38,-.44,-.50,-.56,-.62].some(y=>
     __game.pick(0,y)[0]?.name==='McLaren instruments')`,3000,'visible steering wheel');
 }
 await shot('3-race-cockpit');
+if(await evalJs("document.querySelector('#speedo').offsetWidth"))throw Error('Duplicate instruments in cockpit');
 const mirrorDefault = !expected.has('lowfx');
 await waitJs('__game.mirror===' + mirrorDefault, 3000, 'initial mirror visibility');
 for (const visible of [!mirrorDefault, mirrorDefault]) {
@@ -380,15 +496,17 @@ async function cycleCamera(view){
   await sleep(350);
 }
 await cycleCamera('chase');
+await checkInstruments();
 await shot('4-race-chase');
 if (await evalJs('__game.mirror')) throw new Error('Mirror must hide in chase view');
-if(await evalJs("__game.vehicle.kind==='mclaren'")){
+if(puma || await evalJs("__game.vehicle.kind==='mclaren'")){
   const gap=`(() => {
     const {cam,mesh}=__game.camInfo();
     return Math.hypot(cam[0]-mesh[0],cam[2]-mesh[2]);
   })()`;
   const normal=await evalJs(gap);
   await cycleCamera('close');
+  await checkInstruments();
   const close=await evalJs(gap);
   if(!(close>4 && close<normal-1)||await evalJs('__game.mirror'))throw Error('Close camera framing or mirror');
   await shot('4b-race-close');
@@ -403,8 +521,8 @@ if (!process.env.OCTANE_NO_WARP && !process.env.OCTANE_FULL_RACE) {
 }
 
 console.log('6) waiting for a completed lap under assist...');
-await waitJs('__game.lap >= 1', 150000, 'lap >= 1');
-if((solo||process.env.OCTANE_MCLAREN) && await evalJs('__game.vehicleArt')!=='mclaren') throw new Error('McLaren art disappeared in race');
+await waitJs('__game.lap >= 1', selection[0]==='alpine'?270000:150000, 'lap >= 1');
+if((solo||puma||process.env.OCTANE_MCLAREN) && await evalJs('__game.vehicleArt')!==selection[1]) throw new Error('Car art disappeared in race');
 console.log('   lap done. rank =', await evalJs('__game.rank'), 'time =', await evalJs('__game.time'));
 await shot('6-after-lap1');
 
@@ -432,6 +550,7 @@ if (process.env.OCTANE_FULL_RACE) {
   await shot('7-results');
   for(const [width,height] of [[1366,768],[844,390],[390,844]]){
     await send('Emulation.setDeviceMetricsOverride',{width,height,mobile:false,deviceScaleFactor:1});
+    await checkPicture();
     const fits=await evalJs(`[...document.querySelectorAll('#results h1,#resultstable,#results button')].every(el=>{
       const r=el.getBoundingClientRect();
       return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth;
@@ -447,7 +566,7 @@ if (process.env.OCTANE_FULL_RACE) {
   await waitJs("window.__game?.mode==='menu'", 30000, 'garage return');
   const returned = await evalJs('[__game.course, __game.vehicle.kind]');
   if (returned.join()!==selection.join()) throw new Error('Lost selection ' + returned);
-  if(solo)await waitJs("__game.vehicleArt==='mclaren'",55000,'McLaren reload');
+  if(solo||puma)await waitJs(`__game.vehicleArt==='${selection[1]}'`,55000,'reload car model');
   console.log('Garage restored', returned);
 }
 gameErrors.push(...(await evalJs('__game.errors') || []));

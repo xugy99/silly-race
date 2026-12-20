@@ -65,3 +65,30 @@ export function buildWallGeometry(track, sideSign, hwOffset, height) {
   geo.computeVertexNormals();
   return geo;
 }
+
+// Each row shares the road's sampled elevation. Fade the earth banks back
+// down to the surrounding ground, including at the two hill crests.
+export function ribbon(scene,track,cols,position,material){
+  const vertices=[],uv=[],index=[],colors=[];
+  for(let j=0;j<=track.N;j++){
+    const i=j%track.N;
+    for(let a=0;a<=cols;a++){
+      const [x,y,u,shade=1]=position(i,a/cols);
+      const p=track.pos[i].clone().addScaledVector(track.right[i],x);
+      vertices.push(p.x,p.y+y,p.z);
+      colors.push(shade,shade,shade);
+      uv.push(u,j/track.N*Math.round(track.length/5));
+      if(a<cols&&j<track.N){
+        const k=j*(cols+1)+a;
+        index.push(k,k+1,k+cols+2,k,k+cols+2,k+cols+1);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(index);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);
+  return mesh;
+}

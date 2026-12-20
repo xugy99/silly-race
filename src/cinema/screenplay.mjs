@@ -19,9 +19,9 @@ export const tour={
     shot('rally','sweep',187,3.6,.88,['golf','mazda6'])
   ],
   alpine:[
-    shot('rally','glide',127,3.9,.68,['manta','golf']),
-    shot('rally','jump',153,3.4,.69,[]),
-    shot('manta','pursuit',249,3.1,.74,['comet','golf'],'ice')
+    shot('rally','glide',290,3.9,.68,['manta','golf']),
+    shot('rally','jump',316,3.4,.69,[]),
+    shot('manta','pursuit',1430,3.1,.74,['comet','golf'],'ice')
   ],
   mesa:[
     shot('comet','reverse',73,3.3,.84,['golf','manta']),

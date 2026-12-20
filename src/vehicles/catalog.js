@@ -2,6 +2,26 @@ import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
 
 export const BASE_VEHICLE_ORDER = ['f1', 'rally', 'comet', 'manta', 'ferrari', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
 
+// Length, body width (without mirrors) and height in metres. The last
+// three values, when present, are the original shell measurements. Only
+// the shell is fitted. Wheel spacing and tire radius stay in world metres.
+// See the game guide for the reference models and measurement boundaries.
+export const DIMENSIONS = {
+  f1:      [5.625,2,1.134,           5.625,2,1.454],
+  mclaren: [5.498,2,1.133],
+  puma:    [4.289,1.875,1.430],
+  ferrari: [4.565,1.958,1.187,       4.665,2.038,1.202],
+  mazda6:  [4.895,1.840,1.450,       4.942,1.902,1.455],
+  golf:    [4.287,1.789,1.463,       4.306,1.870,1.458],
+  van:     [5.212,1.994,1.768,       5.149,2.072,1.851],
+  truck:   [8.547,2.550,3.511,       8.547,2.649,3.133],
+  rally:   [4.311,1.820,1.634,       4.311,2.029,1.634],
+  comet:   [3.261,2.052,1.770],
+  manta:   [3.582,2.120,1.770],
+  duck:    [2.222,1.260,1.737],
+  pelican: [2.721,1.060,2.578],
+};
+
 // Visual dimensions and default paint for each vehicle. Physics comes from DATA.
 const ART = {
   pelican: {
@@ -13,43 +33,49 @@ const ART = {
   f1: {
     label: 'F1 Prototype', tint: 0xe10600,
     smoke: 6, smokeCol: [0.35,0.35,0.38], exhaust: [0,0.5,2.5],
-    wheelX: 0.819, wheelFZ: -1.78, wheelRZ: 1.82,
+    wheelX: .7875, wheelFZ: -1.78, wheelRZ: 1.82,
     cock: [1.11,-0.26], wheelC: [0.79,-0.28],
   },
   ferrari: {
     label: 'Ferrari GT', tint: 0xd8182c,
     smoke: 7, smokeCol: [0.38,0.38,0.4], exhaust: [0,0.574,2.35],
-    wheelX: 0.841, wheelFZ: -1.31, wheelRZ: 1.29,
+    wheelX: .804, wheelFZ: -1.31, wheelRZ: 1.29,
     cock: [0.955,-0.13], wheelC: [0.72,-0.48], seatX: -0.32,
   },
   mazda6: {
     label: 'Mazda 6 Sport', tint: 0xab2036,
     smoke: 9, smokeCol: [0.45,0.45,0.47], exhaust: [0.621,0.24,2.46],
-    wheelX: 0.8, wheelFZ: -1.4, wheelRZ: 1.43,
+    wheelX: .79, wheelFZ: -1.4, wheelRZ: 1.43,
     cock: [1.245,-0.02], wheelC: [0.99,-0.56], seatX: -0.36,
   },
   golf: {
     label: 'Golf GTI', tint: 0xd7dde2,
     smoke: 9, smokeCol: [0.45,0.45,0.47], exhaust: [0.621,0.24,2.15],
-    wheelX: 0.78, wheelFZ: -1.34, wheelRZ: 1.29,
+    wheelX: .758, wheelFZ: -1.34, wheelRZ: 1.291,
     cock: [1.275,-0.11], wheelC: [1.02,-0.49], seatX: -0.35,
   },
   van: {
     label: 'Family Van', tint: 0x8f98a3,
     smoke: 14, smokeCol: [0.52,0.52,0.54], exhaust: [0.621,0.24,2.56],
-    wheelX: 0.88, wheelFZ: -1.5, wheelRZ: 1.5,
+    wheelX: .863, wheelFZ: -1.5, wheelRZ: 1.5,
     cock: [1.5,0.26], wheelC: [1.21,-0.83], seatX: -0.41,
   },
   truck: {
     label: 'Haul Truck', tint: 0x2a6b4f,
     smoke: 20, smokeCol: [0.55,0.55,0.57], exhaust: [1,0.6,-1.4],
-    wheelX: 1.084, wheelFZ: -2.9, wheelRZ: 1.7,
+    wheelX: 1.084, wheelFZ: -2.71, wheelRZ: 1.89, tagAxleZ: 3.26,
     cock: [2.24,2.92], wheelC: [1.88,-3.45], seatX: -0.56,
+  },
+  puma: {
+    label: 'Ford Puma Rally1', displayName: 'Ford Puma\nRally1', tint: 0x3048bc,
+    smoke: 2, smokeCol: [0.65,0.67,0.71], exhaust: [0,0.33,1.91],
+    wheelX: .813, wheelFZ: -1.305, wheelRZ: 1.295,
+    cock: [1.107,-.025], wheelC: [.824,-.405], seatX: -.319,
   },
   rally: {
     label: 'Kestrel R5 Rally', tint: 0xe7ebef,
     smoke: 6, smokeCol: [0.78,0.76,0.72], exhaust: [0.621,0.24,2.07],
-    wheelX: 0.817, wheelFZ: -1.29, wheelRZ: 1.27,
+    wheelX: .78, wheelFZ: -1.29, wheelRZ: 1.27,
     cock: [1.235,-0.12], wheelC: [0.994,-0.516], seatX: -0.345,
   },
   comet: {
@@ -77,7 +103,9 @@ export function createVehicleCatalog() {
   for (const [kind, art] of Object.entries(ART)) vehicles[kind] = { ...art };
   vehicles.mclaren = { ...vehicles.f1, label: 'McLaren F1 Concept', tint: 0xff8600 };
   for (const [kind, data] of Object.entries(DATA)) {
+    const [length,width,height,l=length,w=width,h=height]=DIMENSIONS[kind];
     Object.assign(vehicles[kind], data, {
+      length,width,height, shellScale:[width/w,height/h,length/l],
       accel: data.launch * 9.81,
       brake: data.brakeMu * 9.81,
       grip: limits(data, 40).lateral

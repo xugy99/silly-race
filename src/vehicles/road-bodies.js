@@ -49,6 +49,10 @@ function sample(rows,z) {
 
 // Adjacent panels call the same boundary functions so their edges meet.
 function surface(group,mat,cols,rows,point,reverse=false) {
+  if(group.userData.preview){
+    if(cols>=12)cols=Math.ceil(cols/2);
+    if(rows>=12)rows=Math.ceil(rows/2);
+  }
   const coords=[],uv=[],ix=[];
   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
     const u=i/cols,v=j/rows;
@@ -76,11 +80,14 @@ function seam(group,mat,radius,count,point,loop=false) {
   const path=Array.from({length:count+1},(_,i)=>new T.Vector3(...point(i/count)));
   if(loop)path.pop();
   const line=new T.CatmullRomCurve3(path,loop);
-  group.add(new T.Mesh(new T.TubeGeometry(line,count*2,radius,6,loop),mat));
+  const segments=group.userData.preview?count:count*2;
+  const mesh=new T.Mesh(new T.TubeGeometry(line,segments,radius,6,loop),mat);
+  group.add(mesh);
+  return mesh;
 }
 
 function oval(group,mat,position,scale) {
-  const mesh=new T.Mesh(new T.SphereGeometry(1,24,14),mat);
+  const mesh=new T.Mesh(group.userData.preview?new T.SphereGeometry(1,16,10):new T.SphereGeometry(1,24,14),mat);
   mesh.position.set(...position);
   mesh.scale.set(...scale);
   group.add(mesh);
@@ -119,7 +126,7 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
   grille.side=T.DoubleSide;
   const orange=rally?new T.MeshStandardMaterial({color:0xff5111,roughness:.32,side:T.DoubleSide}):null;
   const navy=rally?new T.MeshStandardMaterial({color:0x102751,roughness:.38,side:T.DoubleSide}):null;
-  const axles=[vehicle.wheelFZ,vehicle.wheelRZ];
+  const axles=[vehicle.wheelFZ,vehicle.wheelRZ].map(z=>z/vehicle.shellScale[2]);
   function endZ(dir,t) {
     // Roll the last part of each bumper into the fender.
     const corner=1-Math.sqrt(Math.max(0,1-t**6));
@@ -199,7 +206,7 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
         });
         box(.254,.272,.026,orange,sign*.81,.206,z+.397).rotation.x=-.14;
       }
-      oval(group,trim,[sign*.685,tire,z],[.055,tire+.012,tire+.012]);
+      oval(group,trim,[sign*.685,tire,z],[.055,tire,tire+.012]);
     }
     const lowerStart=axles[0]+vehicle.tires[0]+.071,lowerEnd=axles[1]-vehicle.tires[1]-.071;
     surface(group,trim,40,5,(u,v)=>sidePoint(sign,lerp(lowerStart,lowerEnd,u),sill+.075*v,.017+.02*sin(PI*v)));
@@ -326,7 +333,9 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
   }
   if(sedan||k==='golf'){
     const p=roofPoint(.86,0);
-    oval(group,enamel,[0,p[1]+.035,p[2]],[.048,.054,.123]).rotation.x=.3;
+    const fin=oval(group,enamel,[0,p[1]+.035,p[2]],[.048,.054,.123]);
+    fin.rotation.x=.3;
+    fin.name='Antenna';
   }
   surface(group,enamel,36,24,(u,v)=>roofPoint(v,2*u-1),true);
   for(const dir of sides){
@@ -362,6 +371,7 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
         const p=side(pillar+(u-.5)*.042,v);p[0]+=.009*sign;return p;
       });
     }
+    const mirrorStart=group.children.length;
     const y=top(spec.mirror,1)[1]+.116;
     seam(group,trim,.028,10,t=>[sign*lerp(windowW-.014,windowW+.15,t),y-.102+.104*t,spec.mirror+.072*t]);
     const center=[sign*(windowW+.167),y,spec.mirror+.063];
@@ -369,6 +379,7 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
     oval(group,enamel,[center[0],y+.021,center[2]-.015],[.127,.054,.087]);
     oval(group,m.amber,[center[0]+sign*.021,y,center[2]-.096],[.079,.008,.011]);
     oval(group,chrome,[center[0],y,center[2]+.085],[.101,.045,.017]);
+    for(const part of group.children.slice(mirrorStart))part.name='Side mirror';
     oval(group,trim,[sign*.37,roof-.32,.47],[.205,.31,.081]);
     oval(group,trim,[sign*.37,roof-.168,.5],[.133,.107,.075]);
   }
@@ -414,7 +425,7 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
     // Roof scoop, antenna, double-plane spoiler and mud guards.
     oval(group,navy,[0,1.488,.061],[.239,.079,.36]);
     oval(group,trim,[0,1.51,-.211],[.167,.046,.072]);
-    seam(group,trim,.008,9,t=>[0,1.46+.367*t,.58+.18*t]);
+    seam(group,trim,.008,9,t=>[0,1.46+.367*t,.58+.18*t]).name='Antenna';
     for(const sign of sides){
       box(.056,.271,.342,trim,sign*.588,1.427,1.511).rotation.x=.39;
       box(.038,.182,.467,navy,sign*.776,1.536,1.689);

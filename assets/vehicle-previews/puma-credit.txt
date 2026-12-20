@@ -1,0 +1,13 @@
+2021 | Ford Puma Rally1
+Model by kevin (ケビン) https://sketchfab.com/sohyalebret
+https://sketchfab.com/3d-models/2021-ford-puma-rally1-b66d0653ceec4a9dbe9e51ef6e0153ce
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+The license allows sharing and adaptation with credit and a link to the license.
+
+The supplied GLB is unchanged. Octane GP aligns the car, rigs the wheels,
+adjusts paint, glass, lights and shadows, and animates the cockpit controls
+and driver in Three.js.
+
+The garage preview uses a simplified mesh and smaller textures.

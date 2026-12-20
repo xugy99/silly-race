@@ -15,9 +15,10 @@ export const DATA = {
   rally:   { mass: 1260, kw: 235, top: 59, mu: 1.1, launch:.94, brakeMu:1.19, cda:.85, aero:.16, base:2.56, angle:.53, steer:7.6, roll:.016, tires:[.348,.348], gears:5 },
 };
 
-// Use the F1 drivetrain, steering response and aero. The visible wheels
-// retain the kart dimensions and spin rate.
 DATA.mclaren={...DATA.f1,tires:[...DATA.f1.tires]};
+// Rally tuning with the Puma model's axle spacing and rolling radius.
+DATA.puma={...DATA.rally,base:2.6,tires:[.323,.323]};
+// The Duck uses F1 handling but keeps its own wheel size and spin rate.
 DATA.duck={...DATA.f1,tires:[.15,.17]};
 
 // Same power-to-weight ratio and drag per kg as the GT, with a shorter bike frame.
@@ -26,7 +27,7 @@ DATA.pelican={...DATA.ferrari,mass:157,kw:61,cda:.074,base:1.58,tires:[.41,.41]}
 export function onSurface(kind, gravel, snow=false){
   const v=DATA[kind];
   if(!gravel)return v;
-  const prepared=kind==='rally';
+  const prepared=kind==='rally'||kind==='puma';
   if(snow)return {...v,gravel:true,mu:prepared?.78:Math.min(.57,v.mu*.58),
     brakeMu:prepared?.82:Math.min(.61,v.brakeMu*.59),
     launch:prepared?.72:Math.min(.5,v.launch*.61),aero:v.aero*.21,roll:v.roll+.034};

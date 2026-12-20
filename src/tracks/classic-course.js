@@ -17,7 +17,7 @@ export function buildClassicCourse({
 }) {
   const { farFromTrack, sToIdx } = track;
   const rain=conditions.weather==='rain';
-  let tireMarks, cityRoad, lifts, headlights;
+  let tireMarks, cityRoad, headlights;
   function makeGrassTex() {
     return canvasTexture(256, 256, (g, w, h) => {
       g.fillStyle = '#4d7c40'; g.fillRect(0, 0, w, h);
@@ -82,13 +82,12 @@ export function buildClassicCourse({
     const geo = new THREE.PlaneGeometry(9000, 9000, 1, 1);
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshStandardMaterial({ map: grass, color: 0xa9a894,roughness:1 });
-    const desert=courseKey==='mesa',alpine=courseKey==='alpine';
+    const desert=courseKey==='mesa';
     if(courseKey==='orbit')mat.color.set(0x151834);
     if(desert)mat.color.set(0xd69972);
-    if(alpine)mat.color.setRGB(1.8,2.25,2.7);
-    const terrain=desert||alpine?'gravel':'grass';
+    const terrain=desert?'gravel':'grass';
     const groundLoader=new THREE.TextureLoader();
-    for(const [property,asset] of [['map','diff'],['normalMap','normal']])groundLoader.load('./assets/'+(alpine&&property==='map'?'concrete':terrain)+'-'+asset+'.jpg',tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2400,2400);tex.anisotropy=8;if(property==='map')tex.colorSpace=THREE.SRGBColorSpace;mat[property]=tex;mat.needsUpdate=true;});
+    for(const [property,asset] of [['map','diff'],['normalMap','normal']])groundLoader.load('./assets/'+terrain+'-'+asset+'.jpg',tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2400,2400);tex.anisotropy=8;if(property==='map')tex.colorSpace=THREE.SRGBColorSpace;mat[property]=tex;mat.needsUpdate=true;});
     const ground = new THREE.Mesh(geo, mat);
     ground.position.y = -0.05;
     ground.receiveShadow = true;
@@ -106,7 +105,7 @@ export function buildClassicCourse({
 
   function buildMountains() {
     const center=trackBounds(track).getCenter(new THREE.Vector2());
-    const alpine=courseKey==='alpine',desert=courseKey==='mesa';
+    const desert=courseKey==='mesa';
     const n=LOWFX?768:1536,rows=LOWFX?16:32;
     // Periodic value noise keeps the join behind the starting grid seamless.
     function noise(x,y,period){
@@ -122,9 +121,8 @@ export function buildClassicCourse({
     }
     for(let ridge=0;ridge<2;ridge++){
       const vertices=[],indices=[],colors=[];
-      const stone=new THREE.Color(alpine?0x697889:desert?0x9c5137:0x444456);
-      const haze=new THREE.Color(alpine?0xc8d5df:desert?0xffbe9d:0xaf8792);
-      const snow=new THREE.Color(0xf2f9ff);
+      const stone=new THREE.Color(desert?0x9c5137:0x444456);
+      const haze=new THREE.Color(desert?0xffbe9d:0xaf8792);
       for(let i=0;i<=n;i++){
         const a=i/n*2*Math.PI;
         for(let j=0;j<=rows;j++){
@@ -136,9 +134,9 @@ export function buildClassicCourse({
             ridgeLine+=(.53-Math.abs(sample(11*scale,scale*.86,9+k*6)))/scale**.78;
           }
           const rock=sample(165,9,37)*.55+sample(420,26,20)*.32+sample(738,38,41)*.13;
-          const rise=(ridge?110:48)+ridgeLine*77+(alpine?9:3)*rock;
+          const rise=(ridge?110:48)+ridgeLine*77+3*rock;
           const dist=745+ridge*418+292*t+sample(16,1.4,3)*55;
-          const y=-10+t*Math.max(21,rise)*(alpine?2.45:1);
+          const y=-10+t*Math.max(21,rise);
           vertices.push(center.x+dist*Math.cos(a),y,center.y+dist*Math.sin(a));
           if(j<rows&&i<n){
             const k=i*(rows+1)+j;
@@ -156,7 +154,6 @@ export function buildClassicCourse({
         const y=vertices[k*3+1];
         const sun=Math.max(0,normal.dot(SUN_DIR));
         col.copy(stone);
-        if(alpine)col.lerp(snow,THREE.MathUtils.smoothstep(y+normal.y*139,175,229));
         col.multiplyScalar(.42+.75*sun+.12*normal.y);
         col.lerp(haze,clamp(.08+.28*ridge+.23*Math.exp(-Math.max(0,y)/56),0,.72));
         colors.push(col.r,col.g,col.b);
@@ -347,7 +344,7 @@ export function buildClassicCourse({
 
     const banner = new THREE.Mesh(
       new THREE.PlaneGeometry(hw * 1.7, 2.1),
-      new THREE.MeshBasicMaterial({ map: makeBannerTex(COURSES[courseKey].name.toUpperCase(), courseKey==='alpine'?'SNOW RALLY':gravel?'GRAVEL RALLY':'OCTANE GP'), side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ map: makeBannerTex(COURSES[courseKey].name.toUpperCase(), gravel?'GRAVEL RALLY':'OCTANE GP'), side: THREE.DoubleSide })
     );
     banner.position.set(0, 7.6, 0.2);
     g.add(banner);
@@ -476,7 +473,6 @@ export function buildClassicCourse({
   function animateWorld(t) {
     showAttractions?.(t);
     waveFlags?.(t);
-    lifts?.(t);
     if (ledMesh) {
       const perSide = ledN / 2;
       for (let k = 0; k < ledN; k++) {
@@ -507,10 +503,6 @@ export function buildClassicCourse({
       scene.fog=new THREE.FogExp2(0xde9573,.0029);
       dirLight.color.set(0xffd395);dirLight.intensity=2.95;
       SUN_DIR.set(.65,.36,-.65).normalize();
-    }else if(courseKey==='alpine'){
-      scene.fog=new THREE.FogExp2(0xc4d9e7,.0035);
-      dirLight.color.set(0xfffaff);dirLight.intensity=2.65;
-      SUN_DIR.set(.48,.81,.24).normalize();
     }else if(gravel){
       scene.fog=new THREE.FogExp2(0xb6c4c1,.0048);
       dirLight.color.set(0xffe3ac);dirLight.intensity=2.55;
@@ -521,9 +513,9 @@ export function buildClassicCourse({
     buildGantry();
     waveFlags=raceCrews(scene,track,CFG.trackHalfWidth,courseKey,LOWFX);
     if(gravel){
-      lifts=buildGravel(scene,track,CFG.trackHalfWidth,LOWFX,farFromTrack,courseKey,rain);
+      buildGravel(scene,track,CFG.trackHalfWidth,LOWFX,farFromTrack,courseKey);
       rallyEdges(scene,track,CFG.trackHalfWidth,courseKey,LOWFX);
-      tireMarks=gravelMarks(scene,track,courseKey==='mesa',false,courseKey==='alpine',rain);
+      tireMarks=gravelMarks(scene,track,courseKey==='mesa',false,false,rain);
       if(courseKey==='forest')buildWoodland(scene,track,LOWFX,farFromTrack);
     }else{
       tireMarks=gravelMarks(scene,track,false,true,false,rain);

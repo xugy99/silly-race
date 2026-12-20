@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { paintTexture } from '../shared/art.js';
 
-const ball=new T.SphereGeometry(1,32,20),box=new T.BoxGeometry();
+const box=new T.BoxGeometry();
 const up=new T.Vector3(0,1,0);
 const solid=(color,metalness=.14,roughness=.42)=>new T.MeshStandardMaterial({color,metalness,roughness});
 const lit=color=>new T.MeshBasicMaterial({color,toneMapped:false});
@@ -9,6 +9,7 @@ const lit=color=>new T.MeshBasicMaterial({color,toneMapped:false});
 // Two open cockpits. Negative Z is the nose, dimensions are in metres.
 export function pigRacer(g,kind,paint,carbon,metal,tail,loft,interpolate){
   const jet=kind==='manta';
+  const ball=g.userData.preview?new T.SphereGeometry(1,20,12):new T.SphereGeometry(1,32,20);
   const accent=solid(jet?0x38f1df:0xffba38,.42,.25),trim=solid(jet?0x20164a:0x472425);
   const ivory=solid(0xfff2d3),light=lit(jet?0xadfffc:0xfff5c4),dark=solid(0x151925);
   const skin=solid(jet?0xffb3a9:0xffa691,0,.57),pink=solid(0xf57480,0,.57);

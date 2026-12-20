@@ -8,6 +8,7 @@ export function buildTrackData(course, CFG) {
   const pts3=points.map(([x,y,z])=>new THREE.Vector3(x*scale,y,z*scale));
   const curve = new THREE.CatmullRomCurve3(pts3, true, 'centripetal', 0.5);
   const N = CFG.samples;
+  if(course.samples)curve.arcLengthDivisions=N*2;
   const div = curve.getSpacedPoints(N);
   div.pop(); // closed curve: last point duplicates the first
   const length = curve.getLength();

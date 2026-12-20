@@ -58,5 +58,5 @@ export function snowfall(scene,low){
   });
   const flakes=new T.Points(geometry,material);
   flakes.frustumCulled=false;flakes.layers.set(1);scene.add(flakes);
-  return t=>material.uniforms.clock.value=t;
+  return (t,visible=true)=>{flakes.visible=visible;material.uniforms.clock.value=t;};
 }

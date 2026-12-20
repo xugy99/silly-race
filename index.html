@@ -66,12 +66,20 @@
   <div id="hint" class="panel">W/S gas &middot; brake&nbsp;&nbsp; A/D steer&nbsp;&nbsp; C camera&nbsp;&nbsp; B assist&nbsp;&nbsp; Space drift&nbsp;&nbsp; P pause&nbsp;&nbsp; M sound&nbsp;&nbsp; R restart</div>
 </div>
 
-<main id="menu" class="hidden">
+<main id="menu" class="hidden" inert>
   <header>
     <div class="brand"><i></i>OCTANE <b>GP</b></div>
     <div id="viewSwitch" role="group" aria-label="Garage preview">
       <button id="viewCar" aria-pressed="true">Garage</button>
       <button id="viewTrack" aria-pressed="false">Track + car</button>
+    </div>
+    <div id="soloTracks" role="group" aria-label="Choose track">
+      <button data-course="lake" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 0 1 14 0M2 12h20M2 16q3-2 5 0t5 0t5 0t5 0M2 20q3-2 5 0t5 0t5 0t5 0"/></svg>Lakeside GP
+      </button>
+      <button data-course="alpine" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 19 8-15 8 15H2ZM13 10l3-3 6 12h-4M6 12l2 1 2-2 2 2 2-1"/></svg>Alpine Pass
+      </button>
     </div>
     <div class="utilities">
       <button id="watchDemo" title="Plays after 20 seconds of inactivity"><svg><use href="#play"/></svg>Watch demo</button>
@@ -108,7 +116,9 @@
   </div>
   <div id="trackStage" role="img" aria-labelledby="trackName"></div>
   <button id="backToCar">‹ &nbsp; Back to garage</button>
-  <div class="note"><svg><use href="#rotate"/></svg><span>Drag to rotate</span></div>
+  <div class="note">
+    <a id="modelCredit" href="./assets/vehicle-previews/puma-credit.txt" target="_blank" rel="noopener">Model by kevin · CC BY 4.0</a>
+    <svg><use href="#rotate"/></svg><span>Drag to rotate</span></div>
   <section id="raceSetup" aria-label="Race setup">
     <div class="setupTop">
       <h2>Race setup</h2>
@@ -140,8 +150,8 @@
     <span><b>P</b></span><span>Pause</span>
     <span><b>M</b></span><span>Sound on/off</span>
     <span><b>R</b></span><span>Restart race</span>
-    <span class="full"><b>A / D</b></span><span class="full">Choose car</span>
-    <span class="full"><b>Q / E</b></span><span class="full">Choose track</span>
+    <span><b>A / D</b></span><span>Choose car</span>
+    <span><b>Q / E</b></span><span>Choose track</span>
   </div>
 </main>
 

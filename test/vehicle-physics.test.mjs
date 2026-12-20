@@ -15,8 +15,8 @@ function stop(k,speed) {
   while(speed>0 && t<15){d+=speed*h;speed=accelerate(v,speed,0,1,h);t+=h;}
   return +d.toFixed(2);
 }
-test('each of the twelve selectable cars has a finite, positive physical profile',()=>{
-  assert.equal(Object.keys(DATA).length,12);
+test('each selectable car has a finite, positive physical profile',()=>{
+  assert.equal(Object.keys(DATA).length,13);
   for(const [name,v] of Object.entries(DATA)){
     assert.ok(v.mass>0 && v.kw>0 && v.base>0,name);
     for(const input of [0,5,15,25,v.top]) {
@@ -59,7 +59,8 @@ test('rally tires have an advantage on gravel',()=>{
   for(const k of Object.keys(DATA)){
     const loose=onSurface(k,true);
     assert.ok(loose.mu<DATA[k].mu);
-    if(k!=='rally')assert.ok(r.mu>loose.mu && r.brakeMu>loose.brakeMu);
+    if(k==='puma')assert.deepEqual(limits(loose,40),limits(r,40));
+    else if(k!=='rally')assert.ok(r.mu>loose.mu && r.brakeMu>loose.brakeMu);
   }
 });
 test('a loaded truck can restart on a 15 percent gravel climb at Easy throttle',()=>{

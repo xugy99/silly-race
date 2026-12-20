@@ -247,7 +247,7 @@ export function coachwork(g,k,m,box) {
   const rows=bodyRows[k];
   if(!rows)return roadBody(g,k,m,box,m.vehicle,putBadge,grilleMesh);
   // Keep the lower truck cab separate so its windshield is not filled by paint.
-  const archZ = k==='truck'?[-2.90]:null;
+  const archZ = k==='truck'?[m.vehicle.wheelFZ]:null;
   const tire=DATA[k].tires[0];
   const shapeRows=k==='truck'?rows.map(([z,w,b,y])=>[z,w,b,Math.min(y,1.62)]):rows;
   const hull=loft(interpolateRows(shapeRows),paint,archZ?{z:archZ,r:tire+.055,h:tire}:null);
@@ -362,7 +362,7 @@ export function coachwork(g,k,m,box) {
     box(1.73,.42,7.8,black,0,.65,.12);
     box(2.52,2.28,5.92,[m.container,m.container,satin,satin,paint,paint],0,1.92,1.38);
     box(.037,2.22,.052,black,0,1.92,4.36);
-    for(const z of [1.70,2.70])box(2.23,.252,.252,black,0,.53,z);
+    for(const z of [m.vehicle.wheelRZ,m.vehicle.tagAxleZ])box(2.23,.252,.252,black,0,.51/m.vehicle.shellScale[1],z);
     for(const sign of [-1,1]){
       box(.40,.60,1.71,satin,sign*.957,.604,-.33);
       for(const z of [-.98,.321])box(.44,.621,.068,metal,sign*.961,.612,z);
@@ -374,13 +374,13 @@ export function coachwork(g,k,m,box) {
     for(const side of [-1,1]){
       box(.055,.109,1.44,metal,side*1.183,.48,-.372);
       box(.31,.17,.047,red,side*.96,.77,4.36);
-      bar(g,[side*1.10,2.17,-3.42],[side*1.49,2.17,-3.50],.029,black);
-      box(.16,.32,.12,black,side*1.50,2.08,-3.50);
+      bar(g,[side*1.10,2.17,-3.42],[side*1.49,2.17,-3.50],.029,black).name='Side mirror';
+      box(.16,.32,.12,black,side*1.50,2.08,-3.50).name='Side mirror';
     }
     for(const yy of [.82,3.01]) box(2.54,.08,5.96,metal,0,yy,1.38);
     for (const side of [-1,1]) {
       for(let j=0;j<24;j++)box(.045,2.13,.035,satin,side*1.27,1.92,-1.42+j*.24);
-      for(let j=0;j<3;j++)box(.27,.05,.52,metal,side*1.096,.38+j*.13,-2.116);
+      for(let j=0;j<3;j++)box(.27,.05,.52,metal,side*1.096,.38+j*.13,-1.92);
       bar(g,[side*1.21,.72,-3.27],[side*1.21,1.61,-3.33],.009,rubber);
       box(.055,.12,.22,metal,side*1.22,1.49,-2.46);
       for(let j=0;j<2;j++)bar(g,[side*(.18+j*.80),.84,4.37],[side*(.18+j*.80),2.98,4.37],.025,metal);
