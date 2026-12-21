@@ -1,3 +1,4 @@
+import { cuttings, undergrowth, woodedHills } from './woodland.js';
 import { noise } from '../../shared/terrain-noise.js';
 import {rockyIslands,lakeBirds} from './lake-shore.js';
 import * as T from 'three';
@@ -21,16 +22,16 @@ function texture(name,linear=false){
 function dusk(scene,light,sun){
   const old=scene.getObjectByName('sky');
   if(old)scene.remove(old);
-  sun.set(.47,.132,.88).normalize();
-  light.color.set(0xffac67);
-  light.intensity=3.85;
+  sun.set(.47,.197,.88).normalize();
+  light.color.set(0xffdaab);
+  light.intensity=3.66;
   light.shadow.normalBias=.011;
   light.shadow.bias=-.00007;
   Object.assign(light.shadow.camera,{near:250,far:490,left:-76,right:76,bottom:-76,top:76});
   light.shadow.camera.updateProjectionMatrix();
   const fill=scene.children.find(o=>o.isHemisphereLight);
-  fill.color.set(0xaec4fa);fill.groundColor.set(0x936559);fill.intensity=1.08;
-  scene.fog=new T.FogExp2(0x927f83,.00152);
+  fill.color.set(0xc6d5ea);fill.groundColor.set(0x948477);fill.intensity=1.47;
+  scene.fog=new T.FogExp2(0x687b91,.00072);
   scene.background=new T.Color(0xf6b381);
   if(!scene.environment?.isDataTexture)return;
   const sky=new T.Mesh(new T.SphereGeometry(3500,48,24),new T.ShaderMaterial({
@@ -56,16 +57,16 @@ function dusk(scene,light,sun){
         float glow=max(0.,dot(d,sun));
         float west=pow(glow,5.);
         float horizon=1.-smoothstep(.02,.39,d.y);
-        vec3 zenith=mix(vec3(.13,.255,.52),vec3(.019,.045,.123),smoothstep(.22,.75,d.y));
-        vec3 peach=mix(vec3(.58,.308,.255),vec3(1.55,.423,.092),west);
+        vec3 zenith=mix(vec3(.20,.386,.702),vec3(.019,.045,.123),smoothstep(.22,.75,d.y));
+        vec3 peach=mix(vec3(.64,.688,.735),vec3(1.42,1.03,.716),west);
         vec3 sky=mix(zenith,peach,horizon);
         // Keep the blue gaps between layers of rose and copper cloud.
         float density=smoothstep(.37,.92,cloud.r/(1.+west*.83));
-        vec3 edge=mix(vec3(.63,.47,.53),vec3(1.37,.515,.19),max(west,horizon));
+        vec3 edge=mix(vec3(.91,.92,.99),vec3(1.24,.926,.721),max(west,horizon));
         vec3 clouds=min(cloud,vec3(1.85))*edge;
-        vec3 c=mix(sky,clouds,.24+.65*density);
-        c+=vec3(1.,.322,.055)*(.31*west+1.33*pow(glow,105.)+2.6*pow(glow,1700.));
-        c+=disc*vec3(24.,14.,6.)*smoothstep(.99987,.99994,glow);
+        vec3 c=mix(sky,clouds,.13+.71*density);
+        c+=vec3(1.,.68,.39)*(.094*west+.69*pow(glow,105.)+2.6*pow(glow,1700.));
+        c+=disc*vec3(21.,17.,12.)*smoothstep(.99987,.99994,glow);
         c=mix(vec3(.092,.088,.113),c,smoothstep(-.15,.025,d.y));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -89,50 +90,6 @@ function dusk(scene,light,sun){
       scene.add(sky);generator.dispose();
     }
   };
-}
-
-function ridges(scene,rock,low,sun,sunset){
-  // Curved mountain ranges with several octaves of erosion. Use a separate
-  // depth tint here so the skyline isn't lost to the near-track fog.
-  const around=low?384:896,rows=low?40:84;
-  const geometry=new T.PlaneGeometry(1,1,around,rows);
-  const {position,uv}=geometry.attributes;
-  const colors=[];
-  for(let j=0;j<=rows;j++)for(let i=0;i<=around;i++){
-    const a=i/around*Math.PI*2,r=944+(j/rows)*1210;
-    const x=Math.sin(a)*r,z=Math.cos(a)*r;
-    let height=0;
-    for(let f=0;f<7;f++){
-      const scale=490*Math.pow(.49,f);
-      height+=scale*(1-Math.abs(2*noise(x/scale+83,z/scale)-1))**1.35*.41;
-    }
-    const valley=smoothstep((x*sun.x+z*sun.z)/r,.68,.96);
-    const y=-12+smoothstep(r,944,1260)*(1.-.53*valley)*(16+height*(.36+.44*noise(x/650,z/650))+.051*(r-944));
-    const k=j*(around+1)+i;
-    position.setXYZ(k,x+140,y,z-190);uv.setXY(k,i*86,(y+j*7)/94);
-    const rockShade=.22+.5*noise(x/50,z/50)+.36*smoothstep(y,100,370);
-    colors.push(.75*rockShade,.86*rockShade,rockShade);
-  }
-  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  geometry.computeVertexNormals();
-  const material=new T.MeshLambertMaterial({map:rock,vertexColors:true,side:T.DoubleSide,fog:false});
-  material.onBeforeCompile=shader=>{
-    shader.uniforms.settingSun={value:sun};
-    shader.uniforms.mistColor={value:scene.fog.color};
-    shader.uniforms.warm={value:Number(sunset)};
-    shader.fragmentShader='uniform vec3 settingSun,mistColor;uniform float warm;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-      vec3 viewRay=inverseTransformDirection(-normalize(vViewPosition),viewMatrix);
-      float mist=smoothstep(330.,2250.,length(vViewPosition));
-      float sunward=pow(max(0.,dot(viewRay,settingSun)),6.);
-      float base=1.-smoothstep(.015,.26,viewRay.y);
-      vec3 tint=mix(vec3(.235,.216,.265),vec3(.74,.22,.082),sunward);
-      tint=mix(mistColor,tint,warm);
-      if(warm<.5)outgoingLight=mix(mistColor,outgoingLight,smoothstep(.04,.29,viewRay.y));
-      outgoingLight=mix(outgoingLight,tint,(.19+.37*mist+.26*base));
-      outgoingLight+=vec3(.38,.13,.026)*pow(sunward,8.)*base*warm;
-      #include <opaque_fragment>`);
-  };
-  scene.add(new T.Mesh(geometry,material));
 }
 
 function reservoir(scene,sun,sunset){
@@ -167,7 +124,8 @@ function reservoir(scene,sun,sunset){
         vec2 uv=p.xz*vec2(.0038,.013);
         vec2 swell=texture2D(ripples,uv*.44+time*vec2(.004,.006)).rg-.5;
         vec2 ripple=texture2D(ripples,uv+time*vec2(.0015,-.006)+swell*.002).ba-.5;
-        vec2 slope=swell*.195+ripple*.155;
+        vec2 chop=texture2D(ripples,p.xz*vec2(.011,.043)+time*vec2(.006,-.012)+ripple*.004).rg-.5;
+        vec2 slope=swell*.153+ripple*.164+chop*.117;
         vec3 n=normalize(vec3(slope.x*.58,1.,slope.y*.83));
         vec3 r=reflect(-v,n);
         float f=pow(1.-max(0.,dot(v,n)),4.);
@@ -177,13 +135,13 @@ function reservoir(scene,sun,sunset){
           vec4 clip=reflectionVP*vec4(p,1.);
           vec2 st=clip.xy/clip.w*.5+.5;
           vec2 fade=smoothstep(vec2(0.),vec2(.05),min(st,1.-st));
-          vec2 offset=vec2(.019,.125)*slope;
+          vec2 offset=vec2(.039,.191)*slope;
           vec3 reflected=texture2D(reflection,st+offset).rgb;
           c=mix(c,reflected*vec3(.78,.93,.96),(.57+.4*f)*fade.x*fade.y*amount);
         }
         float light=max(0.,dot(sun,r));
-        c+=warm*vec3(1.,.36,.072)*(pow(light,75.)*.35+pow(light,830.)*8.4);
-        c=mix(c,mix(mistColor,vec3(.37,.25,.232),warm),smoothstep(95.,880.,distance(p,cameraPosition)));
+        c+=warm*vec3(1.,.80,.55)*(pow(light,112.)*.37+pow(light,1130.)*12.);
+        c=mix(c,mix(mistColor,vec3(.27,.35,.43),warm),smoothstep(95.,880.,distance(p,cameraPosition)));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -195,10 +153,11 @@ function reservoir(scene,sun,sunset){
 
 // Stamp the road profile into a regular height field. The viaduct bypasses
 // the stamp, leaving water under the span and solid ground at both ends.
-function landscape(scene,track,low,sun,sunset){
+function landscape(scene,track,low,conditions){
   const random=seeded(1128);
   const rock=texture('lakeside/rock.jpg');
-  ridges(scene,rock,low,sun,sunset);
+  const granite=texture('lakeside/granite.webp');
+  woodedHills(scene,texture,conditions);
   const spacing=low?6:4,n=1680/spacing,half=n/2;
   const geo=new T.PlaneGeometry(1680,1680,n,n).rotateX(-Math.PI/2).translate(140,0,-190);
   const {position,uv}=geo.attributes;
@@ -250,13 +209,13 @@ function landscape(scene,track,low,sun,sunset){
     }
     position.setY(k,level);uv.setXY(k,x/26,z/26);
     const shade=(.66+.64*noise(x/9,z/12))*(.7+.3*smoothstep(d,8,21));
-    colors.push(1.27*shade,1.05*shade,.86*shade);
+    colors.push(.77*shade,1.04*shade,.72*shade);
   }
   geo.computeVertexNormals();
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   const mat=new T.MeshStandardMaterial({map:texture('lakeside/mountain.jpg'),vertexColors:true,roughness:1,envMapIntensity:.38});
   mat.onBeforeCompile=shader=>{
-    shader.uniforms.stone={value:rock};
+    shader.uniforms.stone={value:granite};
     shader.vertexShader='varying vec3 bluff;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nbluff=position;');
     shader.fragmentShader='varying vec3 bluff; uniform sampler2D stone;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -334,7 +293,7 @@ function landscape(scene,track,low,sun,sunset){
         const yaw=6.28*random();
         if(j===0&&Math.abs(offset)>12&&random()<.8)pine(x,z,y,10+random()*14);
         else if((bank&&j<4)||random()<.16){
-          const r=Math.min(Math.abs(offset)-7.6,bank?2+random()*6:.2+random()*1.8);
+          const r=Math.min(Math.abs(offset)-7.6,bank?.48+random()*2.3:.2+random()*1.8);
           stones.push([x,y-.22*r,z,r,(.48+random()*.75)*r,r*.7,yaw,random()>.45?0xe8e4dd:0xb7bdc2]);
         }else{
           const r=.36+random()*.84;
@@ -359,13 +318,13 @@ function landscape(scene,track,low,sun,sunset){
   }
   const cabins=rockyIslands(scene,{low,noise,rock,pine,stones,tufts}).concat(clearings);
   // Clumps of tall conifers break up the horizon behind the first tree line.
-  for(let i=0;i<(low?290:710);i++){
+  for(let i=0;i<(low?400:1130);i++){
     const px=growth()*1320-506,pz=growth()*1170-912;
     if(px>-195&&px<-60&&pz>-515&&pz<-190)continue;
     for(let j=0;j<12;j++){
       const x=px+growth()*54-27,z=pz+growth()*54-27;
       const [y,d]=sample(x,z);
-      if(y>2.5&&d>24&&noise(x/83,z/81)>.34)pine(x,z,y,11+growth()*19,d>90?5:3+j%2);
+      if(y>2.5&&d>24&&noise(x/83,z/81)>.34)pine(x,z,y,11+growth()*19,d>90&&j%3===0?5:3+j%2);
     }
   }
   for(const [i,batch] of trees.entries()){
@@ -375,7 +334,7 @@ function landscape(scene,track,low,sun,sunset){
     // Diffuse sky light filters through the needles on the backlit side.
     mat.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        outgoingLight+=diffuseColor.rgb*vec3(.49,.55,.69);
+        outgoingLight+=diffuseColor.rgb*vec3(.58,.67,.75);
         outgoingLight*=.62+.38*smoothstep(.10,.88,vMapUv.y);
         #include <opaque_fragment>`);
     };
@@ -393,28 +352,21 @@ function landscape(scene,track,low,sun,sunset){
   const safeStones=stones.filter(([x,,z,w,h])=>!inClearing(x,z,7+w)&&clear(x,z,1.23*w+.13*h));
   scatter(scene,stone,new T.MeshStandardMaterial({map:rock,normalMap:texture('lakeside/rock-normal.jpg',true),
     normalScale:new T.Vector2(.72,.72),roughness:.91,envMapIntensity:.48}),safeStones);
-  const blades=[];
-  for(let i=0;i<48;i++){
-    const x=random()-.5,z=random()-.5;
-    blades.push(x-.024,0,z,x+.024,0,z,x*1.34,.28+random()*.5,z*1.34);
-  }
-  const grass=new T.BufferGeometry();
-  grass.setAttribute('position',new T.Float32BufferAttribute(blades,3));
-  grass.computeVertexNormals();
-  const safeGrass=tufts.filter(([x,,z,w])=>clear(x,z,w));
-  scatter(scene,grass,new T.MeshLambertMaterial({side:T.DoubleSide}),safeGrass,false);
-  return cabins;
+  const ledges=cuttings(scene,track,sample,granite,low);
+  undergrowth(scene,texture,tufts,ledges,low);
+  return { cabins, terrainGrid:{ positions:position.array, columns:n+1, rows:n+1, spacing, minX:140-840, minZ:-190-840 } };
 }
 
 export function buildLakeside(scene,track,light,sun,lights,low,conditions){
   const sunset=conditions.time==='dusk' && conditions.weather==='clear';
   let bake=dusk(scene,light,sun);
   const water=reservoir(scene,sun,sunset);
-  const cabins=landscape(scene,track,low,sun,sunset);
+  const {cabins,terrainGrid}=landscape(scene,track,low,conditions);
   const birds=low?null:lakeBirds(scene);
   const flags=buildCircuit(scene,track,lights,texture,low,cabins);
   let reflect,reflectLake;
   return {
+    terrainGrid,
     start(renderer,car){
       if(!low){
         if(renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')){

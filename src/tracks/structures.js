@@ -3,10 +3,10 @@ import { scatter } from '../shared/art.js';
 
 // Keep beams, posts and rail fittings in small spatial batches so the
 // shadow camera and mirror can discard whole sections.
-export function structures(scene){
+export function structures(scene,material){
   const lamps=[];
   const batches=new Map(),box=new T.BoxGeometry(),axis=new T.Vector3(0,0,1);
-  const metal=new T.MeshStandardMaterial({roughness:.51,metalness:.34,envMapIntensity:.62});
+  const metal=material??new T.MeshStandardMaterial({roughness:.51,metalness:.34,envMapIntensity:.62});
   function add(p,w,h,l,c,rotation){
     const region=Math.floor(p.x/120)+','+Math.floor(p.z/120);
     if(!batches.has(region))batches.set(region,[]);

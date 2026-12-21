@@ -16,16 +16,16 @@ export function bankHeight(track,i,d,sign){
 
 // Timing tents, folding tables, radio boxes, safety fencing and crews.
 // Site coordinates follow the bank height and the local direction of travel.
-export function raceCrews(scene,track,width,key,low){
+export function raceCrews(scene,track,width,key,low,spectators){
   const random=seeded(827);
-  const bodies=[],heads=[],tents=[],metal=[],signals=[],flags=[],legs=[],hands=[];
+  const bodies=[],heads=[],tents=[],metal=[],signals=[],flags=[],legs=[],hands=[],crowds=[];
   const alpine=key==='alpine',gravel=track.jumps.length>0,night=key==='city'||key==='neon';
   const sites=alpine?[4,13,32,110,233,323,415,590,681,811,974,1117,1244,1411,1526,1674,1733,1870,1916]:gravel?[11,29,64,129,205,273,370,446,518,607,666]:
     night?[12,39,136,228,332,481,601,703]:[14,42,90,142,304,362,431,523,584,682];
   const shirts=[0xe63422,0x2395ca,0xffae31,0x385487,0xf4f3ef,0x0c967a,0x343544];
   for(const [site,i] of sites.entries()){
     const side=site%2?1:-1;
-    const paint=night?0x1c5994:shirts[site%4];
+    const paint=night?0x1c5994:alpine?[0x832922,0x263852,0x9f501f,0x384751][site%4]:shirts[site%4];
     const base=width+(gravel?3.15:night?4.6:5);
     const floor=alpine?.51:gravel?bankHeight(track,i,(base-width)/16,side):.14;
     function add(list,x,y,z,w,h,d,c,angle=0){
@@ -56,7 +56,11 @@ export function raceCrews(scene,track,width,key,low){
         for(const y of [.16,.64])add(metal,-.85,y,z,.68,.06,.71,0xc1c5bf);
       }
     }
-    const count=low?6:13;
+    if(spectators){
+      const height=1.84+.13*(site%3);
+      add(crowds,-1.05,height*.5,3.05,height*3.03,height,1,0xffffff,1.33+(side===1?.47:0));
+    }
+    const count=spectators?0:low?6:13;
     for(let j=0;j<count;j++){
       const z=night?random()*12-6:.12+(j%7)*.98+random()*.21;
       const x=(j<7?-1.65:-.65)+random()*.4;
@@ -78,6 +82,11 @@ export function raceCrews(scene,track,width,key,low){
     add(metal,-2,2.48,6.8,.085,5,.085,0xededeb);
     const a=at(track,i,(base-2)*side,4.39+floor-track.tan[i].y*6.8,6.8,1,1,1,paint);
     flags.push(a);
+  }
+  if(spectators){
+    spectators.wrapS=spectators.wrapT=T.ClampToEdgeWrapping;
+    const crowd=new T.MeshLambertMaterial({map:spectators,side:T.DoubleSide,alphaTest:.43,shadowSide:T.DoubleSide});
+    scatter(scene,new T.PlaneGeometry(),crowd,crowds,!low);
   }
   scatter(scene,new T.CylinderGeometry(.17,1,1,4).rotateY(Math.PI/4),matte(),tents,!low);
   scatter(scene,cube,matte(),bodies,!low);

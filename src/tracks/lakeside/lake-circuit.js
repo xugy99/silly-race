@@ -1,6 +1,7 @@
 import { structures, timberCabins } from '../structures.js';
 import * as T from 'three';
 import { seeded, paintTexture, scatter } from '../../shared/art.js';
+import { LAKESIDE_ROAD_HALF_WIDTH } from '../road-profile.mjs';
 
 const white=0xe7e3d9,orange=0xff5b12,coal=0x19202a,steel=0x727b83;
 const point=(track,i,x=0,y=0)=>{
@@ -62,8 +63,8 @@ function wearMap(){
 function tarmac(scene,track,texture){
   const wear=wearMap();
   const road=new T.MeshStandardMaterial({
-    map:texture('asphalt-diff.jpg'),normalMap:texture('asphalt-nor_gl.jpg'),roughnessMap:texture('asphalt-rough.jpg'),
-    roughness:.88,normalScale:new T.Vector2(.86,.86),envMapIntensity:.61
+    map:texture('lakeside/tarmac.webp'),normalMap:texture('asphalt-nor_gl.jpg'),roughnessMap:texture('asphalt-rough.jpg'),
+    roughness:.88,normalScale:new T.Vector2(1.22,1.22),envMapIntensity:.61
   });
   road.onBeforeCompile=shader=>{
     shader.uniforms.wear={value:wear};
@@ -71,7 +72,8 @@ function tarmac(scene,track,texture){
       '#include <begin_vertex>','#include <begin_vertex>\ncorner=bend;');
     shader.fragmentShader='varying float corner; uniform sampler2D wear;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 p=vMapUv;
-      float lane=sin(p.y*.015)*1.35+sin(p.y*.034)*.61;
+      float lane=sin(p.y*.015)*1.64+sin(p.y*.034)*.68;
+      float gritMask=texture2D(wear,vec2(p.x*.077,p.y*.035)).r;
       float edge=abs(p.x);
       float rut=abs(abs(p.x-lane)-.82);
       float shoulder=smoothstep(4.78,6.25,edge);
@@ -79,10 +81,15 @@ function tarmac(scene,track,texture){
       float rubber=exp(-rut*rut*2.)*(1.5-streak)*.64+.26*exp(-.17*pow(abs(p.x-lane),2.));
       float patches=texture2D(wear,p/vec2(12.5,21.)).r;
       patches=clamp(1.+(patches-1.)*1.58,.26,1.);
-      vec3 grit=texture2D(map,p*.29).rgb;
+      vec3 grit=texture2D(map,p*.27).rgb;
       vec3 stone=texture2D(map,p*.114+vec2(.41,.17)).rgb;
-      diffuseColor.rgb*=mix(grit,stone,.27)*vec3(3.18,3.49,3.73)*patches*(.79+.26*streak);
-      diffuseColor.rgb*=1.-rubber*.64;
+      diffuseColor.rgb*=mix(grit,stone,.19)*vec3(1.09,1.09,1.07)*patches*(.79+.26*streak);
+      diffuseColor.rgb*=1.-rubber*.87;
+      float racingLine=exp(-.19*pow(abs(p.x-lane),2.));
+      float scuffs=texture2D(wear,vec2((p.x-lane)*.43,p.y*.023)).r;
+      diffuseColor.rgb*=1.+racingLine*(scuffs-.91)*1.8;
+      float cracks=texture2D(wear,vec2(p.y,p.x)*.091).r;
+      diffuseColor.rgb*=.61+.46*cracks;
       // Loose rubber collects near the outside of bends. Filter the
       // small specks with distance to keep the surface steady at speed.
       vec2 cell=p*17.;
@@ -93,17 +100,19 @@ function tarmac(scene,track,texture){
       float marbles=step(.84,scatter)*speck*shoulder*smoothstep(.002,.009,corner);
       diffuseColor.rgb*=1.-.8*marbles*(1.-smoothstep(.24,.9,fwidth(cell.x)));
       diffuseColor.rgb*=1.+.13*shoulder*(.74+streak);
-      float seam=abs(fract((p.x+.37)/3.55)-.5);
+      float seam=abs(fract((p.x+.37+.012*gritMask)/3.55)-.5);
       diffuseColor.rgb*=.7+.3*smoothstep(.001,.008,seam);
-      float line=1.-smoothstep(.064,.083,abs(edge-6.26));
+      float line=1.-smoothstep(.054,.082,abs(edge-6.26));
       float curb=smoothstep(6.43,6.46,edge)*step(.0032,corner);
       float gutter=smoothstep(6.47,6.52,edge)*(1.-curb);
       float joint=smoothstep(.965,.99,fract(p.y*.37));
-      diffuseColor.rgb+=vec3(.097,.091,.077)*gutter*patches*(1.-joint);
+      diffuseColor.rgb+=vec3(.143,.123,.095)*gutter*gritMask*(.51+5.*stone)*(1.-joint);
       vec3 enamel=mix(vec3(.74,.74,.68),vec3(.64,.038,.013),step(.5,fract(p.y*.244))*curb);
-      diffuseColor.rgb=mix(diffuseColor.rgb,enamel*patches*(.62+grit*5.),max(line,curb)*(.68+.32*patches));
+      diffuseColor.rgb=mix(diffuseColor.rgb,enamel*patches*(.29+grit*3.8),max(line,curb)*(.68+.32*patches));
       diffuseColor.rgb*=1.-.45*smoothstep(6.63,7.45,edge);
-      diffuseColor.rgb*=1.-.38*curb*step(.92,fract(p.y*1.952));
+      float ridge=fract(p.y*1.952);
+      diffuseColor.rgb*=1.-curb*(.43*step(.92,ridge)+.3*(1.-smoothstep(.5,.97,gritMask)));
+      diffuseColor.rgb*=1.-.51*smoothstep(7.1,7.51,edge);
       float grate=step(7.08,edge)*step(edge,7.34)*gutter*step(.83,fract(p.y/5.6));
       diffuseColor.rgb*=1.-grate*(.45+.47*step(.4,fract(p.y*15.)));
       // Pools of warm light spill from the open pit awnings.
@@ -116,7 +125,7 @@ function tarmac(scene,track,texture){
   };
   road.normalMap.repeat.set(.32,.32);
   road.roughnessMap.repeat.set(.32,.32);
-  const deck=ribbon(scene,track,road,[-7.52,0],[7.52,0]);
+  const deck=ribbon(scene,track,road,[-LAKESIDE_ROAD_HALF_WIDTH,0],[LAKESIDE_ROAD_HALF_WIDTH,0]);
   deck.name='racing-surface';
   const uv=deck.geometry.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*15.04-7.52);
@@ -166,6 +175,34 @@ function sign(scene,p,yaw,w,h,text,bg,ink,accent=false){
   face.position.copy(p);face.rotation.y=yaw;face.receiveShadow=true;scene.add(face);
 }
 
+// Roll the steel strip around the bends. Its two curved ribs catch the
+// sky at different angles. A single mesh covers an entire run of rail.
+function guardrail(scene,track,side,from,to,material){
+  const section=[[7.76,.34],[7.67,.35],[7.52,.44],[7.51,.48],[7.59,.55],[7.61,.59],
+    [7.52,.66],[7.51,.70],[7.6,.78],[7.69,.8],[7.74,.77]];
+  const positions=[],uv=[],colors=[],indices=[];
+  for(let i=from;i<=to;i++){
+    for(const [j,[x,h]] of section.entries()){
+      positions.push(...point(track,i,side*x,h).toArray());
+      uv.push(track.ds*i*.31,j*.031);
+      const shade=[.32,.41,.67,.85,.52,.41,.81,.97,.89,.85,.62][j];
+      colors.push(shade,shade,shade);
+      if(i===from||!j)continue;
+      const a=positions.length/3-1,b=a-section.length;
+      indices.push(b-1,b,a,a,a-1,b-1);
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const rail=new T.Mesh(geometry,material);
+  rail.receiveShadow=rail.castShadow=true;
+  scene.add(rail);
+}
+
 function safety(scene,track,{block,beam,lamp},texture,low){
   const concrete=new T.MeshStandardMaterial({map:texture('concrete-diff.jpg'),color:0x8b9298,side:T.DoubleSide,roughness:.87});
   const pitWall=new T.MeshStandardMaterial({map:texture('concrete-diff.jpg'),side:T.DoubleSide,roughness:.85});
@@ -189,8 +226,13 @@ function safety(scene,track,{block,beam,lamp},texture,low){
   wire.wrapS=wire.wrapT=T.RepeatWrapping;
   const fencing=new T.MeshBasicMaterial({map:wire,transparent:true,opacity:.58,side:T.DoubleSide,depthWrite:false});
   fencing.forceSinglePass=true;
+  const galvanized=new T.MeshStandardMaterial({map:texture('concrete-diff.jpg'),color:0xd1d3d6,
+    vertexColors:true,roughness:.46,metalness:.52,envMapIntensity:.86,side:T.DoubleSide});
+  galvanized.color.multiplyScalar(1.49);
   for(const side of [-1,1]){
     const edge=(x,y)=>[side*x,y];
+    guardrail(scene,track,side,62,170,galvanized);
+    guardrail(scene,track,side,390,704,galvanized);
     ribbon(scene,track,concrete,edge(7.48,-.8),edge(7.48,.18),0,track.N,3.5);
     ribbon(scene,track,concrete,edge(7.48,.18),edge(7.96,.18),0,track.N,2);
     for(const [a,b] of [[0,62],[704,track.N]]){
@@ -215,11 +257,11 @@ function safety(scene,track,{block,beam,lamp},texture,low){
         beam(at(7.65,1.12),at(7.65,1.12,i+1),.41,.062,steel);
         block(at(7.45,.92),.038,.082,.22,coal,track.yaw[i]);
         block(at(7.42,.92),.035,.038,.15,white,track.yaw[i]);
+      }else if(bridge){
+        for(const h of [.39,.94])beam(at(7.61,h),at(7.61,h,i+1),.16,.105,0x586370);
       }else{
-        for(const h of (bridge?[.39,.94]:[.35,.59,.83])){
-          beam(at(7.61,h),at(7.61,h,i+1),.16,bridge?.105:.185,bridge?0x586370:0x82878a);
-          if(!bridge&&!low)beam(at(7.516,h+.065),at(7.516,h+.065,i+1),.052,.04,0xabb2b7);
-        }
+        block(at(7.735,.58),.24,.4,.17,0x474c4b,track.yaw[i]);
+        if(!low)for(const h of [.456,.685])block(at(7.496,h),.042,.044,.048,0xa3a292,track.yaw[i]);
       }
       if(i%4===0){
         const yaw=track.yaw[i];

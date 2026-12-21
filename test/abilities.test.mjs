@@ -27,6 +27,16 @@ test('F and E have independent timers on the full grid',()=>{
     assert.equal(p.special.uses,0);
   }
 });
+test('a Simcade race locks every special ability even if an enabled update or direct use is requested',()=>{
+  const [,player,rival]=grid('mclaren','duck');
+  const skills=abilities([player,rival],1000,()=>{},false);
+  skills.reset();
+  assert.equal(skills.use(player),'ITEMS DISABLED');
+  assert.equal(skills.use(rival),'ITEMS DISABLED');
+  for(let i=0;i<20;i++)skills.update(1,true);
+  assert.ok([player,rival].every(car=>car.special.uses===0&&car.special.hits===0&&car.special.shield===0));
+  assert.equal(skills.missiles.length,0);
+});
 test('missiles lock over lap zero, arrive later, and can be dodged',()=>{
   const [s,p,q]=grid('ferrari','duck');
   p.s=980;
