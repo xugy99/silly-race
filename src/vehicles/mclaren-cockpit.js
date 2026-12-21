@@ -12,11 +12,11 @@ function lcd(wheel) {
     ctx.fillStyle=color;ctx.fillText(s,x,y);
   }
   let last;
-  return (speed,rev,gear)=>{
+  return (speed,rev,gear,actualRpm)=>{
     const km=Math.round(Math.abs(speed)*3.6);
-    const rpm=rpmFor('mclaren',rev);
+    const rpm=actualRpm===undefined?rpmFor('mclaren',rev):Math.round(actualRpm);
     const lights=shiftLights(rev);
-    const selected=speed<-.5?'R':gear||'N';
+    const selected=(actualRpm===undefined?speed<-.5:gear<0)?'R':gear||'N';
     const state=km+' '+rpm+' '+selected+' '+lights;
     if(last===state)return;
     last=state;
@@ -158,5 +158,5 @@ export function cockpit(car) {
   };
   car.turnWheel(0);
   update(0,0,0);
-  car.paintInstruments=(speed,rev,gear)=>{if(root.visible)update(speed,rev,gear);};
+  car.paintInstruments=(speed,rev,gear,mapPts,idx,note,actualRpm)=>{if(root.visible)update(speed,rev,gear,actualRpm);};
 }

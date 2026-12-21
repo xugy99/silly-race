@@ -152,7 +152,7 @@ export function valley(scene,track,low,conditions,parts,texture){
   }
   timberCabins(homes,parts,true);
   winterForest(scene,track,low,sample,homes,rock,texture);
-  return sample;
+  return { sample, terrainGrid:{ positions:position.array, columns:N+1, rows:N+1, spacing:step, minX:-980, minZ:-1670 } };
 }
 
 function winterForest(scene,track,low,sample,homes,rock,texture){

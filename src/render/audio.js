@@ -1,3 +1,4 @@
+import { simcadeAudioTargets } from './simcade-audio.mjs';
 import { clamp } from '../shared/math.js';
 import { engineRev } from '../vehicles/instruments.js';
 import { DRIFT_MAX_ANGLE } from '../race/vehicle-physics.mjs';
@@ -55,15 +56,39 @@ export function createAudio(enabled) {
         this.scrub.type='bandpass';this.scrub.frequency.value=1200;this.scrub.Q.value=.86;
         this.scrubGain=this.ctx.createGain();this.scrubGain.gain.value=0;
         src.connect(this.scrub);this.scrub.connect(this.scrubGain);this.scrubGain.connect(this.master);
+        for (const [name, frequency, q] of [['gravel', 520, .75], ['snow', 280, .55]]) {
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = frequency;
+          filter.Q.value = q;
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0;
+          src.connect(filter);filter.connect(gain);gain.connect(this.master);
+          this[name+'Gain'] = gain;
+        }
         src.start(t);
         this.started = true;
       } catch (e) { /* audio unavailable: keep playing silently */ }
     },
 
-    update(speed, throttle, racing, vehicle, drift) {
+    update(speed, throttle, racing, vehicle, drift, telemetry = null) {
       if (!this.started || !this.ctx) return;
       const on = this.enabled && racing;
       const t = this.ctx.currentTime;
+      const targets = telemetry ? simcadeAudioTargets(telemetry, vehicle.top) : null;
+      this.sdkTargets = targets ? { ...targets, audible: on } : null;
+      this.gravelGain.gain.setTargetAtTime(on && targets ? targets.gravel : 0,t,.07);
+      this.snowGain.gain.setTargetAtTime(on && targets ? targets.snow : 0,t,.07);
+      if (targets) {
+        this.osc1.frequency.setTargetAtTime(targets.frequency,t,.025);
+        this.osc2.frequency.setTargetAtTime(targets.frequency*1.98,t,.025);
+        this.filt.frequency.setTargetAtTime(targets.filter,t,.05);
+        this.engGain.gain.setTargetAtTime(on ? targets.engineGain : 0,t,.055);
+        this.windGain.gain.setTargetAtTime(on ? targets.wind : 0,t,.1);
+        this.scrub.frequency.setTargetAtTime(targets.scrubFrequency,t,.055);
+        this.scrubGain.gain.setTargetAtTime(on ? targets.scrub : 0,t,.07);
+        return;
+      }
       const vr = clamp(Math.abs(speed) / vehicle.top, 0, 1);
       const rpmFrac = engineRev(vehicle,speed);
       const f = 52 + rpmFrac * 145 + throttle * 22 + Math.sin(t * 31) * 2.5;

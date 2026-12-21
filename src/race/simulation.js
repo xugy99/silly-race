@@ -1,23 +1,64 @@
 import * as THREE from 'three';
 import { clamp, lerp, angleLerp } from '../shared/math.js';
 import { power, steeringGrip } from './abilities.mjs';
-import { recover, crest, vertical, contact, newImpact, impact } from './race-dynamics.mjs';
+import { dynamics, recover, crest, vertical, contact, newImpact, impact } from './race-dynamics.mjs';
 import { accelerate, steerYaw, driftStep, DRIFT_MIN_SPEED } from './vehicle-physics.mjs';
 import { nextNote } from '../tracks/courses.mjs';
 import { engineRev, gearFor, updateShift } from '../vehicles/instruments.js';
+import { createArcadeDriver, resetDrift } from './arcade-driver.js';
+import { createSimcadeDriver } from './simcade-driver.mjs';
+import { createSnapshotInterpolator } from './simulation-clock.mjs';
+import { GAME_SURFACES } from '../tracks/physical-surfaces.mjs';
+import { createBodyContactProxy } from './body-contact.mjs';
+import { createBarrierContactProxy } from './barrier-contact.mjs';
+import { pumaPhysicsOverrides,pumaArtAlignment,pumaSetupForCourse,pumaSurfacesForSetup,mclarenPhysicsGeometry,mclarenPhysicsOverrides,mclarenArtAlignment } from './simcade-presets.mjs';
+import { createSimcadePhysicsVisuals } from '../vehicles/simcade-art.js';
+import { createSimcadeInputFilter } from './driving-controls.mjs';
+import { resolveVehiclePair } from './obb-contact.mjs';
+import { createRescueController } from './rescue.mjs';
+import { createSimcadeAutopilot } from './simcade-autopilot.mjs';
+import { createSdkRaceProgress } from './sdk-race-progress.mjs';
 
-export function resetDrift(player) {
-  player.skid={angle:0,rate:0,lock:0,lateral:0};
-  player.kick=player.driftDistance=0;
-  player.car?.chassis.rotation.set(0,0,0);
-}
+export { resetDrift } from './arcade-driver.js';
+
+const LOW_GRIP_SURFACES = new Set(['grass','gravel_loose','dirt_mud','snow_ice','snow_packed','snow_loose','ice']);
 
 export function createSimulation({
-  G, player, ais, track, CFG, playerV, level, keys, gravel,
-  itemSystem, tireMarks, particles, AudioSys, mapPts, finishRace, showToast
+  G, player, ais, track, CFG, playerV, level, controls, gravel, snow = false, weather = 'clear',
+  itemSystem, tireMarks, particles, AudioSys, mapPts, finishRace, showToast, engine = 'arcade', groundQuery, barriers,
+  physicsDebug = false, pumaSetup, assistMode, assistOverrides, canRecordBest = () => true
 }) {
   const { locateIdx, sToIdx, trackPose } = track;
   const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
+  const sdkMode = engine === 'simcade';
+  const interpolator = sdkMode ? createSnapshotInterpolator() : null;
+  const setupVariant=player.car.kind==='puma'?(pumaSetup??pumaSetupForCourse({gravel,snow})):gravel?'gravel':'tarmac';
+  const mclarenAxles=sdkMode&&player.car.kind==='mclaren'?mclarenPhysicsGeometry(player.car):null;
+  const playerDriver = sdkMode ? createSimcadeDriver({
+    presetId: player.car.kind === 'mclaren' ? 'f1_2026' : 'wrc_ford_puma_rally1',
+    setupVariant, assistMode, assistOverrides, raycast: groundQuery,
+    customSurfaces:player.car.kind==='puma'?pumaSurfacesForSetup(setupVariant,GAME_SURFACES):GAME_SURFACES,
+    tuningOverrides:player.car.kind==='puma'?pumaPhysicsOverrides(playerV,setupVariant):mclarenPhysicsOverrides(playerV,mclarenAxles),
+    onAnomaly: message => console.warn(message),debug:physicsDebug
+  }) : createArcadeDriver(player, stepPlayerMotion);
+  const pumaAlignment=sdkMode&&player.car.kind==='puma'?pumaArtAlignment(playerV):null;
+  const alignment=pumaAlignment??(mclarenAxles?mclarenArtAlignment(mclarenAxles):null);
+  const bodyDimensions=sdkMode?{length:playerV.length,width:playerV.width,
+    height:playerV.height-alignment.referenceClearanceM}:null;
+  const bodyContact=sdkMode?createBodyContactProxy({...bodyDimensions,raycast:groundQuery}):null;
+  const barrierContact=sdkMode?createBarrierContactProxy({...bodyDimensions,track,segments:barriers}):null;
+  const physicsVisuals=alignment?createSimcadePhysicsVisuals(player.car,alignment):null;
+  const inputFilter=sdkMode?createSimcadeInputFilter(player.car.kind):null;
+  let lowGrip=false;
+  let aeroRequest=false,aeroMode='Z_MODE';
+  const playerContact=sdkMode?{racer:player,driver:playerDriver,dimensions:bodyDimensions}:null;
+  let aiContacts=[],mixedContact=null,mixedContactCount=0;
+  const sdkFx={landings:0,bodyImpacts:0,barrierImpacts:0,mixedImpacts:0,bottoming:0};
+  const rescue=sdkMode?createRescueController():null;
+  const sdkProgress=sdkMode?createSdkRaceProgress({length:track.length,sectors:CFG.sectors,sampleSpacing:track.ds}):null;
+  const sdkAutopilot=sdkMode?createSimcadeAutopilot({track,kind:player.car.kind,
+    wheelbase:playerDriver.getTelemetry().rigidBody.dimensions.wheelbaseM,halfWidth:CFG.trackHalfWidth,snow,weather}):null;
+  let renderedState=null;
   function onPlayerLap() {
     if (G.mode !== "racing") return;
     const lapTime = G.time - player.lapStart;
@@ -25,7 +66,7 @@ export function createSimulation({
     player.lap++;
     if (lapTime > 5 && lapTime < 900) {
       player.lapTimes.push(lapTime);
-      if (!player.best || lapTime < player.best) player.best = lapTime;
+      if (canRecordBest() && (!player.best || lapTime < player.best)) player.best = lapTime;
     }
     if (player.lap >= CFG.laps) finishRace();
     else if (player.lap === CFG.laps - 1) showToast('FINAL LAP!', 1800);
@@ -33,12 +74,13 @@ export function createSimulation({
   }
 
   function onAiLap(ai) {
+    if(sdkMode&&G.mode==='finished')return;
     if (ai.finished) return;
     const lapTime = G.time - ai.lapStart;
     ai.lapStart = G.time;
     ai.lap++;
     if (lapTime > 5 && lapTime < 900) {
-      if (!ai.best || lapTime < ai.best) ai.best = lapTime;
+      if (canRecordBest() && (!ai.best || lapTime < ai.best)) ai.best = lapTime;
     }
     if (ai.lap === CFG.laps) {
       ai.finished = true;
@@ -47,14 +89,24 @@ export function createSimulation({
   }
 
   function updatePlayer(dt) {
-    const P = player,d=P.motion;
-    recover(d,dt);
-    const oldSpeed=P.speed;
+    if(rescue?.waiting){
+      const safe=rescue.advance(dt);
+      if(safe)restoreSafePose(safe);
+      return;
+    }
+    const P = player;
     let throttle = 0, brake = 0, steerT = 0;
     const auto = G.assist || G.mode === 'finished';
+    const driving = controls.current;
 
     if (G.mode === 'racing' || G.mode === 'finished') {
-      if (auto) {
+      if(auto&&sdkAutopilot){
+        const demand=sdkAutopilot(P,ais,G.mode==='finished');
+        throttle=demand.throttle;
+        brake=demand.brake;
+        steerT=demand.steering;
+        if(driving.handbrake&&!mclarenAxles)brake=1;
+      }else if (auto) {
         // Follow a point on the centre line. A fixed heading preview made
         // slow cars turn too early on the narrow gravel switchbacks.
         const lookDistance=clamp(7+.53*Math.abs(P.speed),10,41);
@@ -67,15 +119,241 @@ export function createSimulation({
         const target = track.vSafe[P.idx] * Math.sqrt(playerV.grip / CFG.alatMax) * (G.mode === 'finished' ? 0.5 : 0.98);
         if (P.speed < target) throttle = 1;
         else brake = clamp((P.speed - target) / 8, 0, 1);
-        if (keys.Space) brake = 1;
+        if (driving.handbrake && !mclarenAxles) brake = 1;
       } else {
-        throttle = (keys.KeyW || keys.ArrowUp) ? 1 : 0;
-        brake = (keys.KeyS || keys.ArrowDown) ? 1 : 0;
-        const left = (keys.KeyA || keys.ArrowLeft) ? 1 : 0;
-        const right = (keys.KeyD || keys.ArrowRight) ? 1 : 0;
-        steerT = right - left;
+        throttle = driving.throttle;
+        brake = driving.brake;
+        steerT = driving.steering;
       }
     }
+
+    let input={throttle,brake,steering:steerT,handbrake:sdkMode&&player.car.kind==='mclaren'?0:driving.handbrake};
+    if(mclarenAxles){
+      // A strong turn or braking cancels the straight-line aero request.
+      // Require a new button press to enter X again after an automatic exit.
+      if(brake>.08||Math.abs(steerT)>.15||Math.abs(P.drift)>5*Math.PI/180)aeroRequest=false;
+      input.aeroRequest=aeroRequest;
+    }
+    if(inputFilter&&!auto)input=inputFilter.update(input,dt,{speedMps:P.speed,sideslipDeg:P.drift*180/Math.PI,
+      sources:controls.sources,revision:controls.revision,lowGrip});
+    else inputFilter?.reset();
+    const previousState=sdkMode?playerDriver.getState():null;
+    if(playerContact)playerContact.previousState=previousState;
+    playerDriver.setInput(input);
+    playerDriver.step(dt);
+    if(sdkMode){
+      const bodyHit=bodyContact.resolve(playerDriver);
+      const barrierHit=barrierContact.resolve(playerDriver,previousState);
+      const state=playerDriver.getState();
+      const telemetry=syncSimcadeState(state);
+      for(const [key,hit] of [['bodyImpacts',bodyHit],['barrierImpacts',barrierHit]]){
+        if(hit?.impactSpeed>1.05&&newImpact(P.motion,key,G.time)){
+          sdkFx[key]++;
+          hitFX(P,...hit.point,hit.normal[0],hit.normal[2],Math.min(23,hit.impactSpeed));
+        }
+      }
+      if(telemetry.chassis.speedMps>10&&telemetry.chassis.bottomingIntensity>.45&&newImpact(P.motion,'bottoming',G.time)){
+        const wheel=telemetry.wheels.reduce((deepest,w)=>w.bottomingIntensity>deepest.bottomingIntensity?w:deepest);
+        if(wheel.isGrounded){
+          sdkFx.bottoming++;
+          const {x,y,z}=wheel.contactPoint;
+          hitFX(P,x,y,z,0,0,telemetry.chassis.bottomingIntensity*4);
+        }
+      }
+      if(previousState.wheels.every(w=>!w.contact)&&state.wheels.some(w=>w.contact)&&previousState.linearVelocity.y < -1){
+        const force=-previousState.linearVelocity.y;
+        sdkFx.landings++;
+        tireMarks?.landSdk(telemetry,force);
+        G.shake=Math.max(G.shake,Math.min(.49,force*.048));
+        AudioSys.beep(73,.16,Math.min(.16,force*.025));
+      }
+    }
+  }
+
+  // Legacy race/UI consumers read a view of actual SDK motion. The driver
+  // remains the only SDK motion owner; track/race coordination follows in M7.
+  function syncSimcadeState(state) {
+    const t=playerDriver.getTelemetry(), P=player;
+    if(mclarenAxles){
+      const mode=t.aerodynamics.activeMode;
+      if(mode==='Z_MODE')aeroRequest=false;
+      if(mode!==aeroMode&&G.mode==='racing')showToast(mode==='X_MODE'?'AERO X MODE':'AERO Z MODE',900);
+      aeroMode=mode;
+    }
+    P.pos.copy(state.position);
+    const q=new THREE.Quaternion(state.quaternion.x,state.quaternion.y,state.quaternion.z,state.quaternion.w);
+    const angles=new THREE.Euler().setFromQuaternion(q,'YXZ');
+    P.yaw=angles.y;
+    P.speed=t.chassis.forwardSpeedKmh/3.6;
+    P.steer=t.input.steering;
+    P.skid.angle=t.chassis.sideslipAngleDeg*Math.PI/180;
+    lowGrip=t.wheels.filter(w=>w.isGrounded&&LOW_GRIP_SURFACES.has(w.surfaceId)).length>=2;
+    P.gear=t.drivetrain.gear;
+    P.rev=t.drivetrain.normalizedRpm;
+    P.motion.y=P.pos.y;
+    P.motion.vy=state.linearVelocity.y;
+    P.motion.pitch=angles.x;
+    P.motion.air=t.chassis.groundedWheelCount===0;
+    P.motion.airTime=t.chassis.airborneTimeSec;
+    P.idx=locateIdx(P.pos,P.idx);
+    const relative=tmpV3.subVectors(P.pos,track.pos[P.idx]), tangent=track.tan[P.idx];
+    P.lat=relative.dot(track.right[P.idx]);
+    P.s=(track.cum[P.idx]+(relative.x*tangent.x+relative.z*tangent.z)/Math.max(.8,tangent.x*tangent.x+tangent.z*tangent.z)+track.length)%track.length;
+    return t;
+  }
+
+  function drawSimcade(alpha=1,dt=0) {
+    const state=interpolator.sample(alpha);
+    if(!state)return;
+    renderedState=state;
+    const car=player.car;
+    physicsVisuals.update(state);
+    const t=playerDriver.getTelemetry();
+    car.setBrakeLights(t.input.brake>.05 || t.input.handbrake>.05);
+    const steer=clamp(t.assists.effectiveSteerDeg/(pumaAlignment?34:22),-1,1);
+    car.turnWheel(-1.65*steer,0,t.input.handbrake>0,dt);
+    car.paintInstruments?.(t.chassis.speedMps,player.rev,player.gear,mapPts,player.idx,gravel?nextNote(track,player.s):null,t.drivetrain.rpm);
+  }
+
+  function resetPlayer(spawn) {
+    aeroRequest=false;
+    aeroMode='Z_MODE';
+    if(sdkMode){
+      aiContacts=ais.map(ai=>({racer:ai,driver:createArcadeDriver(ai,dt=>stepAI(ai,dt),()=>track.yaw[ai.idx]),
+        dimensions:{length:ai.car.v.length,width:ai.car.v.width,height:ai.car.v.height}}));
+      playerContact.previousState=null;
+      mixedContact=null;
+      mixedContactCount=0;
+      for(const key of Object.keys(sdkFx))sdkFx[key]=0;
+      const origin=new THREE.Vector3(spawn.position.x,spawn.position.y+5,spawn.position.z);
+      const hit=groundQuery(origin,new THREE.Vector3(0,-1,0),10);
+      if(!hit)throw Error('SDK grid spawn has no physical road contact');
+      const align=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3().copy(hit.normal));
+      const quaternion=align.multiply(spawn.quaternion);
+      playerDriver.reset({...spawn,quaternion,surfacePoint:hit.point});
+    }else playerDriver.reset(spawn);
+    if(sdkMode){
+      bodyContact.reset();
+      barrierContact.reset();
+      inputFilter?.reset();
+      player.motion=dynamics();
+      resetDrift(player);
+      player.slide=player.lateralSpeed=0;
+      player.scraping=false;
+      const state=playerDriver.getState();
+      syncSimcadeState(state);
+      rescue.reset(legalPose(state));
+      sdkProgress.reset(player.s);
+      publishProgress();
+      interpolator.reset(state);
+      drawSimcade();
+    }
+  }
+
+  function resetSdkPose(spawn){
+    if(!sdkMode)return false;
+    aeroRequest=false;
+    aeroMode='Z_MODE';
+    playerContact.previousState=null;
+    mixedContact=null;
+    mixedContactCount=0;
+    rescue.clearTimers();
+    playerDriver.reset(spawn);
+    bodyContact.reset();
+    barrierContact.reset();
+    inputFilter?.reset();
+    const state=playerDriver.getState();
+    syncSimcadeState(state);
+    sdkProgress.relocate(player.s,false);
+    publishProgress();
+    interpolator.reset(state);
+    return true;
+  }
+
+  function legalPose(state){
+    const point=state.position;
+    const hit=groundQuery({x:point.x,y:point.y+3,z:point.z},{x:0,y:-1,z:0},8);
+    if(!hit)return null;
+    const normal=new THREE.Vector3().copy(hit.normal);
+    return {position:{...hit.point},s:player.s,idx:player.idx,normal:normal.toArray()};
+  }
+
+  function beginRescue(){
+    playerDriver.setInput({});
+    inputFilter.reset();
+    aeroRequest=false;
+    showToast('RECOVERING',1500);
+  }
+
+  function requestRescue(){
+    if(!rescue?.request('manual'))return false;
+    beginRescue();
+    return true;
+  }
+
+  function restoreSafePose(safe){
+    const quaternion=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...safe.normal))
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),track.yaw[safe.idx]));
+    playerDriver.reset({position:safe.position,surfacePoint:safe.position,quaternion});
+    bodyContact.reset();
+    barrierContact.reset();
+    controls.clear();
+    inputFilter.reset();
+    aeroRequest=false;
+    aeroMode='Z_MODE';
+    player.motion=dynamics();
+    resetDrift(player);
+    player.slide=player.lateralSpeed=0;
+    player.scraping=false;
+    player.wrongWay=false;
+    const state=playerDriver.getState();
+    syncSimcadeState(state);
+    // Only the route position changes. Existing lap and checkpoint counts
+    // stay intact, and the next real step starts at the restored location.
+    player.sPrev=player.s;
+    sdkProgress.relocate(player.s,true);
+    publishProgress();
+    playerContact.previousState=state;
+    interpolator.reset(state);
+    showToast('BACK ON TRACK',900);
+  }
+
+  function checkRescue(dt,state){
+    const telemetry=playerDriver.getTelemetry(),q=state.quaternion;
+    const upright=1-2*(q.x*q.x+q.z*q.z);
+    const input=telemetry.input;
+    const stuck=telemetry.chassis.speedMps<.8&&input.throttle>.35&&input.brake<.1&&input.handbrake<.1;
+    const legal=upright>.75&&telemetry.chassis.groundedWheelCount>=3
+      &&Math.abs(player.lat)<CFG.trackHalfWidth-playerV.width/2-.35;
+    if(rescue.observe(dt,{legalPose:legal&&!stuck?legalPose(state):null,overturned:upright<.35,stuck}))beginRescue();
+  }
+
+  function publishProgress(){
+    const progress=sdkProgress.status;
+    player.raceS=progress.s;
+    player.sectorsMask=progress.mask;
+    player.sPrev=player.s;
+  }
+
+  function updateSdkProgress(state){
+    const prior=playerContact.previousState??state;
+    const travel=new THREE.Vector3().copy(state.position).distanceTo(prior.position);
+    const legal=Math.abs(player.lat)<=CFG.trackHalfWidth&&Math.abs(player.pos.y-track.pos[player.idx].y)<3;
+    const event=sdkProgress.observe({s:player.s,legal,travel,hasLap:player.lap>0});
+    publishProgress();
+    const tangent=track.tan[player.idx],velocity=state.linearVelocity;
+    const speed=Math.hypot(velocity.x,velocity.z);
+    player.wrongWay=speed>5&&(velocity.x*tangent.x+velocity.z*tangent.z)<-.25*speed;
+    if(event==='lap')onPlayerLap();
+    else if(event==='reverse'&&player.lap>0)player.lap--;
+  }
+
+  function stepPlayerMotion(dt, input) {
+    const P = player,d=P.motion;
+    recover(d,dt);
+    const oldSpeed=P.speed;
+    const { throttle, brake, steering: steerT, handbrake } = input;
+    const auto = G.assist || G.mode === 'finished';
 
     if(auto && P.drift){
       P.yaw+=P.drift;
@@ -95,7 +373,7 @@ export function createSimulation({
     } else {
       P.speed = Math.min(0, P.speed + (throttle ? 5 : .8)*dt);
     }
-    const tug=keys.Space || P.kick>0;
+    const tug=handbrake || P.kick>0;
     P.kick=auto?0:Math.max(0,P.kick-dt);
     const drifting=!auto && (P.drift!==0 || (tug && steerT && P.speed>=DRIFT_MIN_SPEED));
     if(d.air){
@@ -110,7 +388,7 @@ export function createSimulation({
       P.slide=0;
     }else{
       P.skid.lock=P.skid.lateral=0;
-      if (keys.Space && !auto) P.speed *= Math.exp(-1.6*dt);
+      if (handbrake && !auto) P.speed *= Math.exp(-1.6*dt);
       const maxYaw = auto ? Math.max(.78,steerYaw(playerV,P.speed)) : steerYaw(playerV,P.speed);
       P.yaw -= P.steer * maxYaw * (1+.35*d.rear) * Math.sign(P.speed) * dt;
       const slipTarget = P.steer * clamp(Math.abs(P.speed) / 45, 0, 1) * ((gravel?3.4:2.0) / playerV.mu);
@@ -119,7 +397,7 @@ export function createSimulation({
     P.yaw+=d.spin*dt;
     d.load+=(clamp((P.speed-oldSpeed)/dt/13,-1,1)-d.load)*(1-Math.exp(-dt*7));
     d.roll+=((d.air?0:P.steer*Math.min(1,Math.abs(P.speed)/23))-d.roll)*(1-Math.exp(-dt*8));
-    P.car.setBrakeLights((brake>.05 && P.speed>=0) || keys.Space || P.locked);
+    P.car.setBrakeLights((brake>.05 && P.speed>=0) || handbrake || P.locked);
     const travelYaw=P.yaw+P.drift;
     const fwd = tmpV.set(-Math.sin(travelYaw), 0, -Math.cos(travelYaw));
     const rgt = tmpV2.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
@@ -195,6 +473,7 @@ export function createSimulation({
   }
 
   function syncPlayerMesh(dt,handbrake=false) {
+    if(sdkMode){drawSimcade(1,dt);return;}
     const P = player;
     const grp = P.car.group;
     grp.position.copy(P.pos);
@@ -232,18 +511,26 @@ export function createSimulation({
 
     // rpm LEDs
     if (G.mode === 'countdown') {
-      P.rev = ((keys.KeyW || keys.ArrowUp) ? 1 : 0) * (0.55 + 0.4 * Math.sin((4-G.countdown) * 9));
+      P.rev = controls.current.throttle * (0.55 + 0.4 * Math.sin((4-G.countdown) * 9));
     } else {
       P.rev = engineRev(playerV,P.speed);
     }
     P.car.paintInstruments?.(P.speed, P.rev, gear,mapPts,P.idx,gravel?nextNote(track,P.s):null);
   }
 
-  function updateAIs(dt) {
+  function updateAIs(dt){
+    if(sdkMode){
+      for(const record of aiContacts){
+        record.previousState=record.driver.getState();
+        record.driver.step(dt);
+      }
+    }else for(const ai of ais)stepAI(ai,dt);
+  }
+
+  function stepAI(ai,dt) {
     const L = track.length;
     const traffic=[...ais,player];
     const gap=(a,b)=>((b.s-a.s+1.5*L)%L)-L*.5;
-    for (const ai of ais) {
       const d=ai.motion;recover(d,dt);
       const idx = sToIdx(ai.s);
       let target = track.vSafe[idx] * ai.skill * ai.gripFrac;
@@ -332,7 +619,6 @@ export function createSimulation({
       for (const p of ai.car.steerPivots) p.rotation.y = -steerVis;
       ai.car.pedal?.(ai.speed,dt,steerVis,ai.yaw,d.air);
       for (const w of ai.car.spinners) w.rotation.x -= ai.speed / w.userData.radius * dt;
-    }
   }
 
   // The deck and tires use the same sampled heights. The analytic slope
@@ -379,7 +665,58 @@ export function createSimulation({
     }
   }
 
-  function resolveCollisions(){
+  function syncArcadeContact(record){
+    const ai=record.racer,L=track.length;
+    ai.idx=locateIdx(ai.pos,ai.idx);
+    const relative=tmpV3.subVectors(ai.pos,track.pos[ai.idx]),right=track.right[ai.idx],tangent=track.tan[ai.idx];
+    const lateral=relative.dot(right);
+    ai.lat=clamp(lateral,-CFG.wallLimit,CFG.wallLimit);
+    ai.pos.addScaledVector(right,ai.lat-lateral);
+    const s=track.cum[ai.idx]+(relative.x*tangent.x+relative.z*tangent.z)/Math.max(.8,tangent.x*tangent.x+tangent.z*tangent.z);
+    const progress=(s-ai.s+L*1.5)%L-L*.5;
+    ai.s=clamp(ai.s+progress,0,L-.001);
+    if(ai.motion.air)ai.motion.y=ai.pos.y;
+    ai.car.group.position.copy(ai.pos);
+    ai.car.group.position.y+=ai.motion.compression*.48;
+  }
+
+  function resolveMixedCollisions(dt){
+    const racers=rescue.waiting?aiContacts:[playerContact,...aiContacts];
+    for(let i=0;i<racers.length;i++)for(let j=i+1;j<racers.length;j++){
+      const a=racers[i],b=racers[j];
+      const p=a.racer.pos,q=b.racer.pos;
+      const aRadius=Math.hypot(a.dimensions.width,a.dimensions.height,a.dimensions.length)/2+a.dimensions.height/2;
+      const bRadius=Math.hypot(b.dimensions.width,b.dimensions.height,b.dimensions.length)/2+b.dimensions.height/2;
+      const travel=p.distanceTo(a.previousState?.position??p)+q.distanceTo(b.previousState?.position??q);
+      if(p.distanceToSquared(q)>(aRadius+bRadius+travel)**2)continue;
+      const contact=resolveVehiclePair(a,b);
+      if(!contact)continue;
+      if(a===playerContact){
+        syncSimcadeState(playerDriver.getState());
+        if(contact.impulse.lengthSq()>0){
+          mixedContactCount++;
+          mixedContact={rival:b.racer.car.kind,impactSpeed:contact.impactSpeed,impulse:contact.impulse.toArray(),
+            beforeA:contact.stateA.linearVelocity,beforeB:contact.stateB.linearVelocity,
+            afterA:playerDriver.getState().linearVelocity,afterB:b.driver.getState().linearVelocity};
+        }
+      }else syncArcadeContact(a);
+      syncArcadeContact(b);
+      const severity=Math.min(23,contact.impactSpeed);
+      if(severity>1.05&&newImpact(a.racer.motion,j,G.time)){
+        if(a===playerContact)sdkFx.mixedImpacts++;
+        hitFX(a.racer,contact.point.x,contact.point.y,contact.point.z,contact.normal.x,contact.normal.z,severity);
+      }
+    }
+    const state=playerDriver.getState();
+    if(!rescue.waiting&&G.mode==='racing'){
+      checkRescue(dt,state);
+      if(!rescue.waiting)updateSdkProgress(state);
+    }
+    interpolator.push(state);
+  }
+
+  function resolveCollisions(dt){
+    if(sdkMode){resolveMixedCollisions(dt);return;}
     const racers=[player,...ais];
     for(let i=0;i<racers.length;i++)for(let j=i+1;j<racers.length;j++){
       const a=racers[i],b=racers[j];
@@ -417,9 +754,31 @@ export function createSimulation({
   function updateRanking() {
     const L = track.length;
     const entries = ais.map(a => ({ me: false, prog: a.lap * L + a.s }));
-    entries.push({ me: true, prog: player.lap * L + player.s });
+    entries.push({ me: true, prog: player.lap * L + (sdkMode?player.raceS:player.s) });
     entries.sort((x, y) => y.prog - x.prog);
     G.rank = entries.findIndex(e => e.me) + 1;
   }
-  return { updatePlayer, syncPlayerMesh, updateAIs, resolveCollisions, updateRanking };
+
+  function debugSnapshot(){
+    if(!sdkMode||!physicsDebug)return null;
+    const state=playerDriver.getState();
+    return {state,telemetry:playerDriver.getTelemetry(),diagnostics:playerDriver.getDiagnostics(),
+      bodyPoints:bodyContact.worldPoints(state),bodyContact:bodyContact.lastContact,
+      barrierContact:barrierContact.lastContact,rayStats:groundQuery.stats()};
+  }
+  return { playerDriver, resetPlayer, resetSdkPose, updatePlayer, syncPlayerMesh, updateAIs, resolveCollisions, updateRanking,
+    toggleAero(){if(mclarenAxles)aeroRequest=!aeroRequest;},
+    requestRescue,
+    get sdkFx(){return sdkMode?{...sdkFx}:null;},
+    get rescueStatus(){return rescue?.status??null;},
+    drawInterpolated(alpha,dt){if(sdkMode)drawSimcade(alpha,dt);},
+    get renderedState(){return renderedState;},
+    clearInterpolation(){if(sdkMode)interpolator.reset(playerDriver.getState());},
+    groundRayStats(){return groundQuery?.stats?.();},
+    get bodyContact(){return bodyContact?.lastContact??null;},
+    get barrierContact(){return barrierContact?.lastContact??null;},
+    get barrierHitCount(){return barrierContact?.hitCount??0;},
+    get mixedContact(){return mixedContact;},
+    get mixedContactCount(){return mixedContactCount;},
+    probeGround(origin,direction,distance){return groundQuery?.(origin,direction,distance)??null;},debugSnapshot };
 }

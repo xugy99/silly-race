@@ -403,18 +403,19 @@ function landscape(scene,track,low,sun,sunset){
   grass.computeVertexNormals();
   const safeGrass=tufts.filter(([x,,z,w])=>clear(x,z,w));
   scatter(scene,grass,new T.MeshLambertMaterial({side:T.DoubleSide}),safeGrass,false);
-  return cabins;
+  return { cabins, terrainGrid:{ positions:position.array, columns:n+1, rows:n+1, spacing, minX:140-840, minZ:-190-840 } };
 }
 
 export function buildLakeside(scene,track,light,sun,lights,low,conditions){
   const sunset=conditions.time==='dusk' && conditions.weather==='clear';
   let bake=dusk(scene,light,sun);
   const water=reservoir(scene,sun,sunset);
-  const cabins=landscape(scene,track,low,sun,sunset);
+  const {cabins,terrainGrid}=landscape(scene,track,low,sun,sunset);
   const birds=low?null:lakeBirds(scene);
   const flags=buildCircuit(scene,track,lights,texture,low,cabins);
   let reflect,reflectLake;
   return {
+    terrainGrid,
     start(renderer,car){
       if(!low){
         if(renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')){

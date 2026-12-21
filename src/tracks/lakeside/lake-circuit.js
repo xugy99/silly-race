@@ -1,6 +1,7 @@
 import { structures, timberCabins } from '../structures.js';
 import * as T from 'three';
 import { seeded, paintTexture, scatter } from '../../shared/art.js';
+import { LAKESIDE_ROAD_HALF_WIDTH } from '../road-profile.mjs';
 
 const white=0xe7e3d9,orange=0xff5b12,coal=0x19202a,steel=0x727b83;
 const point=(track,i,x=0,y=0)=>{
@@ -116,7 +117,7 @@ function tarmac(scene,track,texture){
   };
   road.normalMap.repeat.set(.32,.32);
   road.roughnessMap.repeat.set(.32,.32);
-  const deck=ribbon(scene,track,road,[-7.52,0],[7.52,0]);
+  const deck=ribbon(scene,track,road,[-LAKESIDE_ROAD_HALF_WIDTH,0],[LAKESIDE_ROAD_HALF_WIDTH,0]);
   deck.name='racing-surface';
   const uv=deck.geometry.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*15.04-7.52);
