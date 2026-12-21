@@ -68,92 +68,106 @@ canvas.game { display:block; }
   font-size:12px; letter-spacing:.08em; color:#7dffb0; }
 #hint { position:absolute; bottom:14px; left:50%; transform:translateX(-50%);
   padding:6px 14px; font-size:12px; opacity:.75; white-space:nowrap; }
-#playerTelemetry {position:absolute;inset:0;pointer-events:none;font:12px/1.35 system-ui;font-variant-numeric:tabular-nums;color:#f1f5ff}
-.telemetryPanel {position:absolute;padding:8px 10px;background:#07101ad1;border:1px solid #ffffff26;border-radius:6px;backdrop-filter:blur(4px)}
-#telemetryPanel {left:14px;top:78px;width:336px}
+#playerTelemetry {position:absolute;inset:0;pointer-events:none;font:11px/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#f5f6f8}
+.telemetryPanel {position:absolute;padding:8px;background:linear-gradient(155deg,#101318ed,#080a0ede);border:1px solid #fff3;border-radius:7px;box-shadow:0 3px 15px #0005;backdrop-filter:blur(5px)}
+#telemetryPanel {left:14px;top:78px;width:244px}
+#playerTelemetry[data-detail=true] #telemetryPanel {width:336px}
 #hud.mirrored:has(#playerTelemetry:not(.hidden)) #pace {top:108px;left:50%;transform:translateX(-50%)}
-.telemetryPanel h3 {display:flex;align-items:center;gap:4px;font-size:11px;text-transform:uppercase;color:#b8cbe1;letter-spacing:.04em;margin-bottom:4px;white-space:nowrap}
-.telemetryPanel kbd {color:#ffad65;background:transparent;border:1px solid #ffad6577;font:9px system-ui;padding:1px 4px;white-space:nowrap}
+.telemetryPanel h3 {display:flex;align-items:center;gap:5px;font-size:9px;text-transform:uppercase;color:#d7dbe2;letter-spacing:.035em;margin:0 0 4px;white-space:nowrap;line-height:13px}
+.telemetryPanel kbd {color:#c6cad0;background:#ffffff0b;border:1px solid #ffffff2b;border-radius:2px;font:9px/1.1 system-ui;padding:1px 3px;white-space:nowrap}
 #telemetryDetailKey {margin-left:auto}
-.telemetryAuto {display:none;color:#7dffb0;font-size:10px;letter-spacing:.04em}
+.telemetryMode {font-weight:700;text-transform:uppercase;color:#f4f4f2;font-size:9px}
+.telemetryAuto {display:none;color:#8aff56;font-size:9px}
 #hud:has(#assist:not(.hidden)) .telemetryAuto {display:inline}
 #hud:has(#playerTelemetry:not(.hidden)) #assist {display:none}
-.telemetrySummary {display:grid;grid-template-columns:1fr 68px 66px;align-items:center;gap:10px}
-.telemetryPower {display:flex;align-items:baseline;gap:5px;min-width:0}
-.telemetryPower strong {font-size:26px;line-height:1}
-.telemetryPower small {color:#b8cbe1;font-size:10px}
-.telemetryPower b {margin-left:auto;font-size:22px;color:#ffad65}
-.telemetryRpm,.telemetryMode {border-left:1px solid #ffffff26;padding-left:10px}
-.telemetryRpm span,.telemetryMode span {color:#b8cbe1;font-size:10px;display:block;line-height:1.1}
-.telemetryRpm output,.telemetryMode output {display:block;font-weight:700;font-size:13px;line-height:1.3}
-.telemetryLine {display:flex;justify-content:space-between;gap:8px;padding:2px 0}
-.telemetryLine span,.telemetryG span {color:#c0cdda}
-.telemetryMode {text-transform:capitalize}
-.telemetryInputs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:7px 0 5px;font-size:10px}
-.telemetryInputs > div {display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 4px}
-.telemetryInputs > div > div {grid-column:1/-1;grid-row:2;height:4px;border-radius:2px;background:#ffffff26;overflow:hidden}
-.telemetryInputs i {display:block;height:100%;background:#58d7ac}
-.telemetryInputs [data-input=brake] i {background:#ff705b}
-.telemetryInputs [data-input=steering] i {background:#70b6ff}
-.telemetryInputs output {grid-column:2;grid-row:1;text-align:right}
-.telemetryBalance {display:grid;grid-template-columns:124px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
-.telemetryG {display:flex;align-items:center;gap:5px;font-size:10px;white-space:nowrap}
-.telemetryG output,.telemetryG small {display:block}
-.telemetryG small {opacity:.6}
-.gPlot {position:relative;width:40px;height:40px;border:1px solid #93aac2;border-radius:50%;flex:none;background:linear-gradient(90deg,transparent 49%,#93aac277 50%,transparent 51%),linear-gradient(0deg,transparent 49%,#93aac277 50%,transparent 51%)}
-.telemetryAssistGrid {display:grid;grid-template-columns:1fr 1fr;gap:0 8px;font-size:10px}
-.telemetryAssistGrid .telemetryLine {gap:3px;padding:1px 0}
-.wheelHeading {border-top:1px solid #ffffff26;padding-top:5px}
-.wheelForceHeading {margin-left:auto;font-size:9px;color:#b8cbe1;text-transform:none}
-#playerTelemetry:not([data-detail=true]) .wheelForceHeading {display:none}
+.telemetrySummary {display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1.12fr);align-items:stretch;gap:7px;padding:4px 0 5px;border-top:1px solid #ffffff34;border-bottom:1px solid #ffffff34}
+.telemetryPower {display:flex;flex-direction:column;justify-content:center;min-width:0;gap:1px}
+.telemetryPower strong {font:800 29px/.95 system-ui;letter-spacing:-1.1px}
+.telemetryPower small,.telemetryGear span,.telemetryRpm span {color:#c3c6cc;font-size:10px;line-height:1}
+.telemetryGear,.telemetryRpm {border-left:1px solid #ffffff2c;padding-left:7px;min-width:0}
+.telemetryGear {display:grid;align-content:center;justify-items:center;gap:1px}
+.telemetryGear b {font:850 27px/1 system-ui;color:#fff}
+.telemetryRpm {display:grid;align-content:center;gap:2px}
+.telemetryRpm output {font:750 18px/1 system-ui;letter-spacing:-.4px}
+#telemetryRpmLights {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;height:6px}
+#telemetryRpmLights i {display:block;background:#ffffff25;transform:skew(-13deg);border-radius:1px}
+#telemetryRpmLights i.lit {background:#72f52c}
+#telemetryRpmLights i.lit:nth-child(n+10) {background:#ff6252}
+.telemetryInputs {display:grid;grid-template-columns:1fr;gap:4px;padding:6px 0;border-bottom:1px solid #ffffff2e;font-size:10px}
+.telemetryInputs > div {display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;gap:5px}
+.telemetryInputs > div > span {font-weight:650;color:#e6e7e9}
+.telemetryInputs output {text-align:right;font-weight:650;white-space:nowrap}
+.pedalTrack {height:8px;border-radius:2px;background:#ffffff26;overflow:hidden}
+.pedalTrack i {display:block;height:100%;width:0;background:#6ef42b;border-radius:1px}
+[data-input=brake] .pedalTrack i {background:#e94b56}
+.steerTrack {position:relative;height:9px;background:linear-gradient(#b4b7bd,#b4b7bd) center/100% 1px no-repeat,repeating-linear-gradient(90deg,#b4b7bd 0 1px,transparent 1px 12.5%) center/100% 5px no-repeat}
+.steerTrack:before {content:'';position:absolute;left:50%;height:9px;border-left:1px solid #fff7}
+.steerTrack i {position:absolute;left:var(--steer,50%);top:0;width:3px;height:9px;background:#fff;transform:translateX(-50%);border-radius:1px}
+.telemetryBalance {display:grid;grid-template-columns:100px minmax(0,1fr);gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #ffffff2e}
+.telemetryG {display:flex;align-items:center;gap:4px;font-size:9px;min-width:0}
+.telemetryG span,.telemetryG output,.telemetryG small {display:block;white-space:nowrap}
+.telemetryG span {font-size:8px;color:#c6c9cf}
+.telemetryG output {font-weight:650;font-size:10px;white-space:pre-line;line-height:1.1}
+.telemetryG small {font-size:8px;opacity:.65}
+.gPlot {position:relative;width:29px;height:29px;border:1px solid #b5b8bf;border-radius:50%;flex:none;background:linear-gradient(90deg,transparent 48%,#ffffff4a 49%,transparent 52%),linear-gradient(0deg,transparent 48%,#ffffff4a 49%,transparent 52%)}
 .gPlot canvas {position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
 #playerTelemetry:not([data-detail=true]) .gPlot canvas {display:none}
-.gDot {position:absolute;width:6px;height:6px;background:#ffad65;border-radius:100%;transform:translate(-50%,-50%)}
-.telemetryPanel [data-surface] {display:block;color:#b8cbe1;font-weight:400}
-.wheelLayout {display:grid;grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr);gap:5px;align-items:stretch}
-.wheelColumn {display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0}
-.wheelLayout,.wheelLegend {--wheel-grip:#55e4aa;--wheel-slide:#ffba50;--wheel-heavy:#ff626f;--wheel-air:#65b9ff}
+.gDot {position:absolute;width:5px;height:5px;background:#80f845;border-radius:50%;transform:translate(-50%,-50%)}
+.telemetryLine {display:flex;justify-content:space-between;align-items:baseline;gap:4px;padding:1px 0;white-space:nowrap}
+.telemetryLine span {color:#c7c9ce}
+.telemetryLine output {font-weight:650}
+.telemetryAssistGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 4px;font-size:9px}
+.telemetryAssistGrid .telemetryLine {display:grid;grid-template-columns:1fr;gap:1px;line-height:1.05;text-align:center;background:#ffffff0b;border-radius:2px;padding:2px 2px;min-width:0}
+.telemetryAssistGrid .telemetryLine span {font-size:8px;font-weight:650}
+.telemetryAssistGrid .telemetryLine[data-active=true] {background:#5cec2630;color:#9bf968}
+.wheelHeading {padding-top:4px}
+.wheelForceHeading {margin-left:auto;font-size:9px;color:#c4c8cf;text-transform:none}
+#playerTelemetry:not([data-detail=true]) .wheelForceHeading {display:none}
+.wheelLayout {display:grid;grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr);gap:4px;align-items:stretch}
+.wheelColumn {display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0}
+.wheelLayout,.wheelLegend {--wheel-grip:#82f44c;--wheel-slide:#ffbe48;--wheel-heavy:#ff5964;--wheel-air:#65b9ff}
 :is(.wheelLayout,.wheelLegend) [data-state=grip] {--wheel-state:var(--wheel-grip)}
 :is(.wheelLayout,.wheelLegend) [data-state=slide] {--wheel-state:var(--wheel-slide)}
 :is(.wheelLayout,.wheelLegend) [data-state=heavy] {--wheel-state:var(--wheel-heavy)}
 :is(.wheelLayout,.wheelLegend) :is([data-state=air],[data-state=unloaded]) {--wheel-state:var(--wheel-air)}
-.wheelReading {padding:5px 5px 4px;border-left:2px solid var(--wheel-state,#718ca5);border-radius:3px;background:#a8c7e310;min-width:0}
-.wheelReadingTitle {display:flex;align-items:center;justify-content:space-between;gap:3px}
-.wheelReadingTitle b {font-size:12px;letter-spacing:.03em}
-.wheelReadingTitle [data-wheel-status] {font-size:9px;white-space:nowrap;font-weight:700;text-transform:uppercase;color:var(--wheel-state)}
-.wheelLoad {line-height:1.2;margin:2px 0 3px}
-.wheelLoad strong {font-size:17px;font-weight:750}
-.wheelLoad small {font-size:10px;color:#b8cbe1}
-.wheelReadingLine {display:flex;align-items:baseline;justify-content:space-between;gap:2px;font-size:10px;white-space:nowrap}
-.wheelReadingLine > span {color:#b8cbe1}
-.wheelReadingLine [data-slip] {color:var(--wheel-state)}
-.wheelTravel {display:flex;gap:5px;align-items:center;font-size:10px;margin:2px 0}
-.wheelTravelTrack {flex:1;min-width:10px;height:4px;border-radius:2px;overflow:hidden;background:#ffffff26}
-.wheelTravelTrack i {display:block;height:100%;width:0;background:#88afd5;border-radius:2px}
-.wheelSurface {font-size:10px;overflow-wrap:anywhere}
-.wheelForceDetails {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;border-top:1px solid #ffffff26;margin-top:4px;padding-top:3px}
+.wheelReading {padding:3px 4px;background:#ffffff08;border:1px solid #ffffff20;border-left:2px solid var(--wheel-state,#718ca5);border-radius:3px;min-width:0;line-height:1.12}
+.wheelReadingTitle {display:flex;align-items:center;justify-content:space-between;gap:2px}
+.wheelReadingTitle b {font-size:10px;font-weight:750}
+.wheelReadingTitle [data-wheel-status] {font-size:8px;white-space:nowrap;font-weight:700;text-transform:uppercase;color:var(--wheel-state)}
+.wheelLoad {margin:1px 0 2px;white-space:nowrap}
+.wheelLoad strong {font-size:13px;font-weight:800}
+.wheelLoad small {font-size:9px;color:#c8cbd0}
+.wheelReadingLine {display:flex;align-items:baseline;justify-content:space-between;gap:2px;font-size:9px;white-space:nowrap}
+.wheelReadingLine > span {color:#bec1c7}
+.wheelSlip {color:var(--wheel-state);margin-bottom:2px}
+.wheelMovement {color:#e6e6e8}
+.wheelTravel {display:flex;align-items:center;margin:2px 0}
+.wheelTravelTrack {flex:1;height:3px;border-radius:1px;overflow:hidden;background:#ffffff23}
+.wheelTravelTrack i {display:block;height:100%;width:0;background:#aeb8c8}
+.wheelSurface {font-size:9px;line-height:1.15;color:#cfd0d5;white-space:nowrap}
+.wheelForceDetails {display:grid;grid-template-columns:1fr 1fr;gap:3px;border-top:1px solid #ffffff26;margin-top:4px;padding-top:3px}
 .wheelForceDetails .wheelReadingLine {font-size:9px;gap:1px}
 #playerTelemetry:not([data-detail=true]) .wheelForceDetails {display:none}
 .wheelMap {width:100%;height:auto;display:block;align-self:center}
-.wheelMap .shell {fill:#18334ab3;stroke:#a0bbd3;stroke-width:1.8;stroke-linejoin:round}
-.wheelMap .detail {fill:none;stroke:#7899b8;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
-.wheelMap .window {fill:#0d1a26;stroke:#91aec8;stroke-width:1.5}
-.wheelMap .tire {fill:var(--wheel-state,#718ca5);fill-opacity:.23;stroke:var(--wheel-state,#718ca5);stroke-width:2.5}
+.wheelMap .shell {fill:#3b4046;stroke:#bfc3c9;stroke-width:1.8;stroke-linejoin:round}
+.wheelMap .detail {fill:none;stroke:#90969f;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+.wheelMap .window {fill:#121419;stroke:#a4a9b0;stroke-width:1.5}
+.wheelMap .tire {fill:var(--wheel-state,#718ca5);fill-opacity:.64;stroke:var(--wheel-state,#718ca5);stroke-width:2.5}
 .wheelMap .tread,.wheelMap .connector {fill:none;stroke:var(--wheel-state,#718ca5);stroke-width:1.3}
-.wheelMap .connector {stroke-dasharray:4 3}
-.wheelMap [data-state=air] .tire,.wheelMap [data-state=unloaded] .tire {stroke-dasharray:4 2}
-.wheelMap text {fill:#b8cbe1;font-size:12px;font-family:system-ui,sans-serif}
+.wheelMap .connector {stroke-dasharray:4 3;opacity:.65}
+.wheelMap [data-state=air] .tire,.wheelMap [data-state=unloaded] .tire {stroke-dasharray:4 2;fill-opacity:.15}
+.wheelMap text {fill:#c7c9cd;font-size:12px;font-family:system-ui,sans-serif}
 #playerTelemetry[data-car=f1] [data-wheel-shape=puma],#playerTelemetry[data-car=puma] [data-wheel-shape=f1] {display:none}
-.wheelAxleLoads {display:flex;justify-content:space-between;gap:6px;font-size:10px;color:#b8cbe1;padding:4px 0}
-.wheelAxleLoads b {color:#f1f5ff;font-weight:650}
-.wheelLegend {display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 7px;font-size:9px;padding:3px 0;border-top:1px solid #ffffff26;border-bottom:1px solid #ffffff26;margin-bottom:4px}
-.wheelLegend span {display:flex;align-items:center;gap:4px;white-space:nowrap}
-.wheelLegend i {width:7px;height:7px;background:var(--wheel-state);border-radius:2px}
+.wheelAxleLoads {display:flex;justify-content:space-between;gap:5px;font-size:9px;color:#c7c9ce;padding:4px 0;white-space:nowrap}
+.wheelAxleLoads b {color:#f5f6f8;font-weight:700}
+.wheelLegend {display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px;font-size:8px;padding:3px 0;border-top:1px solid #ffffff2e;border-bottom:1px solid #ffffff2e;margin-bottom:3px}
+.wheelLegend span {display:flex;align-items:center;gap:3px;white-space:nowrap}
+.wheelLegend i {width:6px;height:6px;background:var(--wheel-state);border-radius:1px}
 #playerTelemetry[data-car=f1] .telemetryPuma,#playerTelemetry[data-car=puma] .telemetryF1 {display:none}
-.telemetryCar {display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:10px}
+.telemetryCar {display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:10px}
 .telemetryCar .telemetryLine {gap:4px;padding:1px 0}
 #playerTelemetry:not([data-detail=true]) .telemetryDetails {display:none}
-.telemetryDetails {border-top:1px solid #ffffff26;margin-top:5px;padding-top:4px}
+.telemetryDetails {border-top:1px solid #ffffff2e;margin-top:5px;padding-top:4px}
 .telemetryHistory {margin-top:3px}
 .telemetryCarDetail {display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:10px}
 .telemetryCarDetail > :is(.telemetryF1,.telemetryPuma) {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -162,18 +176,32 @@ canvas.game { display:block; }
 .telemetryChartRow > div {min-width:0}
 .telemetryDetails canvas {width:100%;height:33px;display:block;background:#0005;border-radius:3px}
 .chartLegend,.chartTime {display:flex;justify-content:space-between;gap:3px;font-size:9px;margin:2px 0}
-.chartTime {color:#b8cbe1}
-.speedTrace,.throttleTrace {color:#58d7ac}
+.speedTrace,.throttleTrace {color:#82f44c}
 .rpmTrace {color:#ffb45e}
 .brakeTrace {color:#ff705b}
 .steerTrace {color:#70b6ff}
 #hud:has(#playerTelemetry:not(.hidden)) #speedo,
 #hud:has(#playerTelemetry[data-detail=true]:not(.hidden)) :is(#drift,#hint) {display:none}
+#playerTelemetry[data-detail=true] .telemetrySummary {grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr)}
+#playerTelemetry[data-detail=true] .telemetryBalance {grid-template-columns:124px minmax(0,1fr)}
+#playerTelemetry[data-detail=true] .gPlot {width:40px;height:40px}
+#playerTelemetry[data-detail=true] .telemetryAssistGrid {grid-template-columns:repeat(4,minmax(0,1fr))}
+#playerTelemetry[data-detail=true] .wheelLayout {grid-template-columns:minmax(0,1fr) 94px minmax(0,1fr)}
 #playerTelemetry[data-detail=true] .wheelReading {padding:4px 5px 3px}
 #playerTelemetry[data-detail=true] .wheelReadingLine {line-height:1.2}
 #playerTelemetry[data-detail=true] .wheelTravel {margin:1px 0}
 #playerTelemetry[data-detail=true] .wheelForceDetails {margin-top:2px;padding-top:2px}
 #playerTelemetry[data-detail=true] .wheelColumn {gap:4px}
+#playerTelemetry:not([data-detail=true]) .telemetryPanel {padding:6px 8px}
+#playerTelemetry:not([data-detail=true]) .telemetrySummary {padding:3px 0}
+#playerTelemetry:not([data-detail=true]) .telemetryInputs {padding:4px 0;gap:3px}
+#playerTelemetry:not([data-detail=true]) .telemetryBalance {padding:3px 0}
+#playerTelemetry:not([data-detail=true]) .wheelHeading {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;margin:0}
+#playerTelemetry:not([data-detail=true]) .wheelLayout {margin-top:4px;grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr)}
+#playerTelemetry:not([data-detail=true]) .wheelColumn {gap:3px}
+#playerTelemetry:not([data-detail=true]) .wheelReading {padding:2px 4px}
+#playerTelemetry:not([data-detail=true]) .wheelAxleLoads {padding:3px 0}
+#playerTelemetry:not([data-detail=true]) .wheelLegend {padding:2px 0;margin-bottom:2px}
 /* ---------- Overlays ---------- */
 .overlay { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column;
   align-items:center; justify-content:center; gap:18px; text-align:center;
@@ -372,6 +400,8 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 #sdkAssistSettings summary {cursor:pointer;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:#171c24}
 .assistControls {display:grid;gap:12px;background:#111720;padding:18px;border:1px solid var(--line);border-radius:6px;text-align:left;min-width:310px}
 #menu .assistControls {position:absolute;right:0;bottom:calc(100% + 8px);z-index:2;box-shadow:0 6px 24px #0009}
+#sdkAssistOptions {display:grid;gap:12px}
+#drivingModeHelp {max-width:290px;margin:0;color:var(--muted);font-size:12px;line-height:1.4}
 .assistControls h3 {font-size:14px;border-top:1px solid var(--line);padding-top:10px;margin:0}
 .assistControls label {display:grid;grid-template-columns:110px 1fr 36px;align-items:center;gap:9px;color:#e3e6ee;font-size:14px}
 .assistControls select,#menu #sdkAssistMode {grid-column:2 / 4;width:100%;height:34px;margin:0;background:#242b36;color:#fff;border:1px solid var(--line);border-radius:4px;font:inherit}

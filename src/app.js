@@ -11,7 +11,7 @@ import { makeCar as buildCar } from './vehicles/car-factory.js';
 import { createSimulation, resetDrift } from './race/simulation.js';
 import { createDrivingControls } from './race/driving-controls.mjs';
 import { createSimcadePreferences } from './race/simcade-preferences.mjs';
-import { selectPhysicsEngine } from './race/engine-selection.mjs';
+import { selectPhysicsEngine, supportsDrivingModes } from './race/engine-selection.mjs';
 import { createTelemetryHistory } from './race/telemetry-history.mjs';
 import { createFixedClock, FIXED_STEP } from './race/simulation-clock.mjs';
 import { buildPhysicalRoad, buildPhysicalShoulders } from './tracks/physical-road.mjs';
@@ -75,8 +75,14 @@ function updateTime(){
   conditions.time=chosenTime??(night?'night':courseKey==='lake'||courseKey==='mesa'?'dusk':'day');
   document.querySelector('input[name=time][value='+conditions.time+']').checked=true;
 }
+function drivingModesAvailable(){
+  return supportsDrivingModes(params.get('engine'),selKind,courseKey);
+}
+function selectedEngine(mode=simcadePreferences.assists(selKind).mode){
+  return selectPhysicsEngine(params.get('engine'),selKind,courseKey,mode);
+}
 function refreshItemOption(){
-  const sdk=selectPhysicsEngine(params.get('engine'),selKind,courseKey)==='simcade';
+  const sdk=selectedEngine()==='simcade';
   const checkbox=document.getElementById('useItems');
   itemsEnabled=!solo&&!sdk&&itemsRequested;
   checkbox.checked=itemsEnabled;
@@ -85,7 +91,7 @@ function refreshItemOption(){
   document.getElementById('itemsLabel').textContent=sdk?'Race items disabled in Simcade':'Race items';
 }
 function refreshPumaSetup(){
-  const visible=selKind==='puma'&&selectPhysicsEngine(params.get('engine'),selKind,courseKey)==='simcade';
+  const visible=selKind==='puma'&&selectedEngine()==='simcade';
   const option=document.getElementById('pumaSetupOption');
   const select=document.getElementById('pumaSetup');
   option.classList.toggle('hidden',!visible);
@@ -94,19 +100,31 @@ function refreshPumaSetup(){
 }
 function setSdkSetup(value){
   if(G.mode!=='menu'||worldReady||loading.active||selKind!=='puma'||
-    selectPhysicsEngine(params.get('engine'),selKind,courseKey)!=='simcade')return false;
+    selectedEngine()!=='simcade')return false;
   return simcadePreferences.setPumaSetup(value);
 }
 const assistFields={tc:'softTcStrength',abs:'softAbsStrength',stability:'yawStabilityAssist',countersteer:'counterSteerAssist'};
+function refreshDrivingHint(){
+  ui.handbrake.textContent=selKind==='mclaren'&&selectedEngine()==='simcade'
+    ? 'Toggle X / Z aero' : 'Drift while steering / Handbrake';
+}
 function refreshSdkAssistControls(){
   const panel=document.getElementById('sdkAssistSettings');
-  const sdk=selectPhysicsEngine(params.get('engine'),selKind,courseKey)==='simcade';
-  panel.classList.toggle('hidden',!sdk);
-  if(!sdk){panel.open=false;return;}
+  const available=drivingModesAvailable();
+  panel.classList.toggle('hidden',!available);
+  if(!available){panel.open=false;return;}
   const settings=simcadePreferences.assists(selKind);
+  const sdk=selectedEngine()==='simcade';
   const mode=document.getElementById('sdkAssistMode');
   mode.value=settings.mode;
-  document.getElementById('sdkAssistSummary').textContent='Driving mode: '+mode.selectedOptions[0].textContent+' / Camera';
+  mode.disabled=worldReady&&!sdk;
+  mode.querySelector('[value=fun]').disabled=worldReady&&sdk;
+  document.getElementById('sdkAssistSummary').textContent='Driving mode: '+mode.selectedOptions[0].textContent+(sdk?' / Camera':' / Arcade');
+  document.getElementById('drivingModeHelp').textContent=worldReady
+    ? 'Return to the garage to switch between Arcade and Simcade.'
+    : sdk?'Sport, Pro and Simulation use Simcade physics.':'Fun uses the original Arcade handling.';
+  document.getElementById('sdkAssistOptions').classList.toggle('hidden',!sdk);
+  if(!sdk)return;
   const cameraSettings=simcadePreferences.camera(selKind);
   for(const input of panel.querySelectorAll('[data-camera]')){
     input.value=cameraSettings[input.dataset.camera];
@@ -119,11 +137,17 @@ function refreshSdkAssistControls(){
   }
 }
 function changeSdkAssists(mode,overrides){
-  if(selectPhysicsEngine(params.get('engine'),selKind,courseKey)!=='simcade')return;
+  if(!drivingModesAvailable())return;
   if(G.mode!=='paused'&&(G.mode!=='menu'||worldReady||loading.active))return;
+  if(worldReady&&(engine!==selectedEngine(mode)||engine!=='simcade')){
+    refreshSdkAssistControls();return;
+  }
   const settings=simcadePreferences.setAssists(selKind,mode,overrides);
   if(G.mode==='paused')simulation.playerDriver.setAssistProfile(settings.mode,settings.overrides);
   refreshSdkAssistControls();
+  refreshItemOption();
+  refreshPumaSetup();
+  refreshDrivingHint();
 }
 function setupRaceOptions(){
   const assistPanel=document.getElementById('sdkAssistSettings');
@@ -138,7 +162,7 @@ function setupRaceOptions(){
   for(const input of assistPanel.querySelectorAll('[data-camera]')){
     input.oninput=()=>{
       if(G.mode!=='paused'&&(G.mode!=='menu'||worldReady||loading.active))return;
-      if(selectPhysicsEngine(params.get('engine'),selKind,courseKey)!=='simcade')return;
+      if(selectedEngine()!=='simcade')return;
       simcadePreferences.setCamera(selKind,{...simcadePreferences.camera(selKind),[input.dataset.camera]:Number(input.value)});
       refreshSdkAssistControls();
     };
@@ -394,8 +418,7 @@ function applyCarSel() {
   refreshItemOption();
   refreshPumaSetup();
   refreshSdkAssistControls();
-  ui.handbrake.textContent=selKind==='mclaren'&&selectPhysicsEngine(params.get('engine'),selKind,courseKey)==='simcade'
-    ? 'Toggle X / Z aero' : 'Drift while steering / Handbrake';
+  refreshDrivingHint();
   showSpecs(V,gravel,VEHICLE_ORDER.indexOf(selKind),VEHICLE_ORDER.length);
   if(solo)document.title=COURSES[courseKey].name+' · '+V.label;
   document.getElementById('cameraViews').textContent=importedCars[selKind]?'Cockpit / Chase / Close':'Cockpit / Chase camera';
@@ -586,7 +609,7 @@ function prepareWorld(){
       sun:lighting.sun,glare:conditions.time!=='night'&&conditions.weather==='clear',sharp:params.has('sharp')});
   }
   particles = createParticles(scene, camera, gravel);
-  engine=selectPhysicsEngine(params.get('engine'),selKind,courseKey);
+  engine=selectedEngine();
   refreshItemOption();
   buildGrid();
   refreshPumaSetup();
@@ -712,7 +735,7 @@ function togglePause() {
     G.prevMode = G.mode;
     G.mode = 'paused';
     AudioSys.update(0,0,false,playerV,0,engine==='simcade'?simulation?.playerDriver.getTelemetry():null);
-    if(engine==='simcade'){
+    if(drivingModesAvailable()){
       const panel=document.getElementById('sdkAssistSettings');
       document.getElementById('pausedAssistSlot').append(panel);
       panel.open=true;
@@ -1031,7 +1054,7 @@ async function boot() {
     get frontWheels(){return player.car.spinners.filter(w=>w.userData.front);},
     get vehicleArt() { return player.car.group.userData.vehicleArt||'procedural'; },
     get mode() { return movie?.active?'demo':G.mode; },
-    get engine() { return worldReady?engine:selectPhysicsEngine(params.get('engine'),selKind,courseKey); },
+    get engine() { return worldReady?engine:selectedEngine(); },
     get fixedClock() { return engine==='simcade'?{time:fixedClock.time,raceTime:sdkRaceTicks*FIXED_STEP,
       raceTicks:sdkRaceTicks,eligible:G.mode==='finished'?finishedRecordEligible:fixedClock.eligible}:null; },
     get groundRayStats() { return simulation?.groundRayStats(); },

@@ -48,7 +48,7 @@ export class SimcadeTireModel {
    * @param {object} surfaceRegistry - Map of surfaceId -> surface config
    * @param {number} dt
    */
-  step(body, wheels, driveTorquesNm, brakeTorquesNm, surfaceRegistry, dt, gravity = new Vec3(0, -9.81, 0)) {
+  step(body, wheels, driveTorquesNm, brakeTorquesNm, surfaceRegistry, dt, gravity = new Vec3(0, -9.81, 0), rallyHandbrakeDrift = false, rallyPowerDrift = false) {
     const totalLoad = wheels.reduce((sum, wheel) => sum + wheel.normalLoadN, 0);
     for (let i = 0; i < wheels.length; i++) {
       const w = wheels[i];
@@ -138,12 +138,18 @@ export class SimcadeTireModel {
           longPlateau
         );
 
-        const magnitude = Math.hypot(normFx, normFy);
+        // Sport handbrake: a locked rear contact patch slides rather than
+        // generating rolling cornering force. Blend by measured wheel slip.
+        const corneringForce = i >= 2 && vLong > 2
+          ? normFy * (rallyHandbrakeDrift ? 1 - .62 * smoothstep(.2,.9,-slipRatio)
+            : rallyPowerDrift ? 1 - .35 * smoothstep(.12,.70,slipRatio) : 1)
+          : normFy;
+        const magnitude = Math.hypot(normFx, corneringForce);
         const scaleFx = magnitude > 1.0 ? 1.0 / magnitude : 1.0;
         // Keep the existing 6% lateral grip allowance during combined slip.
         const scaleFy = Math.min(1.0, scaleFx * 1.06);
         const tireFx = normFx * scaleFx * maxFrictionForce;
-        const tireFy = normFy * scaleFy * maxFrictionForce;
+        const tireFy = corneringForce * scaleFy * maxFrictionForce;
         sumFx += tireFx;
         sumFy += tireFy;
         const rollingResistTorque = (surface.rollingResistance || 0.015) * w.normalLoadN * radius * Math.tanh(w.angularVelocityRad * 0.5);

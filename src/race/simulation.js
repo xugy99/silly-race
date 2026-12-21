@@ -9,9 +9,10 @@ import { createArcadeDriver, resetDrift } from './arcade-driver.js';
 import { createSimcadeDriver } from './simcade-driver.mjs';
 import { createSnapshotInterpolator } from './simulation-clock.mjs';
 import { GAME_SURFACES } from '../tracks/physical-surfaces.mjs';
+import { SURFACES } from '../simcade/index.js';
 import { createBodyContactProxy } from './body-contact.mjs';
 import { createBarrierContactProxy } from './barrier-contact.mjs';
-import { pumaPhysicsOverrides,pumaArtAlignment,pumaSetupForCourse,pumaSurfacesForSetup,mclarenPhysicsGeometry,mclarenPhysicsOverrides,mclarenArtAlignment } from './simcade-presets.mjs';
+import { pumaPhysicsOverrides,pumaArtAlignment,pumaSetupForCourse,pumaSurfacesForSetup,mclarenPhysicsGeometry,mclarenPhysicsOverrides,mclarenArtAlignment,surfacesForAssistMode } from './simcade-presets.mjs';
 import { createSimcadePhysicsVisuals } from '../vehicles/simcade-art.js';
 import { createSimcadeInputFilter } from './driving-controls.mjs';
 import { resolveVehiclePair } from './obb-contact.mjs';
@@ -49,7 +50,9 @@ export function createSimulation({
   const barrierContact=sdkMode?createBarrierContactProxy({...bodyDimensions,track,segments:barriers}):null;
   const physicsVisuals=alignment?createSimcadePhysicsVisuals(player.car,alignment):null;
   const inputFilter=sdkMode?createSimcadeInputFilter(player.car.kind):null;
-  let lowGrip=false;
+  let lowGrip=false, inputTelemetry=null;
+  const inputSurfaces={...SURFACES,...(player.car.kind==='puma'?pumaSurfacesForSetup(setupVariant,GAME_SURFACES):GAME_SURFACES)};
+  const sportInputSurfaces=surfacesForAssistMode(inputSurfaces,'sport');
   let aeroRequest=false,aeroMode='Z_MODE';
   const playerContact=sdkMode?{racer:player,driver:playerDriver,dimensions:bodyDimensions}:null;
   let aiContacts=[],mixedContact=null,mixedContactCount=0;
@@ -135,7 +138,8 @@ export function createSimulation({
       input.aeroRequest=aeroRequest;
     }
     if(inputFilter&&!auto)input=inputFilter.update(input,dt,{speedMps:P.speed,sideslipDeg:P.drift*180/Math.PI,
-      sources:controls.sources,revision:controls.revision,lowGrip});
+      sources:controls.sources,revision:controls.revision,lowGrip,mode:inputTelemetry?.assistSettings.mode,
+      telemetry:inputTelemetry,surfaces:inputTelemetry?.assistSettings.mode==='sport'?sportInputSurfaces:inputSurfaces});
     else inputFilter?.reset();
     const previousState=sdkMode?playerDriver.getState():null;
     if(playerContact)playerContact.previousState=previousState;
@@ -174,6 +178,7 @@ export function createSimulation({
   // remains the only SDK motion owner; track/race coordination follows in M7.
   function syncSimcadeState(state) {
     const t=playerDriver.getTelemetry(), P=player;
+    inputTelemetry=t;
     if(mclarenAxles){
       const mode=t.aerodynamics.activeMode;
       if(mode==='Z_MODE')aeroRequest=false;

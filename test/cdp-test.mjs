@@ -12,7 +12,7 @@ const solo=expected.get('full')!=='1';
 const puma=expected.get('car')==='puma';
 const soloCar=puma?'puma':'mclaren';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const PROFILE = '/tmp/f1gp-cdp-profile-' + Date.now();
+const PROFILE = '/tmp/f1gp-cdp-profile-' + Date.now() + '-' + process.pid;
 
 const chrome = spawn(CHROME, [
   '--headless=new',
@@ -129,6 +129,12 @@ async function checkTelemetryLayout(){
     if(!rect||rect.top<screen.top||rect.bottom>screen.bottom||rect.left<screen.left||rect.right>screen.right)problems.push('telemetry panel outside screen '+JSON.stringify({panel:rect?.toJSON(),screen:screen.toJSON()}));
     else{
       if(rect.right>screen.left+screen.width*.28)problems.push('telemetry panel covers driving view');
+      if(document.getElementById('playerTelemetry').dataset.detail!=='true'){
+        const area=rect.width*rect.height/(screen.width*screen.height);
+        if(rect.right>screen.left+screen.width*.21||area>.112)problems.push('compact HUD exceeds area target '+JSON.stringify({area,width:rect.width/screen.width,height:rect.height/screen.height}));
+        const pedals=[...panel.querySelectorAll('.pedalTrack')].map(el=>el.getBoundingClientRect());
+        if(pedals.some(p=>p.width<rect.width*.58||p.height<screen.height*.01))problems.push('pedal progress bars too small');
+      }
       for(const other of others){const bounds=visible(other);if(bounds&&overlap(rect,bounds))problems.push('telemetry panel overlaps '+other);}
     }
     const wheelMap=document.querySelector('.wheelMap').getBoundingClientRect();
@@ -142,7 +148,7 @@ async function checkTelemetryLayout(){
     const header=panel.querySelector('h3').getBoundingClientRect();
     const gear=document.querySelector('[data-value=gear]').getBoundingClientRect();
     if(overlap(header,gear))problems.push('heading overlaps gear');
-    for(const line of panel.querySelectorAll('.telemetryAssistGrid .telemetryLine,.telemetrySummary>div,.chartLegend,.telemetryCar .telemetryLine,.telemetryCarDetail .telemetryLine')){
+    for(const line of panel.querySelectorAll('.telemetryAssistGrid .telemetryLine,.telemetrySummary>div,.telemetryG,.telemetryInputs>div,.wheelSurface,.chartLegend,.telemetryCar .telemetryLine,.telemetryCarDetail .telemetryLine')){
       if(line.scrollWidth>line.clientWidth+1)problems.push('telemetry reading overflows '+line.textContent);
     }
     return problems;
@@ -253,7 +259,7 @@ if(process.env.OCTANE_SDK_ITEMS&&!solo){
   await evalJs("__game.select('"+selection[1]+"')");
   await waitJs(loaded+"&&__game.vehicleArt==='"+selection[1]+"'&&document.getElementById('useItems').disabled&&!document.getElementById('useItems').checked",15000,'SDK item lock restored');
 }
-const sdkMode=expected.get('engine')==='simcade'&&['mclaren','puma'].includes(selection[1])&&['lake','alpine'].includes(selection[0]);
+let sdkMode=expected.get('engine')==='simcade'&&['mclaren','puma'].includes(selection[1])&&['lake','alpine'].includes(selection[0]);
 if(process.env.OCTANE_SDK_SETUP){
   const setup="document.getElementById('pumaSetup')";
   const recommended=COURSES[selection[0]].snow?'snow':'tarmac';
@@ -294,6 +300,29 @@ if(process.env.OCTANE_SDK_ASSIST_UI){
     await evalJs("__game.select('"+selection[1]+"')");
     await waitJs(loaded+" && __game.vehicleArt==='"+selection[1]+"'",55000,'restore SDK car');
   }
+}
+if(process.env.OCTANE_FUN || process.env.OCTANE_SPORT){
+  const requested=process.env.OCTANE_FUN?'fun':'sport';
+  const result=await evalJs(`(()=>{const mode=document.getElementById('sdkAssistMode');
+    document.getElementById('sdkAssistSettings').open=true;
+    const snapshots={};
+    for(const value of ['sport','pro','simulation','fun','${requested}']){
+      mode.value=value;mode.dispatchEvent(new Event('change'));
+      snapshots[value]={engine:__game.engine,controls:!document.getElementById('sdkAssistOptions').classList.contains('hidden'),
+        setup:!document.getElementById('pumaSetupOption').classList.contains('hidden')};
+    }return snapshots;
+  })()`);
+  if(result.fun.engine!=='arcade'||result.fun.controls||result.fun.setup||
+    ['sport','pro','simulation'].some(mode=>result[mode].engine!=='simcade'||!result[mode].controls))
+    throw Error('Wrong garage engine routing '+JSON.stringify(result));
+  sdkMode=requested==='sport';
+  console.log('Garage mode/engine routing',result);
+}
+if(process.env.OCTANE_DRIVING_MODE){
+  const requested=process.env.OCTANE_DRIVING_MODE;
+  if(!['sport','pro','simulation'].includes(requested))throw Error('Invalid test driving mode');
+  if(!await evalJs(`(()=>{const mode=document.getElementById('sdkAssistMode');mode.value=${JSON.stringify(requested)};
+    mode.dispatchEvent(new Event('change'));return mode.value===${JSON.stringify(requested)}&&__game.engine==='simcade';})()`))throw Error('Cannot select requested mode');
 }
 const selectedPumaSetup=sdkMode&&puma?await evalJs("document.getElementById('pumaSetup').value"):null;
 await evalJs('__game.setTimeScale(2);'); // headless software rendering is slow
@@ -426,8 +455,81 @@ if(!sdkMode&&process.env.OCTANE_SDK_LAYOUT){
   if(!await evalJs("!__game.playerTelemetry.visible&&__game.playerTelemetry.history.size===0&&!document.getElementById('physicsDebug')"))throw Error('Simcade UI leaked into Arcade');
   console.log('Arcade telemetry and developer debug remain disabled');
 }
+if(process.env.OCTANE_WHEEL_VISUALS){
+  await evalJs("__game.setTimeScale(2);__game.autopilot(false);__game.setCamera('chase')");
+  const probe=`(()=>{
+    const root=__game.vehicleGroup;root.updateMatrixWorld(true);
+    const origin=root.getWorldPosition(root.position.clone()),inverse=root.getWorldQuaternion(root.quaternion.clone()).invert();
+    const wheels=[];
+    root.traverse(o=>{
+      if(!Number.isFinite(o.userData.radius))return;
+      const world=o.getWorldPosition(root.position.clone()),local=world.clone().sub(origin).applyQuaternion(inverse);
+      wheels.push({id:(o.userData.front?'F':'R')+(local.x<0?'L':'R'),x:local.x,y:local.y,z:local.z});
+    });
+    return {wheels:wheels.sort((a,b)=>a.id.localeCompare(b.id)),speed:__game.speed,steer:__game.driverTelemetry.input.steering,
+      drift:__game.player.drift,engine:__game.engine};
+  })()`;
+  const initial=await evalJs(probe);
+  if(initial.wheels.length!==4)throw Error('Four wheel meshes required');
+  let maxOffset=0,samples=0;
+  async function sample(label){
+    const actual=await evalJs(probe);
+    if(actual.wheels.length!==4)throw Error('Missing wheels '+label);
+    for(const [i,wheel] of actual.wheels.entries()){
+      const ref=initial.wheels[i];
+      if(wheel.id!==ref.id)throw Error('Wheel crossed chassis '+label);
+      maxOffset=Math.max(maxOffset,Math.hypot(wheel.x-ref.x,wheel.z-ref.z));
+    }
+    if(maxOffset>.006)throw Error('Wheel moved longitudinally or sideways from axle '+JSON.stringify({label,maxOffset,actual}));
+    samples++;
+    return actual;
+  }
+  async function sampleFor(ms,label){
+    const end=Date.now()+ms;
+    while(Date.now()<end){await sample(label);await sleep(45);}
+  }
+  await shot('wheels-rest');
+  await key('keyDown','w','KeyW',87);
+  const target=puma?15:25;
+  const start=Date.now();
+  while((await sample('accelerating')).speed<target&&Date.now()-start<10000)await sleep(50);
+  if((await sample('launch')).speed<target)throw Error('Vehicle did not reach visual test speed');
+  await shot('wheels-accelerating');
+  await key('keyDown','d','KeyD',68);
+  await sampleFor(350,'right turn');
+  await shot('wheels-right');
+  await key('keyUp','d','KeyD',68);
+  await key('keyDown','a','KeyA',65);
+  if(puma){await key('keyDown',' ','Space',32);await sampleFor(150,'handbrake');await key('keyUp',' ','Space',32);}
+  await sampleFor(250,'left turn or drift');await shot('wheels-left');
+  await key('keyUp','a','KeyA',65);await key('keyUp','w','KeyW',87);
+  await key('keyDown','s','KeyS',83);await sampleFor(400,'braking');await shot('wheels-braking');
+  await key('keyUp','s','KeyS',83);
+  const errors=[...(await evalJs('__game.errors')||[]),...exceptions,...consoleErrs.filter(e=>!e.includes('favicon'))];
+  if(errors.length)throw Error(JSON.stringify(errors));
+  console.log('Visual wheel axle alignment',JSON.stringify({initial,maxOffset,samples,end:await evalJs(probe)}));
+  process.exit(0);
+}
+if(process.env.OCTANE_FUN){
+  await evalJs('__game.setTimeScale(1);__game.autopilot(false)');
+  await key('keyDown','w','KeyW',87);
+  await waitJs('__game.driverTelemetry.input.throttle===1&&__game.speed>6',6000,'Arcade keyboard launch');
+  await key('keyUp','w','KeyW',87);
+  await key('keyDown','p','KeyP',80);await key('keyUp','p','KeyP',80);
+  await waitJs("__game.mode==='paused'",2000,'pause Fun');
+  const locked=await evalJs(`(()=>{const mode=document.getElementById('sdkAssistMode');const disabled=mode.disabled;
+    mode.value='sport';mode.dispatchEvent(new Event('change'));
+    return disabled&&mode.value==='fun'&&__game.engine==='arcade'&&__game.fixedClock===null;
+  })()`);
+  if(!locked)throw Error('Fun pause allowed switching physics engine');
+  const errors=[...(await evalJs('__game.errors')||[]),...exceptions,...consoleErrs.filter(e=>!e.includes('favicon'))];
+  if(errors.length)throw Error(JSON.stringify(errors));
+  console.log('Fun real Arcade keyboard launch and pause engine lock passed');
+  process.exit(0);
+}
 if(sdkMode){
   const preset=puma?'wrc_ford_puma_rally1':'f1_2026';
+  if(process.env.OCTANE_DRIVING_MODE && await evalJs('__game.driverTelemetry.assistSettings.mode')!==process.env.OCTANE_DRIVING_MODE)throw Error('Incorrect actual driving mode');
   if(!await evalJs(`__game.driverTelemetry.vehicleId==='${preset}' && !__game.settings.items && Object.isFrozen(__game.driverState)`))throw Error('SDK mode setup');
   if(puma&&!await evalJs(`(()=>{const d=__game.driverTelemetry.rigidBody.dimensions;
     return Math.abs(d.wheelbaseM-2.6)<1e-6&&Math.abs(d.trackFrontM-1.626)<1e-6&&Math.abs(d.trackRearM-1.626)<1e-6&&d.lengthM===4.289&&d.widthM===1.875;
@@ -468,6 +570,11 @@ if(sdkMode){
   if(!await evalJs("document.getElementById('playerTelemetry').classList.contains('hidden')&&!__game.playerTelemetry.visible"))throw Error('Player telemetry enabled by default');
   await key('keyDown','w','KeyW',87);
   await waitJs('__game.driverTelemetry.chassis.forwardSpeedKmh>15',6000,'SDK launch');
+  if(process.env.OCTANE_SPORT){
+    const t=await evalJs('__game.driverTelemetry');
+    if(t.assistSettings.mode!=='sport'||t.input.throttle<=0||t.input.throttle>=.98)throw Error('Sport keyboard throttle did not modulate: '+JSON.stringify(t.input));
+    console.log('Sport real keyboard launch',t.input.throttle,t.chassis.forwardSpeedKmh);
+  }
   if(process.env.OCTANE_SDK_TELEMETRY){
     const toggle=async()=>{await key('keyDown','t','KeyT',84);await key('keyUp','t','KeyT',84);};
     await toggle();
@@ -497,15 +604,32 @@ if(sdkMode){
         Number(document.getElementById('rpm').textContent)===Math.round(__game.driverTelemetry.drivetrain.rpm);
     })()`);
     if(!matching)throw Error('Compact telemetry does not match actual driver sample');
+    const meterMatch=await evalJs(`(()=>{
+      const {sample:t}=__game.playerTelemetry, panel=document.getElementById('telemetryPanel');
+      const meter=name=>panel.querySelector('[data-input='+name+']');
+      return panel.querySelectorAll('#telemetryRpmLights .lit').length===Math.round(Math.max(0,Math.min(1,t.drivetrain.normalizedRpm))*12)
+        && ['throttle','brake'].every(name=>meter(name).querySelector('i').style.width===Math.round(t.input[name]*100)+'%')
+        && meter('steering').style.getPropertyValue('--steer')===Math.round((.5+.5*t.input.steering)*100)+'%';
+    })()`);
+    if(!meterMatch)throw Error('RPM or pedal / steering meter differs from actual driver inputs');
     await shot('sdk-wheel-live');
     await key('keyUp','w','KeyW',87);
     await checkTelemetryLayout();
+    console.log('Compact HUD screen ratio',await evalJs(`(()=>{const p=document.getElementById('telemetryPanel').getBoundingClientRect(),s=document.getElementById('screen').getBoundingClientRect();return {width:p.width/s.width,height:p.height/s.height,area:p.width*p.height/(s.width*s.height)};})()`));
     await shot('sdk-telemetry-cockpit');
     for(const camera of ['chase','close']){
       await evalJs("__game.setCamera('"+camera+"')");await sleep(250);
       await checkTelemetryLayout();await shot('sdk-telemetry-'+camera);
     }
     if(process.env.OCTANE_SDK_LAYOUT){
+      for(const [letter,sign] of [['d',1],['a',-1]]){
+        const code='Key'+letter.toUpperCase(),vk=letter.toUpperCase().charCodeAt(0);
+        await key('keyDown',letter,code,vk);
+        await waitJs(`(()=>{const t=__game.playerTelemetry.sample,m=document.querySelector('[data-input=steering]');
+          return t.input.steering*${sign}>.04&&parseFloat(m.style.getPropertyValue('--steer'))*${sign}>50*${sign}
+            &&m.querySelector('output').value===Math.round(t.input.steering*100)+'%';})()`,2500,'signed steering meter '+letter);
+        await key('keyUp',letter,code,vk);
+      }
       await key('keyDown','y','KeyY',89);await key('keyUp','y','KeyY',89);
       await checkTelemetryLayout();
       await key('keyDown','y','KeyY',89);await key('keyUp','y','KeyY',89);
@@ -527,7 +651,7 @@ if(sdkMode){
       const c=__game.camInfo(),g=__game.driverTelemetry.chassis.gForceLongitudinal;
       return {feedback:c.sdkFeedback,g};
     })()`);
-    if(!actual.feedback||Math.abs(actual.feedback.z-.65*Math.min(4,Math.max(-4,actual.g))*.008)>1e-8)throw Error('G-force camera feedback differs from telemetry');
+    if(!actual.feedback?.stabilized||Math.abs(actual.feedback.z-.65*Math.min(4,Math.max(-4,actual.g))*.008*.25)>1e-8)throw Error('G-force camera feedback differs from telemetry');
     console.log('Actual camera G-force feedback',actual);
   }
   if(process.env.OCTANE_SDK_FX){
@@ -595,7 +719,7 @@ if(sdkMode){
       const unchanged=before===JSON.stringify([__game.driverState,__game.driverTelemetry.rigidBody,__game.driverTelemetry.setupVariant]);
       return {visible:panel.offsetWidth>0&&panel.open,modes,changed,unchanged};
     })()`);
-    if(!result.visible||!result.unchanged||result.modes.join(',')!=='fun,simulation,pro,sport'||result.changed.profile.softTcStrength!==0||
+    if(!result.visible||!result.unchanged||result.modes.join(',')!=='pro,simulation,pro,sport'||result.changed.profile.softTcStrength!==0||
       result.changed.profile.softAbsStrength!==.2||result.changed.profile.yawStabilityAssist!==.3||result.changed.profile.counterSteerAssist!==.4)
       throw Error('Pause assist controls did not reach driver '+JSON.stringify(result));
     await shot('sdk-pause-assists');
@@ -621,7 +745,18 @@ if(sdkMode){
     await waitJs(`(()=>{
       const c=__game.camInfo(),f=c.sdkFeedback,root=__game.vehicleGroup;
       const e=root.rotation.clone().set(${puma?-.153:-.189},__game.player.drift*${puma?.16:.34},0,'XYZ');
-      const expected=root.quaternion.clone().multiply(root.quaternion.clone().setFromEuler(e));
+      let expected=root.quaternion.clone().multiply(root.quaternion.clone().setFromEuler(e));
+      if(f?.stabilized){
+        const body=root.rotation.clone().setFromQuaternion(root.quaternion,'YXZ');
+        const v=__game.driverTelemetry.chassis.linearVelocity,speed=Math.hypot(v.x,v.z);
+        const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+        const travel=speed>2?Math.atan2(-v.x,-v.z):body.y;
+        const delta=Math.atan2(Math.sin(travel-body.y),Math.cos(travel-body.y));
+        expected=root.quaternion.clone().setFromEuler(e.set(
+          ${puma?-.153:-.189}+clamp(body.x*.24,-.105,.105),
+          body.y+clamp(delta,-.45,.45)*.45*clamp((speed-2)/6,0,1),
+          clamp(body.z*.08,-.035,.035),'YXZ'));
+      }
       const q=root.quaternion.clone().fromArray(c.quaternion);
       return f?.settings.shake===0&&f.settings.smoothing===0&&f.blend===1&&
         ['x','y','z','pitch','roll'].every(k=>f[k]===0)&&Math.abs(q.dot(expected))>.99999;
@@ -718,12 +853,12 @@ if(sdkMode){
     const results=await evalJs(`(()=>{
       const before=JSON.stringify(__game.driverState),body=JSON.stringify(__game.driverTelemetry.rigidBody);
       const defaultMode=__game.driverTelemetry.assistSettings.mode;
-      const modes=['fun','pro','simulation','sport'].map(mode=>__game.setSdkAssists(mode).mode);
+      const modes=['fun','pro','simulation','sport'].map(mode=>__game.setSdkAssists(mode)?.mode??'blocked');
       const changed=__game.setSdkAssists('sport',{tc:0,abs:.2,stability:.3,countersteer:.4});
       const unchanged=JSON.stringify(__game.driverState)===before&&JSON.stringify(__game.driverTelemetry.rigidBody)===body;
       return {defaultMode,modes,changed,unchanged,racing:__game.mode==='racing'};
     })()`);
-    if(results.defaultMode!=='sport'||results.modes.join(',')!=='fun,pro,simulation,sport'||!results.unchanged||!results.racing
+    if(results.defaultMode!=='sport'||results.modes.join(',')!=='blocked,pro,simulation,sport'||!results.unchanged||!results.racing
       ||results.changed.profile.softTcStrength!==0||results.changed.profile.softAbsStrength!==.2
       ||results.changed.profile.yawStabilityAssist!==.3||results.changed.profile.counterSteerAssist!==.4)throw Error('Live SDK assist change failed');
     await waitJs('__game.driverTelemetry.assistSettings.overrides.abs===.2',2000,'live assist telemetry');

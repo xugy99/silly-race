@@ -4,7 +4,7 @@ import { createVehicleCatalog } from '../src/vehicles/catalog.js';
 import { pumaPhysicsOverrides, pumaSurfacesForSetup, resolveSimcadeAssists } from '../src/race/simcade-presets.mjs';
 import { GAME_SURFACES } from '../src/tracks/physical-surfaces.mjs';
 import { createSimcadeInputFilter } from '../src/race/driving-controls.mjs';
-import { createVehicleFromPreset, createAnalyticPlaneRaycaster, Quat } from '../src/simcade/index.js';
+import { createVehicleFromPreset, createAnalyticPlaneRaycaster, Quat, ASSIST_PRESETS } from '../src/simcade/index.js';
 
 const art = createVehicleCatalog().puma;
 const hz = 120;
@@ -120,13 +120,13 @@ test('Puma split ice and packed snow braking has independent tire forces and can
   assert.ok(after.forwardSpeedKmh > 10 && after.groundedWheelCount === 4);
 });
 
-test('Puma low-grip digital countersteer recovers a sustained physical drift', () => {
+test('Puma original accessible preset low-grip digital countersteer recovers a physical drift', () => {
   for (const surface of ['gravel_loose', 'snow_packed', 'snow_loose', 'ice']) {
     function drive(lowGrip) {
       const setup = surface === 'gravel_loose' ? 'gravel' : 'snow';
       const raycast = createAnalyticPlaneRaycaster({ surfaceResolver: () => surface });
       const vehicle = createVehicleFromPreset('wrc_ford_puma_rally1', {
-        setupVariant: setup, subStepHz: hz, assistPreset: resolveSimcadeAssists('sport').profile,
+        setupVariant: setup, subStepHz: hz, assistPreset: ASSIST_PRESETS.simcade_accessible,
         tuningOverrides: pumaPhysicsOverrides(art, setup), customSurfaces: pumaSurfacesForSetup(setup, GAME_SURFACES)
       });
       const filter = createSimcadeInputFilter('puma');

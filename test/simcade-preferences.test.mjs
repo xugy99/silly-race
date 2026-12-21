@@ -43,7 +43,8 @@ test('assist profiles persist independently for each SDK car and preserve the Pu
   assert.deepEqual(loaded.assists('puma').overrides, { tc: 0, abs: .25 });
   assert.equal(loaded.assists('puma').profile.softTcStrength, 0);
   assert.equal(loaded.assists('mclaren').mode, 'fun');
-  assert.deepEqual(loaded.assists('mclaren').overrides, { stability: .3 });
+  assert.deepEqual(loaded.assists('mclaren').overrides, {});
+  assert.equal(loaded.assists('mclaren').profile,null);
   loaded.setAssists('puma', 'simulation', {});
   assert.deepEqual(loaded.assists('puma').overrides, {});
   assert.equal(loaded.assists('puma').profile.softAbsStrength, 0);

@@ -20,3 +20,22 @@ export function cameraFeedback(chassis, settings, dt, impact, time) {
     roll: shake * -lateral * .012
   };
 }
+
+
+// Use measured travel as a look-ahead,
+// and preserve a level horizon while the cockpit body visibly moves.
+export function stabilizedCameraAngles(body, velocity, feedback, cockpitPitch=0) {
+  const speed=Math.hypot(velocity.x,velocity.z);
+  const travelYaw=speed>2?Math.atan2(-velocity.x,-velocity.z):body.y;
+  const delta=Math.atan2(Math.sin(travelYaw-body.y),Math.cos(travelYaw-body.y));
+  const lookAhead=clamp(delta,-.45,.45)*.45*clamp((speed-2)/6,0,1);
+  return {
+    yaw:body.y+lookAhead,
+    pitch:cockpitPitch+clamp(body.x*.24,-.105,.105)+feedback.pitch*.25,
+    roll:clamp(body.z*.08,-.035,.035)+feedback.roll*.2
+  };
+}
+
+export function stabilizedCameraBlend(settings,dt){
+  return settings.smoothing===0?1:1-Math.exp(-dt*(8-4.5*settings.smoothing));
+}

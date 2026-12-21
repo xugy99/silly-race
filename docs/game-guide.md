@@ -15,11 +15,8 @@ course for a mixed grid with Arcade rivals. Use `?engine=arcade` for the
 normal driver.
 Add `&physicsDebug=1` to a Simcade test to see road triangles, barriers, wheel
 rays, forces and body contacts while driving.
-Choose Fun, Sport (default), Pro or Simulation under Driving mode. Adjust
-traction control, ABS, stability and countersteer in the garage or while
-paused. Selecting a mode loads its defaults. Your settings are saved per car.
-Camera smoothing and shake can also be adjusted there. Set either to 0%
-for immediate camera motion or no extra shake, respectively.
+Choose Fun, Sport (default), Pro or Simulation under Driving mode. Fun uses the original Arcade driver, including its drift controls; Sport uses the tuned Simcade grip, drift assists and stabilized camera. Pro and Simulation retain their original profiles. Simcade-specific setup, telemetry and assist settings are available only in the physical modes. Switch between Fun and the physical modes in the garage; switch between Sport, Pro and Simulation and adjust individual assists while paused. Your settings are saved per car.
+Sport, Pro and Simulation share a stabilized driving camera, with reduced horizon roll, pitch and G-force shake. Camera smoothing and shake can also be adjusted there. Set either to 0% for immediate camera motion or no extra shake, respectively. The camera never changes the physics or assists.
 For the Puma, choose Asphalt, Gravel or Ice / snow in the
 garage. The first track recommends a setup; your choice stays saved when
 you change tracks or reload. The setup is locked during the race.
@@ -30,7 +27,7 @@ high-downforce Z mode. Braking or a strong turn returns to Z mode.
 Backspace requests a Simcade rescue to the last safe road position.
 The short recovery wait counts in race time. R restarts the whole race.
 Press T to show or hide the optional Simcade telemetry while driving. The
-vehicle readings and wheel diagram share a single panel on the left.
+vehicle readings and wheel diagram share a compact dark motorsport panel on the left (about 10–11% of the game view). The two long pedal meters, signed steering marker, tachometer and G-force dial show actual input/telemetry. The gear is explicitly labelled.
 The top-down car diagram shows each wheel's load, slip, suspension travel
 and ground surface. Green means grip, amber means sliding, red means high
 slip, and blue means airborne or unloaded. The front tires show the actual

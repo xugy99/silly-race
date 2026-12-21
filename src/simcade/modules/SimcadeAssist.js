@@ -28,18 +28,23 @@ export class SimcadeAssistController {
   reset() {
     this.currentSteerNormalized = 0;
     this.prevSideslipRad = 0;
+    this.driftIntentTime = 0;
+    this.driftDirection = 0;
+    this.driftRecoveryTime = 0;
 
     this.telemetry = {
       effectiveSteerDeg: 0,
       counterSteerContributionDeg: 0,
       yawAssistTorqueNm: 0,
       tcIntervention: 0,
-      absIntervention: 0
+      absIntervention: 0,
+      driftActive: false
     };
   }
 
   updateVehicleConfig(vehicleCfg) {
     this.steerCfg = vehicleCfg.steering;
+    this.rallyCar = vehicleCfg.category === 'WRC_RALLY1';
     this.frontTireCfg = vehicleCfg.tires.front;
     this.wheelbaseM = vehicleCfg.chassis.dimensions.wheelbaseM;
     this.naturalDriftWindowRad = (vehicleCfg.naturalDriftWindowDeg || 15.0) * DEG2RAD;
@@ -85,6 +90,27 @@ export class SimcadeAssistController {
       : 0;
     const betaRate = (betaRightRad - this.prevSideslipRad) / Math.max(dt, 1e-4);
     this.prevSideslipRad = betaRightRad;
+    // Sport rally only: give a deliberate handbrake flick room to rotate, then
+    // catch the slide progressively. Never overwrite velocity or orientation.
+    const sportRally = this.cfg.id === 'arcade_hero' && this.rallyCar;
+    const wasDrifting = this.driftDirection !== 0;
+    const driftRequested = sportRally && forwardSpeed > 5 && rawInputs.brake < .18;
+    const brakePull = driftRequested && rawInputs.handbrake > .12 && Math.abs(targetRawSteer) > .07;
+    if (brakePull) {
+      if (!this.driftDirection) this.driftDirection = -Math.sign(targetRawSteer);
+      this.driftIntentTime = .65;
+    } else if (driftRequested && this.driftDirection && rawInputs.throttle > .16) {
+      this.driftIntentTime = .28;
+    } else if (!driftRequested || rawInputs.throttle < .08) {
+      this.driftIntentTime = 0;
+    } else this.driftIntentTime = Math.max(0, this.driftIntentTime - dt);
+    if (this.driftIntentTime <= 0) this.driftDirection = 0;
+    const intentionalDrift = driftRequested && this.driftIntentTime > 0;
+    const driftEntry = intentionalDrift && rawInputs.handbrake > .12;
+    const driftHold = intentionalDrift && !driftEntry && rawInputs.throttle > .16;
+    if (wasDrifting && !intentionalDrift && sportRally) this.driftRecoveryTime = 2.0;
+    else this.driftRecoveryTime = Math.max(0,this.driftRecoveryTime-dt);
+    const driftRecovering=sportRally&&!intentionalDrift&&this.driftRecoveryTime>0;
 
     // Average grounded surface parameters
     let groundedCount = 0;
@@ -115,7 +141,7 @@ export class SimcadeAssistController {
 
     // 3. Optimal-Slip Speed-Sensitive Steering (NEVER limits counter-steer!)
     let playerSteerRad = this.currentSteerNormalized * maxSteerRad;
-    if (this.cfg.speedSteeringSensitivity > 0 && forwardSpeed > 8.0) {
+    if (this.cfg.speedSteeringSensitivity > 0 && forwardSpeed > 8.0 && !driftEntry) {
       const isCounterSteering = betaRightRad * playerSteerRad > 0 && Math.abs(betaRightRad) > 3 * DEG2RAD;
       if (!isCounterSteering) {
         const peakSlipRad = (this.frontTireCfg.peakSlipAngleDeg || 7.5) * DEG2RAD * avgSlipScale;
@@ -134,7 +160,9 @@ export class SimcadeAssistController {
     // 4. Proportional Auto Counter-Steer Bias
     let counterSteerRad = 0;
     if (this.cfg.counterSteerAssist > 0 && forwardSpeed > 4.5 && groundedRatio >= 0.5) {
-      const slideActivation = smoothstep(2.2 * DEG2RAD, 9.0 * DEG2RAD, Math.abs(betaRightRad));
+      const slideActivation = intentionalDrift
+        ? smoothstep(19 * DEG2RAD, 36 * DEG2RAD, Math.abs(betaRightRad))
+        : smoothstep(2.2 * DEG2RAD, 9.0 * DEG2RAD, Math.abs(betaRightRad));
       const rawCs = (betaRightRad + betaRate * 0.055) * this.cfg.counterSteerAssist * 1.15 * slideActivation;
       counterSteerRad = clamp(rawCs, -maxSteerRad * 0.65, maxSteerRad * 0.65);
     }
@@ -151,9 +179,25 @@ export class SimcadeAssistController {
       const isDiverging = betaRightRad * betaRate > -0.05;
       // Pull handbrake temporarily widens drift freedom so hairpin flicks are never fought by stability control!
       const handbrakeFreedom = 1 + clamp(rawInputs.handbrake || 0, 0, 1) * 0.85;
-      const driftWindow = this.naturalDriftWindowRad * handbrakeFreedom;
+      const driftWindow = this.naturalDriftWindowRad * (intentionalDrift ? 1.1 : handbrakeFreedom);
 
-      if (absBeta > driftWindow * 0.72 && isDiverging) {
+      if (driftHold && groundedCount >= 3) {
+        // Maintain a requested physical side-slip angle under power, rather
+        // than silently straightening the car. Opposite lock trims the angle.
+        const opposite = targetRawSteer * this.driftDirection > 0;
+        const targetDeg = Math.abs(targetRawSteer)<.04 ? 15 + 3*avgSurfaceMu
+          : opposite ? 14 + 3*avgSurfaceMu : 16 + 6*avgSurfaceMu;
+        const targetBeta = this.driftDirection * targetDeg * DEG2RAD;
+        const maxMoment = body.mass * 9.81 * avgSurfaceMu * groundedRatio * this.wheelbaseM * .42;
+        const control = (targetBeta - betaRightRad) * 4.2 - betaRate * .36;
+        yawAssistTorqueNm = clamp(control * maxMoment * this.cfg.yawStabilityAssist, -maxMoment*.75, maxMoment*.75);
+        body.addTorqueWorld(body.localToWorldDir(new Vec3(0, 1, 0)).scale(yawAssistTorqueNm));
+      } else if (driftRecovering && groundedCount>=3) {
+        const maxMoment=body.mass*9.81*avgSurfaceMu*groundedRatio*this.wheelbaseM*.42;
+        const control=-betaRightRad*3.0-betaRate*.85;
+        yawAssistTorqueNm=clamp(control*maxMoment*this.cfg.yawStabilityAssist,-maxMoment*.65,maxMoment*.65);
+        body.addTorqueWorld(body.localToWorldDir(new Vec3(0,1,0)).scale(yawAssistTorqueNm));
+      } else if (absBeta > driftWindow * 0.72 && isDiverging) {
         const excessRatio = smoothstep(driftWindow * 0.72, driftWindow * 1.65, absBeta);
         // Remember: right slide (betaRightRad > 0) means car rotated Left (+omega_y > 0), so restoring torque around +Y must be NEGATIVE!
         const localOmega = body.worldToLocalDir(body.angularVelocity);
@@ -196,8 +240,13 @@ export class SimcadeAssistController {
         wheels[2].isGrounded ? wheels[2].slipRatio : 0,
         wheels[3].isGrounded ? wheels[3].slipRatio : 0
       );
-      if (maxPosSlip > avgTcTarget) {
-        const excess = clamp((maxPosSlip - avgTcTarget) / 0.65, 0, 1);
+      const frontSlip = Math.max(0,...wheels.slice(0,2).filter(w=>w.isGrounded).map(w=>w.slipRatio));
+      const rearSlip = Math.max(0,...wheels.slice(2).filter(w=>w.isGrounded).map(w=>w.slipRatio));
+      const slipError = driftHold
+        ? Math.max(frontSlip-avgTcTarget,(rearSlip-avgTcTarget-.45)*.4)
+        : maxPosSlip-avgTcTarget;
+      if (slipError > 0) {
+        const excess = clamp(slipError / 0.65, 0, 1);
         tcIntervention = excess * this.cfg.softTcStrength;
         tcTorqueScale = clamp(1.0 - tcIntervention * 0.78, 0.22, 1.0);
       }
@@ -223,10 +272,13 @@ export class SimcadeAssistController {
     this.telemetry.yawAssistTorqueNm = yawAssistTorqueNm;
     this.telemetry.tcIntervention = tcIntervention;
     this.telemetry.absIntervention = absIntervention;
+    this.telemetry.driftActive = intentionalDrift;
 
     return {
       tcTorqueScale,
       absWheelScales,
+      rallyHandbrakeDrift: driftEntry,
+      rallyPowerDrift: driftHold,
       autoShift: Boolean(this.cfg.autoShift)
     };
   }

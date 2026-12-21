@@ -255,7 +255,9 @@ export class SimcadeVehicle {
       brakeTorques,
       this.surfaces,
       dt,
-      this.gravity
+      this.gravity,
+      assistMod.rallyHandbrakeDrift,
+      assistMod.rallyPowerDrift
     );
 
     // 6. Rigid-body 6-DOF integration
@@ -281,13 +283,16 @@ export class SimcadeVehicle {
       const qSteer = Quat.fromAxisAngle(new Vec3(0, 1, 0), -w.steerAngleRad);
       const qSpin = Quat.fromAxisAngle(new Vec3(1, 0, 0), -w.spinAngleRad);
       const worldWheelQuat = chassisQuat.multiply(qSteer).multiply(qSpin);
+      // Suspension forces used the pre-integration pose; rebuild the hub
+      // from its local strut at the same pose as the published chassis.
+      const worldHub = this.body.localToWorldPoint(w.mountLocal.add(new Vec3(0, -w.strutLength, 0)));
 
       return {
         id: w.id,
         axle: w.axle,
         isGrounded: w.isGrounded,
         surfaceId: w.surfaceId,
-        worldPosition: w.hubPositionWorld.toObject(),
+        worldPosition: worldHub.toObject(),
         worldQuaternion: worldWheelQuat.toObject(),
         contactPoint: w.contactPointWorld.toObject(),
         steerAngleRad: w.steerAngleRad,

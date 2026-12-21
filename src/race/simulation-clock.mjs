@@ -1,4 +1,4 @@
-import { Quaternion } from '../../three.module.js';
+import { Quaternion, Vector3 } from '../../three.module.js';
 import { driverSnapshot } from './vehicle-driver.mjs';
 
 export const FIXED_STEP = 1 / 120;
@@ -56,6 +56,23 @@ function interpolateQuaternion(a, b, t) {
   return { x: q.x, y: q.y, z: q.z, w: q.w };
 }
 
+function wheelLocalPosition(wheel, state) {
+  const q = new Quaternion().copy(state.quaternion).invert();
+  return new Vector3().copy(wheel.position).sub(state.position).applyQuaternion(q);
+}
+function interpolateWheelPosition(start, wheel, previous, current, position, rotation, t) {
+  const {x,y,z} = wheelLocalPosition(start, previous).lerp(wheelLocalPosition(wheel, current), t)
+    .applyQuaternion(rotation).add(position);
+  return {x,y,z};
+}
+
+const yawAxis = new Vector3(0,1,0);
+const spinAxis = new Vector3(1,0,0);
+function wheelOrientation(bodyRotation, steering, rotation) {
+  const q=bodyRotation.clone().multiply(new Quaternion().setFromAxisAngle(yawAxis,-steering))
+    .multiply(new Quaternion().setFromAxisAngle(spinAxis,-rotation));
+  return {x:q.x,y:q.y,z:q.z,w:q.w};
+}
 function interpolateRotation(a, b, t) {
   const delta = Math.atan2(Math.sin(b - a), Math.cos(b - a));
   return a + delta * t;
@@ -81,22 +98,25 @@ export function createSnapshotInterpolator() {
     if (!current) return undefined;
     const t = Math.min(1, Math.max(0, alpha));
     if (previous === current || t === 1) return current;
+    const position = interpolateVector(previous.position, current.position, t);
+    const quaternion = interpolateQuaternion(previous.quaternion, current.quaternion, t);
+    const bodyRotation = new Quaternion().copy(quaternion);
     const wheels = current.wheels.map(wheel => {
       const start = previous.wheels.find(w => w.id === wheel.id);
       if (!start) return wheel;
+      const rotation=interpolateRotation(start.rotation, wheel.rotation, t);
+      const steering=lerp(start.steering, wheel.steering, t);
       return {
         ...wheel,
-        rotation: interpolateRotation(start.rotation, wheel.rotation, t),
-        steering: lerp(start.steering, wheel.steering, t),
-        ...(start.position && wheel.position ? { position: interpolateVector(start.position, wheel.position, t) } : {}),
-        ...(start.quaternion && wheel.quaternion ? { quaternion: interpolateQuaternion(start.quaternion, wheel.quaternion, t) } : {}),
+        rotation, steering,
+        ...(start.position && wheel.position ? { position: interpolateWheelPosition(start, wheel, previous, current, position, bodyRotation, t) } : {}),
+        ...(start.quaternion && wheel.quaternion ? { quaternion: wheelOrientation(bodyRotation, steering, rotation) } : {}),
         ...(Number.isFinite(start.compression) && Number.isFinite(wheel.compression) ? { compression: lerp(start.compression, wheel.compression, t) } : {})
       };
     });
     return driverSnapshot({
       ...current,
-      position: interpolateVector(previous.position, current.position, t),
-      quaternion: interpolateQuaternion(previous.quaternion, current.quaternion, t),
+      position, quaternion,
       linearVelocity: interpolateVector(previous.linearVelocity, current.linearVelocity, t),
       angularVelocity: interpolateVector(previous.angularVelocity, current.angularVelocity, t),
       wheels
