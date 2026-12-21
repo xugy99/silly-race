@@ -1,0 +1,75 @@
+# Asset credits
+
+The [MIT License](../LICENSE) covers the game code. Third-party assets have their own terms.
+
+## Vehicle models
+
+| Model | Attribution and changes |
+| --- | --- |
+| [F1 2025 McLaren MCL39](https://sketchfab.com/3d-models/f1-2025-mclaren-mcl39-c6194270002b401bb25be7e35ab56e34) | [shunqi](https://sketchfab.com/shunqi), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). McLaren-inspired concept, not a scanned or official chassis. Some race textures were resized for delivery; the game rescales the model and animates the wheels and aero blades. The garage copy uses fewer triangles and smaller textures. |
+| [2021 &#124; Ford Puma Rally1](https://sketchfab.com/3d-models/2021-ford-puma-rally1-b66d0653ceec4a9dbe9e51ef6e0153ce) | [kevin (ケビン)](https://sketchfab.com/sohyalebret), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game adjusts finish, glass and lights; rigs wheels and cockpit controls; and adds instruments and driver art. The garage copy is lighter. [Bundled author credit](../assets/vehicle-previews/puma-credit.txt). |
+
+The other 11 vehicles use procedural game art. The McLaren gloves use an original OpenAI-generated fabric texture in `assets/mclaren/glove.webp`.
+
+## Local asset credits
+
+The photograph-based material maps and HDR sky are from Poly Haven, under CC0. They are bundled locally, so the game does not require an internet connection to load them.
+
+- [Asphalt Track](https://polyhaven.com/a/asphalt_track), Dimitrios Savva
+- [The Sky Is On Fire](https://polyhaven.com/a/the_sky_is_on_fire) supplies the visible sky in `assets/coast.jpg`.
+- [Industrial Sunset (Pure Sky)](https://polyhaven.com/a/industrial_sunset_puresky), Sergej Majboroda and Jarod Guest
+- [Concrete Wall 003](https://polyhaven.com/a/concrete_wall_003), Dimitrios Savva and Rico Cilliers
+- [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) supplies the rally gravel color and normal maps.
+- [Leafy Grass](https://polyhaven.com/a/leafy_grass)
+
+`assets/RGBELoader.js` is Three.js r160's HDR image loader, available under the MIT license together with `three.module.js`.
+
+The [bundled Three.js r160 MIT notice](../assets/THREE-LICENSE.txt) covers the renderer, loaders and geometry utilities.
+
+## Lakeside GP visual references
+
+[Playground Games on sky capture](https://www.youtube.com/watch?v=sSrlShtesSU)
+and [Simplygon on Forza Horizon 5 scenery](https://www.simplygon.com/blog/324fd07d-4706-4599-8e49-0521d739afe2)
+informed the use of a photographed sky, layered terrain and grouped roadside
+meshes. The bridge, pit buildings, road markings and flags are original
+Three.js geometry and canvas textures. The sky uses the existing Industrial
+Sunset panorama with a separate sun disc and warm light.
+
+## Lakeside GP and Alpine Pass art credits
+
+Lakeside GP uses four original textures made for Octane GP with OpenAI
+image generation and converted to WebP in `assets/lakeside/`. The game
+wraps `woodland` around the distant shore. It maps `granite` onto the rock
+faces and `verge` onto small groups of roadside plants. The road combines
+`tarmac` with the existing normal and roughness maps and adds rubber marks.
+On all courses, shadows fade out at the edge of the sun's coverage.
+Thin branches keep more of their shape in the distance.
+
+Alpine Pass uses nine original textures generated for Octane GP with OpenAI
+image generation. The game loads the WebP copies in `assets/alpine/`.
+The three panoramas (`valley`, `vista` and `glacier`) wrap around the course.
+`snow` and `powder` cover the road and banks. The game blends `slate` with
+snow on rock ledges and uses `timber` on the chalets. `fir` and `spectators`
+are transparent cutouts. The trees use crossed planes that cast shadows.
+The stone barriers also use the Rock Face 03 texture credited below.
+The route, viaduct, ski lifts, village and signs use original Three.js
+geometry and canvas drawings.
+
+These [Poly Haven assets](https://polyhaven.com/license) use **CC0**. They can be
+modified and redistributed, including for commercial use.
+
+- [Pine Tree 01](https://polyhaven.com/a/pine_tree_01) by Rob Tuytel and Rico
+  Cilliers. The three trees were rendered in Three.js with an orthographic
+  camera, transparent background and directional shadows. Only the three
+  768 × 1536 WebP renders ship in `assets/lakeside/pine*.webp`.
+- [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and
+  Rico Cilliers. The original 2K diffuse and 1K OpenGL normal maps are
+  `rock.jpg` and `rock-normal.jpg`. The scene tints them in the shader.
+- [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) by Amal Kumar.
+  The original 2K diffuse map is `mountain.jpg`. The terrain uses it at two scales.
+- [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) by Rico Cilliers
+  (model) and Rob Tuytel (photography), [CC0](https://polyhaven.com/license).
+  The game uses two transparent 768 × 1536 WebP renders made in Three.js
+  with an orthographic camera and directional shadows. The source model
+  stays outside the game. These renders are `assets/lakeside/fir0.webp`
+  and `assets/lakeside/fir1.webp`.

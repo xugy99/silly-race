@@ -7,40 +7,32 @@
 - Check the branch and working tree before editing. Keep changes on the
   requested branch, preserve unrelated work, and do not commit, push, deploy,
   or change repository visibility unless explicitly requested.
-- Read [the game guide](docs/game-guide.md) for controls, tracks, asset credits,
-  and the optional McLaren build. Keep README limited to startup instructions.
+- Use the [documentation index](docs/README.md) for player help, launch options,
+  tests and asset credits. Keep the root README limited to startup instructions.
 
 ## Simcade integration workflow
 
-The owner approved design V1.0 (D01–D77). Before any Simcade task, read
-[architecture](docs/simcade/architecture.md),
-[decisions](docs/simcade/decisions.md),
-[specification](docs/simcade/specification.md),
-[implementation plan](docs/simcade/implementation-plan.md),
-[test plan](docs/simcade/test-plan.md), and
-[progress](docs/simcade/progress.md).
+Read [current Simcade design and acceptance](docs/simcade/README.md)
+before changing physics, handling, controls or their tests.
 
-- Do not start implementation without an owner request. Start at the first
-  unfinished task in M0–M9. Work on one numbered task at a time; do not skip
-  dependencies or expand scope. If asked to continue, repeat this workflow
-  sequentially, not in parallel across milestones.
-- Before editing, check branch, dirty files, task dependencies, relevant ADRs
-  and acceptance tests. Record the task as in progress.
-- Implement the smallest change, run relevant tests, review the diff and
-  check for regressions. Record commands, actual results, evidence, blockers
-  and next task in progress.md. Mark the task done only after acceptance.
+- Do not start implementation without an owner request. When continuing
+  release acceptance, work on one numbered task at a time in order. Do not
+  skip gates or expand scope.
+- Before editing, check the branch, dirty files and relevant tests. Run
+  targeted checks, review the diff and record evidence against the current
+  acceptance checklist. Mark a task done only after acceptance.
 - At each milestone, review all tasks, run its gate tests and record results.
   Do not start the next milestone until the gate passes. Human acceptance
   must be performed by a human; do not mark it passed from automation alone.
 - If blocked, record the reason and stop dependent work. If an accepted
   decision needs to change, ask the owner with a batch of clear options.
-  Never silently change an ADR or weaken an acceptance criterion.
+  Never silently change an accepted design or weaken an acceptance criterion.
 - The Simcade physics engine lives in `src/simcade/` as part of the game's
   source code; maintain and test it directly here.
 - Keep docs and tests current. Preserve existing Arcade behavior and use
   native ES modules. Do not add a full physics engine or fake telemetry.
-- Keep both SDK cars behind developer-only selection until both pass final
-  acceptance. Do not commit, push or deploy without explicit permission.
+- Preserve the current approved launch defaults and car/course support.
+  Default enablement does not close the separate formal human/release gates.
 
 ## Architecture and code map
 
@@ -101,4 +93,6 @@ assets. Do not publish local-only model binaries or use game-extracted assets.
   from a completed race. Keep the McLaren launcher's `items=off` and `mute=1`
   defaults.
 - Verify the static package with `scripts/build-pages.sh <output-directory>`.
-  Keep GitHub Pages deployment opt-in and the source repository private.
+  Do not deploy or change repository visibility without explicit permission.
+- See [development](docs/development.md) for current commands. Update
+  [launch options](docs/launch-options.md) when flags or defaults change.

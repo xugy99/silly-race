@@ -1,0 +1,14 @@
+# Octane GP documentation
+
+| If you want to… | Start here |
+| --- | --- |
+| Start the game | [Repository README](../README.md) |
+| Know the defaults or change one setting | [Launch options](launch-options.md) |
+| Drive, drift, switch cameras or use a gamepad | [Player guide](game-guide.md) |
+| Pick a course | [Track guide](tracks.md) |
+| Change or test the game | [Contributor instructions and code map](../AGENTS.md), then [testing and packaging](development.md) |
+| Check the physics project status | [Simcade design and acceptance](simcade/README.md) |
+| Work on vehicles or check attributions | [Vehicle art](vehicle-art.md), [asset credits](asset-credits.md) |
+
+The guides describe this checkout. The public Pages game is built from
+`main`; it can differ from `physics`.
