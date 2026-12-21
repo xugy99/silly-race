@@ -23,7 +23,7 @@ export function steeringGrip(p){
   return 1-.68*Math.min(1,p.special.ice/.8);
 }
 
-export function abilities(field,length,effect=()=>{}){
+export function abilities(field,length,effect=()=>{},allowed=true){
   const missiles=[];
   function reset(){
     missiles.length=0;
@@ -33,13 +33,14 @@ export function abilities(field,length,effect=()=>{}){
     });
   }
   function block(p){
-    if(!p.special.shield)return false;
+    if(!allowed||!p.special.shield)return false;
     p.special.pulse=.42;
     p.special.blocks++;
     effect('block',p);
     return true;
   }
   function targets(p){
+    if(!allowed)return [];
     const spec=SPECIALS[p.car.kind];
     if(spec.type==='shield')return [];
     const list=[];
@@ -75,6 +76,7 @@ export function abilities(field,length,effect=()=>{}){
     return 'hit';
   }
   function use(p){
+    if(!allowed)return 'ITEMS DISABLED';
     const a=p.special,spec=SPECIALS[p.car.kind];
     if(p.finished||p.speed<0)return 'DRIVE FORWARD';
     if(p.motion.air)return 'LAND FIRST';
@@ -102,6 +104,7 @@ export function abilities(field,length,effect=()=>{}){
     return '';
   }
   function update(dt,enabled){
+    enabled=enabled&&allowed;
     for(const p of field){
       const a=p.special;
       for(const k of ['shield','wait','pulse','ice','shock','immune'])a[k]=Math.max(0,a[k]-dt);

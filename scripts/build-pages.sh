@@ -5,7 +5,10 @@ cd "$(git rev-parse --show-toplevel)"
 output="${1:?Usage: scripts/build-pages.sh OUTPUT_DIRECTORY}"
 mkdir -p "$output"
 
-git ls-files -z -- index.html game.js three.module.js src/ assets/ ':!assets/vehicle-previews/**' |
+{
+  git ls-files -z -- index.html game.js three.module.js assets/ ':!assets/vehicle-previews/**'
+  git ls-files -z --cached --others --exclude-standard -- src/
+} |
   while IFS= read -r -d '' file; do
     mkdir -p "$output/$(dirname "$file")"
     cp "$file" "$output/$file"
@@ -14,6 +17,7 @@ git ls-files -z -- index.html game.js three.module.js src/ assets/ ':!assets/veh
 test -s "$output/index.html"
 test -s "$output/game.js"
 test -s "$output/src/app.js"
+test -s "$output/src/simcade/index.js"
 test -s "$output/src/ui/game.css"
 test -s "$output/three.module.js"
 # Ship only the approved vehicle files. A local garage may have other art.

@@ -1,3 +1,4 @@
+import { cameraFeedback } from './simcade-camera.mjs';
 import * as THREE from 'three';
 import { WORLD_UP, clamp } from '../shared/math.js';
 
@@ -6,12 +7,19 @@ export function createDrivingCamera(camera, G, player) {
   const _m = new THREE.Matrix4(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
   const _euler = new THREE.Euler();
   const camChaseOffset = new THREE.Vector3();
-  let chaseActive=false;
+  const seatOffset=new THREE.Vector3();
+  const sdkOrientation=new THREE.Quaternion();
+  let chaseActive=false,sdkActive=false,sdkFeedback=null;
+
+  function reset(){
+    chaseActive=sdkActive=false;
+    seatOffset.set(0,0,0);
+  }
 
   function setCamera(mode) {
     const allowed=mode==='chase'||(mode==='close'&&(player.car.kind==='mclaren'||player.car.kind==='puma'));
     G.camMode=allowed?mode:'cockpit';
-    chaseActive=false;
+    reset();
   }
 
   function setDrivingFov(degrees) {
@@ -21,7 +29,7 @@ export function createDrivingCamera(camera, G, player) {
     }
   }
 
-  function updateCamera(dt, playerV, gravel) {
+  function updateCamera(dt, playerV, gravel, telemetry=null, settings=null) {
     const P = player;
     const vr = clamp(Math.abs(P.speed) / playerV.top, 0, 1);
 
@@ -30,16 +38,39 @@ export function createDrivingCamera(camera, G, player) {
     for(const part of P.car.driverParts)part.visible=G.camMode!=='cockpit';
     P.car.helmet.visible=(P.car.kind==='f1'||P.car.kind==='mclaren')&&G.camMode!=='cockpit';
     const puma=P.car.kind==='puma';
+    const sdkPose=Boolean(telemetry&&P.car.group.userData.simcadePose);
+    const feedback=sdkPose?cameraFeedback(telemetry.chassis,settings,dt,G.shake,G.time):null;
+    sdkFeedback=feedback?{...feedback,settings:{...settings}}:null;
+    if(feedback){
+      const target=tmpV3.set(feedback.x,feedback.y,feedback.z);
+      if(!sdkActive||settings.shake===0)seatOffset.copy(target);
+      else seatOffset.lerp(target,feedback.blend);
+    }
+    const origin=sdkPose?P.car.group.position:P.pos;
     if(!G.mirror || G.camMode!=='cockpit')P.car.sideMirrors?.(null);
     if (G.camMode === 'cockpit') {
       chaseActive=false;
       const mclaren=P.car.group.userData.vehicleArt==='mclaren';
       const [sx,sy,sz]=playerV.shellScale;
-      const eye=tmpV2.copy(P.pos)
+      const eye=tmpV2.copy(origin)
         .addScaledVector(fwd,mclaren?.038:playerV.cock[1]*sz)
         .addScaledVector(WORLD_UP,mclaren?1.063:playerV.cock[0]*sy);
       eye.x += Math.cos(P.yaw)*(playerV.seatX||0)*sx;
       eye.z -= Math.sin(P.yaw)*(playerV.seatX||0)*sx;
+      if(sdkPose){
+        eye.set((playerV.seatX||0)*sx,mclaren?1.063:playerV.cock[0]*sy,mclaren?-.038:-playerV.cock[1]*sz);
+        eye.add(seatOffset);
+        P.car.group.localToWorld(eye);
+        _q2.setFromEuler(_euler.set((mclaren?-.189:-.153)+feedback.pitch,P.drift*(puma?.16:.34),feedback.roll,'XYZ'));
+        _q1.copy(P.car.group.quaternion).multiply(_q2);
+        if(!sdkActive||Math.abs(sdkOrientation.dot(_q1))<.6)sdkOrientation.copy(_q1);
+        else sdkOrientation.slerp(_q1,feedback.blend);
+        sdkActive=true;
+        camera.quaternion.copy(sdkOrientation);
+        camera.position.copy(eye);
+        setDrivingFov(mclaren?69+7*vr:68+6*vr);
+        return;
+      }
       if(P.car.pose){
         const lean=P.car.pose.lean;
         eye.x-=Math.cos(P.yaw)*Math.sin(lean)*playerV.cock[0];
@@ -73,13 +104,17 @@ export function createDrivingCamera(camera, G, player) {
       fwd.set(-Math.sin(travel),0,-Math.cos(travel));
       const desired=tmpV2.copy(fwd).multiplyScalar(-distance);desired.y=height;
       if(!chaseActive||camChaseOffset.distanceTo(desired)>3.5){camChaseOffset.copy(desired);chaseActive=true;}
-      camChaseOffset.lerp(desired,1-Math.exp(-10*dt));
-      camera.position.copy(P.pos).add(camChaseOffset);
+      camChaseOffset.lerp(desired,feedback?feedback.blend:1-Math.exp(-10*dt));
+      camera.position.copy(origin).add(camChaseOffset);
       camera.position.y-=distance*P.motion.pitch*.72;
       camera.position.y+=P.motion.clearance*.18;
-      camera.lookAt(P.pos.x+fwd.x*3.1,P.pos.y+(close?.49:playerV.mass>5000?1.6:.866),P.pos.z+fwd.z*3.1);
+      if(feedback){
+        camera.position.add(tmpV3.copy(seatOffset).applyQuaternion(P.car.group.quaternion));
+        sdkActive=true;
+      }
+      camera.lookAt(origin.x+fwd.x*3.1,origin.y+(close?.49:playerV.mass>5000?1.6:.866),origin.z+fwd.z*3.1);
       setDrivingFov(close?53+5*vr:56+7*vr);
     }
   }
-  return { setCamera, updateCamera };
+  return { setCamera, updateCamera, reset, get sdkFeedback(){return sdkFeedback;} };
 }

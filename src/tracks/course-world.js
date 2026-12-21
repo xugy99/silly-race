@@ -28,6 +28,7 @@ export function createCourseWorld(options) {
 
   return {
     tireMarks,
+    terrainGrid: scenic?.terrainGrid,
     cityRoad: classic?.cityRoad,
     setStartLights,
     start(car) { scenic?.start(renderer, car); },

@@ -8,6 +8,37 @@ Use [`?full=1`](../index.html?full=1) for the other cars, rivals, items,
 courses and idle demo.
 The game runs locally in a browser with Three.js.
 
+For developer physics checks, add `?engine=simcade&car=mclaren` or
+`?engine=simcade&car=puma` to the local page. These developer sessions use
+physical road contact on Lakeside and Alpine. Add `&full=1` on either
+course for a mixed grid with Arcade rivals. Use `?engine=arcade` for the
+normal driver.
+Add `&physicsDebug=1` to a Simcade test to see road triangles, barriers, wheel
+rays, forces and body contacts while driving.
+Choose Fun, Sport (default), Pro or Simulation under Driving mode. Adjust
+traction control, ABS, stability and countersteer in the garage or while
+paused. Selecting a mode loads its defaults. Your settings are saved per car.
+Camera smoothing and shake can also be adjusted there. Set either to 0%
+for immediate camera motion or no extra shake, respectively.
+For the Puma, choose Asphalt, Gravel or Ice / snow in the
+garage. The first track recommends a setup; your choice stays saved when
+you change tracks or reload. The setup is locked during the race.
+Slow down for the loose snow at the road edges and the ice
+near the gallery and bridge. Space applies the physical rear handbrake.
+In a Simcade McLaren session, Space switches between low-drag X mode and
+high-downforce Z mode. Braking or a strong turn returns to Z mode.
+Backspace requests a Simcade rescue to the last safe road position.
+The short recovery wait counts in race time. R restarts the whole race.
+Press T to show or hide the optional Simcade telemetry while driving. The
+vehicle readings and wheel diagram share a single panel on the left.
+The top-down car diagram shows each wheel's load, slip, suspension travel
+and ground surface. Green means grip, amber means sliding, red means high
+slip, and blue means airborne or unloaded. The front tires show the actual
+steering angle.
+Press Y while it is visible to switch between compact and detailed views.
+The detailed view includes individual wheel forces and the last 30 seconds
+of actual driving data.
+
 ## Play
 
 Run `./serve.sh` and open [the garage](http://127.0.0.1:8123/index.html). Use a keyboard and a WebGL browser. A local web server loads the JavaScript modules and textures. There is no build step.
@@ -24,8 +55,9 @@ Restarting a race reuses the same track.
 
 - Pick **Clear** or **Rain** and **Day**, **Dusk** or **Night** on any track.
   Lakeside starts clear at dusk. At night, lights line the track.
-- Rain adds falling drops, wet roads and tire spray. **Grip and braking stay
-  the same.** On Alpine Pass rain replaces the falling snow.
+- Rain adds falling drops, wet roads and tire spray. **Arcade grip and braking
+  stay the same.** The developer Simcade mode uses wet asphalt grip. On
+  Alpine Pass rain replaces the falling snow.
 - The browser remembers your choices. You can also open a
   [rainy night at Lakeside](../index.html?time=night&weather=rain&items=off&mute=1).
 
@@ -165,6 +197,10 @@ Look for marshals and moving flags at the trackside. Midnight Heights and Neon L
 | G | Return to the garage while paused or after the finish |
 | M | Toggle sound |
 | R | Restart the race |
+
+For driving with a standard gamepad, use the left stick to steer, the right
+trigger to accelerate, the left trigger to brake, and the bottom face button
+for the handbrake. Keyboard race actions remain available.
 
 ## Drifting on every track
 

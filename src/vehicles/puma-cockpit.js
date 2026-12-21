@@ -59,9 +59,9 @@ function dash(root){
     ctx.fillStyle=color;ctx.fillText(s,x,y);
   }
   let last;
-  return (speed,rev,gear)=>{
+  return (speed,rev,gear,mapPts,idx,note,actualRpm)=>{
     const km=Math.round(Math.abs(speed)*3.6);
-    const rpm=rpmFor('puma',rev),light=shiftLights(rev);
+    const rpm=actualRpm===undefined?rpmFor('puma',rev):Math.round(actualRpm),light=shiftLights(rev);
     const state=[km,rpm,light,gear].join();
     if(state===last)return;
     last=state;

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { COURSES } from '../courses.mjs';
 import { ribbon } from '../road-geometry.js';
+import { alpineRoadEdgeFactor, ALPINE_ROAD_EDGE_HEIGHT, alpineShoulderProfile } from '../road-profile.mjs';
 import { packedSnow, snowfall } from '../snow.js';
 import { structures } from '../structures.js';
 import { raceCrews } from '../event-detail.js';
@@ -9,7 +10,6 @@ import { bridge, gallery, at } from './sites.js';
 import { valley } from './land.js';
 import { resort } from './resort.js';
 
-const {smoothstep}=T.MathUtils;
 const width=COURSES.alpine.width;
 const steel=0x637482,red=0xd53f25,white=0xe4f3ff,dark=0x263442;
 
@@ -26,18 +26,15 @@ function snowRoad(scene,track,texture,parts){
     const line=.55*Math.sin(i*.023)+1.9*Math.tanh(track.kSmooth[i]*96);
     const tracks=(o)=>Math.exp(-((Math.abs(x-o)-.81)**2)/.19);
     const ruts=tracks(line)+.53*tracks(-line-1.2);
-    const edge=smoothstep(Math.abs(x),width-1.6,width);
+    const edge=alpineRoadEdgeFactor(x,width);
     const shade=.61-.25*ruts+.32*edge+.037*Math.sin(x*3+i*.62);
-    return [x,.045*edge,u*1.54,shade];
+    return [x,ALPINE_ROAD_EDGE_HEIGHT*edge,u*1.54,shade];
   },road).name='racing-surface';
   for(const side of [-1,1]){
     ribbon(scene,track,12,(i,u)=>{
       const t=side===1?u:1-u;
-      const onBridge=smoothstep(Math.min(i-bridge[0],bridge[1]-i),-2,1);
-      const d=t*(10-9*onBridge);
-      const bank=(.68+.28*Math.sin(i*.163+side)+.14*Math.cos(i*2.53))*(1-.83*onBridge);
-      const drift=bank*smoothstep(d,0,1.2)*(1-smoothstep(d,1.2,4.1));
-      return [side*(width+d),.045+drift-t**3*(onBridge?.35:2.45),t*2,.78+.12*Math.cos(d*.7+i*.35)];
+      const {lateral,height,distance}=alpineShoulderProfile(i,t,side,width);
+      return [lateral,height,t*2,.78+.12*Math.cos(distance*.7+i*.35)];
     },snow);
     for(let i=0;i<track.N;i++){
       if(i>=bridge[0]&&i<=bridge[1]||i>=gallery[0]&&i<=gallery[1])continue;
@@ -120,7 +117,7 @@ export function buildAlpine(scene,track,light,sun,lights,low,conditions,grid){
   light.shadow.normalBias=.023;light.shadow.bias=-.00007;
   const parts=structures(scene);
   snowRoad(scene,track,texture,parts);
-  const ground=valley(scene,track,low,conditions,parts,texture);
+  const {sample:ground,terrainGrid}=valley(scene,track,low,conditions,parts,texture);
   crossings(track,parts);
   const lifts=resort(scene,track,lights,parts,ground,low,grid);
   parts.flush();
@@ -129,6 +126,7 @@ export function buildAlpine(scene,track,light,sun,lights,low,conditions,grid){
   const fall=conditions.weather==='rain'?null:snowfall(scene,low);
   let reflect;
   return {
+    terrainGrid,
     covered(index){return index>=gallery[0] && index<gallery[1];},
     start(renderer,car){
       if(!low)reflect=car.trackReflections?.(renderer,scene,sun);
