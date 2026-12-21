@@ -49,6 +49,7 @@ export function createPlayerTelemetry(history) {
   const powerChart=document.getElementById('telemetryPowerChart'),inputChart=document.getElementById('telemetryInputChart');
   const gChart=document.getElementById('telemetryGChart');
   const bars = [...panel.querySelectorAll('[data-input]')];
+  const rpmLights=Array.from({length:12},()=>panel.querySelector('#telemetryRpmLights').appendChild(document.createElement('i')));
   const dot = panel.querySelector('.gDot');
   let visible = false, detailed=false, lastUpdate = -Infinity, lastGraph=-Infinity, updates = 0, graphUpdates=0, sample = null;
 
@@ -85,19 +86,27 @@ export function createPlayerTelemetry(history) {
     set('rpm',Math.round(drivetrain.rpm));
     set('gear',drivetrain.gearLabel);
     set('mode',assistSettings.mode);
+    const lit=Math.round(Math.max(0,Math.min(1,drivetrain.normalizedRpm))*rpmLights.length);
+    rpmLights.forEach((light,index)=>light.classList.toggle('lit',index<lit));
     for(const bar of bars){
       const value=input[bar.dataset.input];
-      bar.querySelector('i').style.width=percent(Math.abs(value));
+      if(bar.dataset.input==='steering')bar.style.setProperty('--steer',percent(.5+.5*Math.max(-1,Math.min(1,value))));
+      else bar.querySelector('i').style.width=percent(Math.max(0,Math.min(1,value)));
       bar.querySelector('output').value=percent(value);
     }
     const lateral=chassis.gForceLateral, longitudinal=chassis.gForceLongitudinal;
-    set('g',lateral.toFixed(2)+' / '+longitudinal.toFixed(2)+' g');
+    set('g',lateral.toFixed(2)+' g\n'+longitudinal.toFixed(2)+' g');
     dot.style.left=50+Math.max(-1,Math.min(1,lateral/4))*46+'%';
     dot.style.top=50-Math.max(-1,Math.min(1,longitudinal/4))*46+'%';
-    set('tc',percent(assists.tcIntervention));
-    set('abs',percent(assists.absIntervention));
-    set('stability',Math.round(assists.yawAssistTorqueNm)+' Nm');
-    set('countersteer',assists.counterSteerContributionDeg.toFixed(1)+'°');
+    for(const [name,value,active] of [
+      ['tc',percent(assists.tcIntervention),assists.tcIntervention>.005],
+      ['abs',percent(assists.absIntervention),assists.absIntervention>.005],
+      ['stability',Math.round(assists.yawAssistTorqueNm)+' Nm',Math.abs(assists.yawAssistTorqueNm)>.5],
+      ['countersteer',assists.counterSteerContributionDeg.toFixed(1)+'°',Math.abs(assists.counterSteerContributionDeg)>.05]
+    ]){
+      set(name,value);
+      fields.get(name).closest('.telemetryLine').dataset.active=String(active);
+    }
     let frontLoad=0, rearLoad=0;
     for(const wheel of t.wheels){
       const row=wheels.get(wheel.id);

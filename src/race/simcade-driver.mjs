@@ -1,6 +1,6 @@
 import { createVehicleFromPreset, Vec3, Quat } from '../simcade/index.js';
 import { driverSnapshot, normalizeDriverInput } from './vehicle-driver.mjs';
-import { resolveSimcadeAssists } from './simcade-presets.mjs';
+import { resolveSimcadeAssists, surfacesForAssistMode } from './simcade-presets.mjs';
 
 const zero = { x: 0, y: 0, z: 0 };
 const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -39,7 +39,10 @@ function stateFromTelemetry({ chassis, wheels }) {
 export function createSimcadeDriver({ presetId, raycast, onAnomaly = console.warn, debug = false, assistMode, assistOverrides, ...options }) {
   if (typeof raycast !== 'function') throw TypeError('Simcade driver requires a ground query');
   let assistSettings = resolveSimcadeAssists(assistMode, assistOverrides);
+  if(!assistSettings.profile)throw TypeError("Fun uses the Arcade driver");
   const sdk = createVehicleFromPreset(presetId, { ...options, assistPreset: assistSettings.profile, subStepHz: 120 });
+  const baseSurfaces=sdk.surfaces;
+  sdk.surfaces=surfacesForAssistMode(baseSurfaces,assistSettings.mode);
   let input = normalizeDriverInput();
   let telemetry;
   let lastSafe;
@@ -104,8 +107,11 @@ export function createSimcadeDriver({ presetId, raycast, onAnomaly = console.war
   }
 
   function setAssistProfile(mode, overrides) {
-    assistSettings = resolveSimcadeAssists(mode, overrides);
+    const next = resolveSimcadeAssists(mode, overrides);
+    if(!next.profile)return null;
+    assistSettings = next;
     sdk.setAssistProfile(assistSettings.profile);
+    sdk.surfaces=surfacesForAssistMode(baseSurfaces,assistSettings.mode);
     return driverSnapshot(assistSettings);
   }
 

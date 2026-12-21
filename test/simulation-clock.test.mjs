@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Quaternion, Vector3 } from '../three.module.js';
 import { createFixedClock, createSnapshotInterpolator, FIXED_STEP } from '../src/race/simulation-clock.mjs';
 
 test('fixed clock executes exactly 120 steps per second over variable frames', () => {
@@ -79,4 +80,33 @@ test('interpolation handles quaternion signs, wrapped wheel rotation, and reset'
   assert.ok(Object.isFrozen(middle.wheels));
   interpolator.reset(state(100, 0));
   assert.equal(interpolator.sample(0.5).position.x, 100);
+});
+
+
+test('interpolated wheel hubs remain rigidly on their axle while the body turns',()=>{
+  const interp=createSnapshotInterpolator();
+  const make=(x,angle,height)=>{
+    const q=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),angle);
+    const body=state(x,0,{x:q.x,y:q.y,z:q.z,w:q.w});
+    const hub=new Vector3(-.8,height,-1.3).applyQuaternion(q).add(body.position);
+    body.wheels[0].position={x:hub.x,y:hub.y,z:hub.z};
+    body.wheels[0].steering=angle*.5;
+    body.wheels[0].rotation=angle*3;
+    const wheelQ=q.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),-body.wheels[0].steering))
+      .multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),-body.wheels[0].rotation));
+    body.wheels[0].quaternion={x:wheelQ.x,y:wheelQ.y,z:wheelQ.z,w:wheelQ.w};
+    return body;
+  };
+  interp.reset(make(0,0,.2));interp.push(make(1,.6,.4));
+  for(const alpha of [.1,.5,.9]){
+    const s=interp.sample(alpha);
+    const hub=new Vector3().copy(s.wheels[0].position).sub(s.position).applyQuaternion(new Quaternion().copy(s.quaternion).invert());
+    assert.ok(Math.abs(hub.x+.8)<1e-9 && Math.abs(hub.z+1.3)<1e-9);
+    assert.ok(Math.abs(hub.y-(.2+.2*alpha))<1e-9);
+    const wheel=s.wheels[0];
+    const localAxle=new Vector3(1,0,0).applyQuaternion(new Quaternion().copy(wheel.quaternion))
+      .applyQuaternion(new Quaternion().copy(s.quaternion).invert());
+    const expectedAxle=new Vector3(1,0,0).applyAxisAngle(new Vector3(0,1,0),-wheel.steering);
+    assert.ok(localAxle.distanceTo(expectedAxle)<1e-9);
+  }
 });

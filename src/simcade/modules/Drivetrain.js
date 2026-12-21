@@ -229,7 +229,9 @@ export class DrivetrainSystem {
         // Center lock transfers torque away from whichever axle is spinning faster
         const axleOmegaDiff = frontOmega - rearOmega;
         const lockShift = clamp(axleOmegaDiff * 0.08 * centerStiff, -0.32, 0.32) * Math.sign(totalWheelTorque || 1);
-        const dynamicFrontSplit = clamp(baseFrontSplit - lockShift, 0.15, 0.85);
+        const dynamicFrontSplit = assistMod.rallyPowerDrift && totalWheelTorque > 0
+          ? clamp(baseFrontSplit - .15 - lockShift*.3, .22, .55)
+          : clamp(baseFrontSplit - lockShift, 0.15, 0.85);
 
         const frontAxleTorque = totalWheelTorque * dynamicFrontSplit;
         const rearAxleTorque = totalWheelTorque * (1 - dynamicFrontSplit);

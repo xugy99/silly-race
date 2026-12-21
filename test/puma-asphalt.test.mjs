@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createVehicleCatalog } from '../src/vehicles/catalog.js';
-import { pumaPhysicsOverrides,resolveSimcadeAssists } from '../src/race/simcade-presets.mjs';
-import { createVehicleFromPreset,createAnalyticPlaneRaycaster,Quat,Vec3 } from '../src/simcade/index.js';
+import { pumaPhysicsOverrides } from '../src/race/simcade-presets.mjs';
+import { createVehicleFromPreset,createAnalyticPlaneRaycaster,Quat,Vec3,ASSIST_PRESETS } from '../src/simcade/index.js';
 import { createSimcadeInputFilter } from '../src/race/driving-controls.mjs';
 
 const hz=120,art=createVehicleCatalog().puma;
@@ -93,9 +93,9 @@ test('Puma keyboard speed limit avoids excessive steering at 90 km/h',()=>{
   assert.equal(filtered.minGround,4);
 });
 
-test('Puma Sport handbrake locks rear tires, retains front drive and allows drift recovery',()=>{
+test('Puma original accessible preset handbrake locks rear tires, retains front drive and allows drift recovery',()=>{
   function corner(handbrake,overrides){
-    const v=vehicleFor('tarmac',resolveSimcadeAssists('sport',overrides).profile);
+    const v=vehicleFor('tarmac',{...ASSIST_PRESETS.simcade_accessible,...(overrides?.countersteer===0?{counterSteerAssist:0}:{})});
     const filter=createSimcadeInputFilter('puma');
     reset(v,20);
     let peakSlip=0,peakCountersteer=0,rearSlip=0,rearForce=0,frontForce=0,minGround=4;

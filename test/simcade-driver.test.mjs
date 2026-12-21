@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimcadeDriver } from '../src/race/simcade-driver.mjs';
-import { createAnalyticPlaneRaycaster } from '../src/simcade/index.js';
+import { createAnalyticPlaneRaycaster, Quat, Vec3 } from '../src/simcade/index.js';
 
 const raycast = createAnalyticPlaneRaycaster();
 const origin = { x: 0, y: 0, z: 0 };
@@ -58,7 +58,9 @@ test('live assist changes retain pose and setup and affect actual ABS interventi
   }
   assert.ok(abs>0);
   const state=driver.getState(), body=driver.getTelemetry().rigidBody;
-  const settings=driver.setAssistProfile('fun',{abs:0,tc:.1,stability:.2,countersteer:.3});
+  assert.equal(driver.setAssistProfile('fun'),null);
+  assert.equal(driver.getTelemetry().assistSettings.mode,'sport');
+  const settings=driver.setAssistProfile('pro',{abs:0,tc:.1,stability:.2,countersteer:.3});
   assert.deepEqual(driver.getState(),state);
   assert.deepEqual(driver.getTelemetry().rigidBody,body);
   assert.equal(settings.profile.softAbsStrength,0);
@@ -115,4 +117,28 @@ test('developer diagnostics expose actual rays and measured force vectors only w
     assert.ok(Math.abs(Math.hypot(...Object.values(force.lateral))-Math.abs(wheel.lateralForceN))<1e-5);
   }
   assert.ok(Object.isFrozen(diagnostics.rays[0]));
+});
+
+test('published hubs stay on the chassis axles at speed, during braking and after impacts',()=>{
+  for(const presetId of ['f1_2026','wrc_ford_puma_rally1']){
+    for(const mode of ['sport','pro','simulation']){
+      const driver=createSimcadeDriver({presetId,raycast,assistMode:mode});
+      driver.reset({...spawn,linearVelocity:{x:0,y:0,z:-40}});
+      const d=driver.getTelemetry().rigidBody.dimensions;
+      function check(){
+        const state=driver.getState(),q=Quat.from(state.quaternion).conjugate(),origin=Vec3.from(state.position);
+        for(const w of state.wheels){
+          const p=q.rotateVec3(Vec3.from(w.position).sub(origin));
+          const front=w.id.startsWith('F'),left=w.id.endsWith('L');
+          assert.ok(Math.abs(p.x-(left?-1:1)*(front?d.trackFrontM:d.trackRearM)/2)<1e-8,JSON.stringify({presetId,mode,id:w.id,p}));
+          assert.ok(Math.abs(p.z-(front?-1:1)*d.wheelbaseM/2)<1e-8,JSON.stringify({presetId,mode,id:w.id,p}));
+        }
+      }
+      for(const input of [{throttle:1,steering:0},{throttle:1,steering:.2},{brake:1,steering:-.2},{handbrake:1,steering:.3}]){
+        driver.setInput(input);for(let i=0;i<120;i++){driver.step(1/120);check();}
+      }
+      driver.applyImpulse({impulse:{x:100,y:0,z:0},point:driver.getState().position,correction:{x:.25,y:0,z:.4}});
+      check();
+    }
+  }
 });

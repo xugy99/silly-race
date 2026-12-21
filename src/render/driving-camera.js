@@ -1,4 +1,4 @@
-import { cameraFeedback } from './simcade-camera.mjs';
+import { cameraFeedback, stabilizedCameraAngles, stabilizedCameraBlend } from './simcade-camera.mjs';
 import * as THREE from 'three';
 import { WORLD_UP, clamp } from '../shared/math.js';
 
@@ -9,6 +9,7 @@ export function createDrivingCamera(camera, G, player) {
   const camChaseOffset = new THREE.Vector3();
   const seatOffset=new THREE.Vector3();
   const sdkOrientation=new THREE.Quaternion();
+  const chassisAngles=new THREE.Euler();
   let chaseActive=false,sdkActive=false,sdkFeedback=null;
 
   function reset(){
@@ -40,11 +41,18 @@ export function createDrivingCamera(camera, G, player) {
     const puma=P.car.kind==='puma';
     const sdkPose=Boolean(telemetry&&P.car.group.userData.simcadePose);
     const feedback=sdkPose?cameraFeedback(telemetry.chassis,settings,dt,G.shake,G.time):null;
-    sdkFeedback=feedback?{...feedback,settings:{...settings}}:null;
+    const stableAngles=sdkPose?stabilizedCameraAngles(chassisAngles.setFromQuaternion(P.car.group.quaternion,'YXZ'),
+      telemetry.chassis.linearVelocity,feedback,P.car.group.userData.vehicleArt==='mclaren'?-.189:-.153):null;
+    const blend=sdkPose?stabilizedCameraBlend(settings,dt):null;
+    sdkFeedback=feedback?{...feedback,blend,settings:{...settings},stabilized:sdkPose}:null;
+    if(sdkFeedback){
+      sdkFeedback.x*=.25;sdkFeedback.y*=.25;sdkFeedback.z*=.25;
+      sdkFeedback.pitch*=.25;sdkFeedback.roll*=.2;
+    }
     if(feedback){
-      const target=tmpV3.set(feedback.x,feedback.y,feedback.z);
+      const target=tmpV3.set(feedback.x,feedback.y,feedback.z).multiplyScalar(.25);
       if(!sdkActive||settings.shake===0)seatOffset.copy(target);
-      else seatOffset.lerp(target,feedback.blend);
+      else seatOffset.lerp(target,blend);
     }
     const origin=sdkPose?P.car.group.position:P.pos;
     if(!G.mirror || G.camMode!=='cockpit')P.car.sideMirrors?.(null);
@@ -61,10 +69,9 @@ export function createDrivingCamera(camera, G, player) {
         eye.set((playerV.seatX||0)*sx,mclaren?1.063:playerV.cock[0]*sy,mclaren?-.038:-playerV.cock[1]*sz);
         eye.add(seatOffset);
         P.car.group.localToWorld(eye);
-        _q2.setFromEuler(_euler.set((mclaren?-.189:-.153)+feedback.pitch,P.drift*(puma?.16:.34),feedback.roll,'XYZ'));
-        _q1.copy(P.car.group.quaternion).multiply(_q2);
-        if(!sdkActive||Math.abs(sdkOrientation.dot(_q1))<.6)sdkOrientation.copy(_q1);
-        else sdkOrientation.slerp(_q1,feedback.blend);
+        _q1.setFromEuler(_euler.set(stableAngles.pitch,stableAngles.yaw,stableAngles.roll,'YXZ'));
+        if(!sdkActive)sdkOrientation.copy(_q1);
+        else sdkOrientation.slerp(_q1,blend);
         sdkActive=true;
         camera.quaternion.copy(sdkOrientation);
         camera.position.copy(eye);
@@ -100,13 +107,22 @@ export function createDrivingCamera(camera, G, player) {
       const distance=close?5.42+vr*.31+Math.abs(P.drift)*.82:chaseDistance+vr*.45+Math.abs(P.drift)*.97;
       const height=close?1.94:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:P.car.pig?2.37:2.55;
       // Chase the travel direction so the tail stepping out remains visible.
-      const travel=P.yaw+P.drift;
+      const travel=sdkPose?stableAngles.yaw:P.yaw+P.drift;
       fwd.set(-Math.sin(travel),0,-Math.cos(travel));
       const desired=tmpV2.copy(fwd).multiplyScalar(-distance);desired.y=height;
-      if(!chaseActive||camChaseOffset.distanceTo(desired)>3.5){camChaseOffset.copy(desired);chaseActive=true;}
-      camChaseOffset.lerp(desired,feedback?feedback.blend:1-Math.exp(-10*dt));
+      if(!chaseActive||(!sdkPose&&camChaseOffset.distanceTo(desired)>3.5)){camChaseOffset.copy(desired);chaseActive=true;}
+      camChaseOffset.lerp(desired,feedback?blend:1-Math.exp(-10*dt));
+      if(sdkPose){
+        // Keep a consistent chase distance when yaw changes sharply.
+        const horizontal=desired.set(camChaseOffset.x,0,camChaseOffset.z);
+        if(horizontal.lengthSq()>.001){
+          horizontal.normalize().multiplyScalar(distance);
+          camChaseOffset.x=horizontal.x;camChaseOffset.z=horizontal.z;
+          fwd.copy(horizontal).negate().normalize();
+        }
+      }
       camera.position.copy(origin).add(camChaseOffset);
-      camera.position.y-=distance*P.motion.pitch*.72;
+      camera.position.y-=distance*P.motion.pitch*(sdkPose ? .15 : .72);
       camera.position.y+=P.motion.clearance*.18;
       if(feedback){
         camera.position.add(tmpV3.copy(seatOffset).applyQuaternion(P.car.group.quaternion));

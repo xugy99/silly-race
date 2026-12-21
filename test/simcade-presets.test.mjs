@@ -2,15 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createVehicleCatalog } from '../src/vehicles/catalog.js';
 import { pumaPhysicsOverrides,pumaArtAlignment,resolveSimcadeAssists,pumaSetupForCourse,pumaSurfacesForSetup,mclarenPhysicsGeometry,mclarenPhysicsOverrides,mclarenArtAlignment } from '../src/race/simcade-presets.mjs';
-import { createVehicleFromPreset,createAnalyticPlaneRaycaster,Quat } from '../src/simcade/index.js';
+import { createVehicleFromPreset,createAnalyticPlaneRaycaster,Quat,ASSIST_PRESETS } from '../src/simcade/index.js';
 
 const art=createVehicleCatalog().puma;
 const raycast=createAnalyticPlaneRaycaster();
-test('four assist modes resolve in order with safe individual overrides',()=>{
-  const modes=['fun','sport','pro','simulation'].map(mode=>resolveSimcadeAssists(mode));
+test('three Simcade assist modes resolve in order with safe individual overrides',()=>{
+  assert.deepEqual(resolveSimcadeAssists('fun',{tc:1}),{mode:'fun',overrides:{},profile:null});
+  const modes=['sport','pro','simulation'].map(mode=>resolveSimcadeAssists(mode));
   for(const field of ['softTcStrength','softAbsStrength','yawStabilityAssist','counterSteerAssist']){
     for(let i=1;i<modes.length;i++)assert.ok(modes[i-1].profile[field]>modes[i].profile[field]);
   }
+  assert.deepEqual(modes[0].profile,{...ASSIST_PRESETS.arcade_hero,autoShift:true});
+  assert.deepEqual(modes[1].profile,{...ASSIST_PRESETS.simcade_pro,autoShift:true});
+  assert.deepEqual(modes[2].profile,{...ASSIST_PRESETS.pure_sim,autoShift:true});
   assert.ok(modes.every(mode=>mode.profile.autoShift));
   assert.equal(resolveSimcadeAssists('unknown').mode,'sport');
   const result=resolveSimcadeAssists('pro',{tc:0,abs:1,stability:.2,countersteer:NaN,unrelated:1});
@@ -18,7 +22,7 @@ test('four assist modes resolve in order with safe individual overrides',()=>{
   assert.equal(result.profile.softTcStrength,0);
   assert.equal(result.profile.softAbsStrength,1);
   assert.equal(result.profile.yawStabilityAssist,.2);
-  assert.equal(result.profile.counterSteerAssist,modes[2].profile.counterSteerAssist);
+  assert.equal(result.profile.counterSteerAssist,modes[1].profile.counterSteerAssist);
 });
 for(const setupVariant of ['tarmac','gravel']){
   test(`Puma ${setupVariant} physics matches its art without changing setup clearance`,()=>{

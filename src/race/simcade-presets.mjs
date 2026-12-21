@@ -1,8 +1,8 @@
 import { ASSIST_PRESETS, SURFACES, F1_2026_PRESET, WRC_FORD_PUMA_RALLY1_PRESET } from '../simcade/index.js';
 
 const assistModes = {
-  fun: 'arcade_hero',
-  sport: 'simcade_accessible',
+  fun: null,
+  sport: 'arcade_hero',
   pro: 'simcade_pro',
   simulation: 'pure_sim'
 };
@@ -16,7 +16,8 @@ const assistFields = {
 
 export function resolveSimcadeAssists(mode, overrides = {}) {
   const selected = Object.hasOwn(assistModes, mode) ? mode : 'sport';
-  // Every game mode uses automatic gears with the existing driving controls.
+  if(selected==='fun')return {mode:selected,overrides:{},profile:null};
+  // Simcade modes use automatic gears with the existing driving controls.
   const profile = { ...ASSIST_PRESETS[assistModes[selected]], autoShift: true };
   const accepted = {};
   for (const [key, field] of Object.entries(assistFields)) {
@@ -76,6 +77,21 @@ export function pumaSurfacesForSetup(setupVariant, surfaces) {
     if (Number.isFinite(surface.frictionMu)) result[id] = { ...surface, frictionMu: surface.frictionMu * 1.5 };
   }
   return result;
+}
+
+
+// Sport remains a forgiving physical preset; snow/ice keep distinct grip
+// levels, but the road is less punishing than in the other three modes.
+export function surfacesForAssistMode(surfaces, mode) {
+  if(mode!=='sport')return surfaces;
+  const tuning={snow_packed:[1.25,1.16],snow_loose:[1.45,1.23],snow_ice:[1.35,1.20],ice:[1.70,1.30]};
+  const adjusted={...surfaces};
+  for(const [id,[grip,stiffness]] of Object.entries(tuning)){
+    const surface=surfaces[id];
+    if(surface)adjusted[id]={...surface,frictionMu:surface.frictionMu*grip,
+      lateralStiffnessScale:Math.min(1,(surface.lateralStiffnessScale??1)*stiffness)};
+  }
+  return adjusted;
 }
 
 export function pumaArtAlignment(vehicle){
