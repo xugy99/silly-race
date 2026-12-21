@@ -1,8 +1,9 @@
+import {createRallyAutopilot} from './rally-autopilot.mjs';
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
 // The same sampled centerline and curvature used by the Arcade planner.
 // Limits are calibrated from the physical track driving tests for each car.
-export function createSimcadeAutopilot({track,kind,wheelbase,halfWidth,snow,weather}){
+export function createSimcadeAutopilot({track,kind,wheelbase,halfWidth,snow,gravel=false,weather}){
   const f1=kind==='mclaren',wet=weather==='rain'&&!snow;
   const maxSpeed=snow?(f1?18:28):wet?(f1?52:28):f1?65:32;
   const lateralAccel=snow?(f1?1:1.8):wet?(f1?7:3.7):f1?10:5;
@@ -10,7 +11,15 @@ export function createSimcadeAutopilot({track,kind,wheelbase,halfWidth,snow,weat
   const steeringGain=snow?(f1?1.8:2):f1?1.3:1.35;
   const maxSteer=(f1?22:34)*Math.PI/180;
 
-  return function drive(player,traffic,finished=false){
+  const rally=kind==='puma'&&(gravel||snow)?createRallyAutopilot({track,halfWidth,snow,wrc:snow,
+    maxSpeed:snow?38:36,lateralAccel:snow?2.85:4.3,brakingAccel:snow?3.2:3.8,
+    steerFor(player,error,distance){return Math.abs(error)>Math.PI/2?-Math.sign(error):
+      clamp(-Math.atan(2*wheelbase*Math.sin(error)/Math.max(3,distance))/maxSteer*steeringGain*(snow?1.05:1),-1,1);}
+  }):null;
+
+  function drive(player,traffic,finished=false,context={}){
+    if(rally&&!finished&&context.telemetry?.assistSettings?.mode==='sport')return rally(player,traffic,finished,context);
+    rally?.reset();
     const speed=Math.max(0,player.speed),look=6+speed*(snow?.38:.43);
     const aim=track.pos[track.sToIdx(player.s+look)];
     const dx=aim.x-player.pos.x,dz=aim.z-player.pos.z;
@@ -34,5 +43,7 @@ export function createSimcadeAutopilot({track,kind,wheelbase,halfWidth,snow,weat
     if(finished)target*=.5;
     return {steering,throttle:player.speed<target?clamp((target-player.speed)*.22+.12,0,1):0,
       brake:clamp((player.speed-target)*.22,0,1)};
-  };
+  }
+  drive.reset=()=>rally?.reset();
+  return drive;
 }

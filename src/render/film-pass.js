@@ -2,9 +2,11 @@ import * as T from 'three';
 
 // Use the two camera poses and scene depth to estimate a short exposure.
 // The moving subject stays sharp. Reset the shutter across edits.
-export function filmPass(renderer,course,{sun=null,glare=true,sharp=false}={}){
+export function filmPass(renderer,course,{sun=null,glare=true,sharp=false,lightweight=false,roadTrack=null}={}){
   if(!renderer.capabilities.isWebGL2||!renderer.extensions.has('EXT_color_buffer_float'))return null;
   const drive=Boolean(sun);
+  // A short daylight exposure keeps the ruts in bright snow legible.
+  const exposure=drive?(course.snow&&!course.night?.002:.007):.012;
   const target=new T.WebGLRenderTarget(1,1,{
     type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1),samples:2
   });
@@ -12,12 +14,12 @@ export function filmPass(renderer,course,{sun=null,glare=true,sharp=false}={}){
     sunUV:{value:new T.Vector3(0,0,-1)},
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     prev:{value:new T.Matrix4()},inv:{value:new T.Matrix4()},subject:{value:new T.Vector3()},
-    axis:{value:new T.Vector2()},bounds:{value:new T.Vector3()},texel:{value:new T.Vector2()},
+    axis:{value:new T.Vector2()},roadPlane:{value:new T.Vector4()},bounds:{value:new T.Vector3()},texel:{value:new T.Vector2()},
     shutter:{value:0},grainTime:{value:0},night:{value:course.night?1:0},snow:{value:course.snow?1:0}
   };
   const screen=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const material=new T.ShaderMaterial({
-    defines:drive?{DRIVE:1}:{},uniforms,depthWrite:false,depthTest:false,
+    defines:{...(drive?{DRIVE:1}:{}),...(lightweight?{LIGHTWEIGHT:1}:{}),...(roadTrack?{ROAD_PLANE:1}:{})},uniforms,depthWrite:false,depthTest:false,
     vertexShader:`varying vec2 st;
       void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`
@@ -26,6 +28,7 @@ export function filmPass(renderer,course,{sun=null,glare=true,sharp=false}={}){
       uniform mat4 prev,inv;
       uniform vec3 subject,bounds,sunUV;
       uniform vec2 axis,texel;
+      uniform vec4 roadPlane;
       uniform float shutter,grainTime,night,snow;
       float noise(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
       #ifdef DRIVE
@@ -85,13 +88,27 @@ export function filmPass(renderer,course,{sun=null,glare=true,sharp=false}={}){
         vec3 local=vec3(dot(offset.xz,axis.yx*vec2(1.,-1.)),offset.y,dot(offset.xz,axis));
         vec3 q=abs(local)/bounds;
         float outside=smoothstep(.98,1.18,max(max(q.x,q.y),q.z));
+        #ifdef ROAD_PLANE
+        // The car's protection box also covers the asphalt beneath it.
+        // Only pixels above the local road plane belong to that mask.
+        float height=dot(roadPlane.xyz,world.xyz)+roadPlane.w;
+        outside=mix(1.,outside,smoothstep(.045,.17,height));
+        #endif
         ray*=outside*min(1.,.023/max(length(ray),.00001));
         float grain=noise(gl_FragCoord.xy+grainTime*47.);
         vec3 color=texture2D(frameMap,st).rgb*2.;
+        #ifdef LIGHTWEIGHT
+        for(int i=0;i<3;i++){
+          vec2 tap=st+ray*((float(i)+grain)/3.-.5);
+        #else
         for(int i=0;i<6;i++){
           vec2 tap=st+ray*((float(i)+grain)/6.-.5);
+        #endif
           color+=texture2D(frameMap,tap).rgb;
         }
+        #ifdef LIGHTWEIGHT
+        color*=.2;
+        #else
         color*=.125;
         // Small, horizontal haloes bleed off lamps and bright reflections.
         vec3 bloom=vec3(0.);
@@ -107,6 +124,7 @@ export function filmPass(renderer,course,{sun=null,glare=true,sharp=false}={}){
         color+=sunlight();
         #endif
         color+=bloom*(.004+.014*night);
+        #endif
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -129,6 +147,7 @@ export function filmPass(renderer,course,{sun=null,glare=true,sharp=false}={}){
   });
   screen.add(new T.Mesh(new T.PlaneGeometry(2,2),material));
   const vp=new T.Matrix4(),size=new T.Vector2();
+  const roadPoint=new T.Vector3(),roadNormal=new T.Vector3();
   let lastShot=-1;
   return function expose(scene,camera,hero,shot,dt){
     renderer.getDrawingBufferSize(size);
@@ -147,13 +166,19 @@ export function filmPass(renderer,course,{sun=null,glare=true,sharp=false}={}){
       }else uv.z=-1;
     }
     const continuous=lastShot===shot && hero.pos.distanceToSquared(uniforms.subject.value)<625;
-    uniforms.shutter.value=continuous&&!sharp?Math.min(1,(drive?.007:.012)/Math.max(dt,.001)):0;
+    uniforms.shutter.value=continuous&&!sharp?Math.min(1,exposure/Math.max(dt,.001)):0;
     uniforms.grainTime.value+=dt;
     uniforms.subject.value.copy(hero.pos);
     const {kind,v}=hero.car;
     uniforms.bounds.value.set(kind==='pelican'?1.65:v.wheelX+.44,
       kind==='truck'?3.6:kind==='pelican'?2.75:2.15,kind==='truck'?4.8:v.base*.5+1.25);
     uniforms.axis.value.set(Math.sin(hero.yaw),Math.cos(hero.yaw));
+    if(roadTrack){
+      const i=roadTrack.sToIdx(hero.s);
+      roadTrack.trackPose(hero.s,0,roadPoint);
+      roadNormal.crossVectors(roadTrack.right[i],roadTrack.tan[i]).normalize();
+      uniforms.roadPlane.value.set(roadNormal.x,roadNormal.y,roadNormal.z,-roadNormal.dot(roadPoint));
+    }
     renderer.render(screen,ortho);
     uniforms.prev.value.copy(vp);lastShot=shot;
   };

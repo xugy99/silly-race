@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createVehicleFromPreset} from '../src/simcade/index.js';
 import { driverSnapshot, normalizeDriverInput } from '../src/race/vehicle-driver.mjs';
 
 test('driver controls are normalized without altering valid analog values', () => {
@@ -23,4 +24,15 @@ test('driver snapshots are detached and immutable, including wheel and telemetry
   assert.throws(() => { snapshot.wheels.push({ id: 'FR' }); }, TypeError);
   assert.throws(() => { snapshot.wheels[0].contact = false; }, TypeError);
   assert.deepEqual(driverSnapshot({ speedMps: 10 }), { speedMps: 10 });
+});
+
+test('optional rally slip demand is bounded and never latched into later manual controls',()=>{
+  assert.equal(normalizeDriverInput({rallySlipTargetDeg:60}).rallySlipTargetDeg,34);
+  assert.equal(normalizeDriverInput({rallySlipTargetDeg:0}).rallySlipTargetDeg,16);
+  assert.equal(normalizeDriverInput({rallySlipTargetDeg:NaN}).rallySlipTargetDeg,undefined);
+  const vehicle=createVehicleFromPreset('wrc_ford_puma_rally1',{setupVariant:'snow',assistPreset:'arcade_hero'});
+  vehicle.setInputs({rallySlipTargetDeg:31,throttle:.4});
+  assert.equal(vehicle.inputs.rallySlipTargetDeg,31);
+  vehicle.setInputs({throttle:.4});
+  assert.equal(vehicle.inputs.rallySlipTargetDeg,undefined);
 });

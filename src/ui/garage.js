@@ -69,7 +69,22 @@ export function loadingScreen(menu){
   };
 }
 
-export const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+// Background tabs may stop receiving animation-frame callbacks entirely.
+export function nextPaint(){
+  return new Promise(resolve=>{
+    let first,second,done=false;
+    const finish=()=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timeout);
+      if(first!==undefined)cancelAnimationFrame(first);
+      if(second!==undefined)cancelAnimationFrame(second);
+      resolve();
+    };
+    const timeout=setTimeout(finish,300);
+    first=requestAnimationFrame(()=>{second=requestAnimationFrame(finish);});
+  });
+}
 
 // The scene builders issue all their image requests synchronously. Three's
 // counters include earlier loads, so subtract the count at the first request.

@@ -185,8 +185,10 @@ export class SimcadeAssistController {
         // Maintain a requested physical side-slip angle under power, rather
         // than silently straightening the car. Opposite lock trims the angle.
         const opposite = targetRawSteer * this.driftDirection > 0;
-        const targetDeg = Math.abs(targetRawSteer)<.04 ? 15 + 3*avgSurfaceMu
+        const manualTargetDeg = Math.abs(targetRawSteer)<.04 ? 15 + 3*avgSurfaceMu
           : opposite ? 14 + 3*avgSurfaceMu : 16 + 6*avgSurfaceMu;
+        const targetDeg = Number.isFinite(rawInputs.rallySlipTargetDeg)
+          ? clamp(rawInputs.rallySlipTargetDeg,16,34) : manualTargetDeg;
         const targetBeta = this.driftDirection * targetDeg * DEG2RAD;
         const maxMoment = body.mass * 9.81 * avgSurfaceMu * groundedRatio * this.wheelbaseM * .42;
         const control = (targetBeta - betaRightRad) * 4.2 - betaRate * .36;

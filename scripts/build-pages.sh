@@ -6,8 +6,8 @@ output="${1:?Usage: scripts/build-pages.sh OUTPUT_DIRECTORY}"
 mkdir -p "$output"
 
 {
-  git ls-files -z -- index.html game.js three.module.js assets/ ':!assets/vehicle-previews/**'
-  git ls-files -z --cached --others --exclude-standard -- src/
+  git ls-files -z -- index.html game.js three.module.js assets/ ':!assets/vehicle-previews/**' ':!assets/alpine/*.webp' ':!assets/lakeside/*.webp' ':!assets/mclaren/glove.webp'
+  git ls-files -z --cached --others --exclude-standard -- src/ 'assets/alpine/*.webp' 'assets/lakeside/*.webp' assets/mclaren/glove.webp
 } |
   while IFS= read -r -d '' file; do
     mkdir -p "$output/$(dirname "$file")"

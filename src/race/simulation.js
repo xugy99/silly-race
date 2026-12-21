@@ -18,6 +18,7 @@ import { createSimcadeInputFilter } from './driving-controls.mjs';
 import { resolveVehiclePair } from './obb-contact.mjs';
 import { createRescueController } from './rescue.mjs';
 import { createSimcadeAutopilot } from './simcade-autopilot.mjs';
+import {createRallyAutopilot} from './rally-autopilot.mjs';
 import { createSdkRaceProgress } from './sdk-race-progress.mjs';
 
 export { resetDrift } from './arcade-driver.js';
@@ -60,7 +61,17 @@ export function createSimulation({
   const rescue=sdkMode?createRescueController():null;
   const sdkProgress=sdkMode?createSdkRaceProgress({length:track.length,sectors:CFG.sectors,sampleSpacing:track.ds}):null;
   const sdkAutopilot=sdkMode?createSimcadeAutopilot({track,kind:player.car.kind,
-    wheelbase:playerDriver.getTelemetry().rigidBody.dimensions.wheelbaseM,halfWidth:CFG.trackHalfWidth,snow,weather}):null;
+    wheelbase:playerDriver.getTelemetry().rigidBody.dimensions.wheelbaseM,halfWidth:CFG.trackHalfWidth,snow,gravel,weather}):null;
+  const arcadeRally=!sdkMode&&gravel&&['puma','rally'].includes(player.car.kind)?createRallyAutopilot({
+    track,halfWidth:CFG.trackHalfWidth,snow,arcade:true,maxSpeed:snow?39:46,
+    lateralAccel:snow?5.8:7.1,brakingAccel:snow?5.5:6,
+    steerFor(p,error,distance){
+      const turnRate=2*Math.max(7,Math.abs(p.speed))*Math.sin(error)/Math.max(4,distance);
+      const demand=clamp(-turnRate/Math.max(.78,steerYaw(playerV,p.speed)),-1,1);
+      const slip=clamp((p.drift||0)/.63,-1,1);
+      return clamp((demand-.74*slip)/(1-.52*Math.abs(slip)),-1,1);
+    }
+  }):null;
   let renderedState=null;
   function onPlayerLap() {
     if (G.mode !== "racing") return;
@@ -98,17 +109,24 @@ export function createSimulation({
       return;
     }
     const P = player;
-    let throttle = 0, brake = 0, steerT = 0;
+    let throttle = 0, brake = 0, steerT = 0, autoHandbrake=0, rallySlipTargetDeg;
     const auto = G.assist || G.mode === 'finished';
     const driving = controls.current;
+    if(!auto){sdkAutopilot?.reset();arcadeRally?.reset();}
 
     if (G.mode === 'racing' || G.mode === 'finished') {
       if(auto&&sdkAutopilot){
-        const demand=sdkAutopilot(P,ais,G.mode==='finished');
+        const demand=sdkAutopilot(P,ais,G.mode==='finished',{dt,telemetry:inputTelemetry});
         throttle=demand.throttle;
         brake=demand.brake;
         steerT=demand.steering;
+        autoHandbrake=demand.handbrake??0;
+        rallySlipTargetDeg=demand.rallySlipTargetDeg;
         if(driving.handbrake&&!mclarenAxles)brake=1;
+      }else if(auto&&arcadeRally&&G.mode==='racing'){
+        const demand=arcadeRally(P,ais,false,{dt});
+        ({throttle,brake,steering:steerT,handbrake:autoHandbrake}=demand);
+        if(driving.handbrake)brake=1;
       }else if (auto) {
         // Follow a point on the centre line. A fixed heading preview made
         // slow cars turn too early on the narrow gravel switchbacks.
@@ -130,7 +148,8 @@ export function createSimulation({
       }
     }
 
-    let input={throttle,brake,steering:steerT,handbrake:sdkMode&&player.car.kind==='mclaren'?0:driving.handbrake};
+    let input={throttle,brake,steering:steerT,handbrake:sdkMode&&player.car.kind==='mclaren'?0:Math.max(driving.handbrake,autoHandbrake)};
+    if(auto && Number.isFinite(rallySlipTargetDeg) && brake<.18)input.rallySlipTargetDeg=rallySlipTargetDeg;
     if(mclarenAxles){
       // A strong turn or braking cancels the straight-line aero request.
       // Require a new button press to enter X again after an automatic exit.
@@ -223,6 +242,7 @@ export function createSimulation({
   function resetPlayer(spawn) {
     aeroRequest=false;
     aeroMode='Z_MODE';
+    sdkAutopilot?.reset();arcadeRally?.reset();
     if(sdkMode){
       aiContacts=ais.map(ai=>({racer:ai,driver:createArcadeDriver(ai,dt=>stepAI(ai,dt),()=>track.yaw[ai.idx]),
         dimensions:{length:ai.car.v.length,width:ai.car.v.width,height:ai.car.v.height}}));
@@ -285,6 +305,7 @@ export function createSimulation({
 
   function beginRescue(){
     playerDriver.setInput({});
+    sdkAutopilot?.reset();
     inputFilter.reset();
     aeroRequest=false;
     showToast('RECOVERING',1500);
@@ -360,7 +381,8 @@ export function createSimulation({
     const { throttle, brake, steering: steerT, handbrake } = input;
     const auto = G.assist || G.mode === 'finished';
 
-    if(auto && P.drift){
+    const autoDrift=Boolean(arcadeRally&&G.assist&&G.mode==='racing');
+    if(auto && !autoDrift && P.drift){
       P.yaw+=P.drift;
       resetDrift(player);
     }
@@ -380,7 +402,7 @@ export function createSimulation({
     }
     const tug=handbrake || P.kick>0;
     P.kick=auto?0:Math.max(0,P.kick-dt);
-    const drifting=!auto && (P.drift!==0 || (tug && steerT && P.speed>=DRIFT_MIN_SPEED));
+    const drifting=(!auto||autoDrift) && (P.drift!==0 || (tug && steerT && P.speed>=DRIFT_MIN_SPEED));
     if(d.air){
       // Tires have no steering authority off the ground.
       P.kick=0;
@@ -474,7 +496,7 @@ export function createSimulation({
       P.wrongWay = fwdDot < -0.25;
     }
 
-    syncPlayerMesh(dt,!auto && tug);
+    syncPlayerMesh(dt,(!auto||autoDrift) && tug);
   }
 
   function syncPlayerMesh(dt,handbrake=false) {

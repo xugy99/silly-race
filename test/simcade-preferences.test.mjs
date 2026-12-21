@@ -10,11 +10,11 @@ function store(initial = null) {
   };
 }
 
-test('Puma recommends the first course and remembers the choice across courses and reloads', () => {
+test('Puma adapts the recommendation until a setup has been explicitly picked', () => {
   const storage = store();
   const preferences = createSimcadePreferences(storage);
   assert.equal(preferences.pumaSetup({ snow: true }), 'snow');
-  assert.equal(preferences.pumaSetup({}), 'snow');
+  assert.equal(preferences.pumaSetup({}), 'tarmac');
   assert.equal(preferences.setPumaSetup('gravel'), true);
   assert.equal(preferences.setPumaSetup('invalid'), false);
   assert.equal(createSimcadePreferences(storage).pumaSetup({ snow: true }), 'gravel');
@@ -27,7 +27,7 @@ test('invalid or unavailable storage falls back to a valid recommendation', () =
   const blocked = { getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); } };
   const preferences = createSimcadePreferences(blocked);
   assert.equal(preferences.pumaSetup({ gravel: true }), 'gravel');
-  assert.equal(preferences.pumaSetup({ snow: true }), 'gravel');
+  assert.equal(preferences.pumaSetup({ snow: true }), 'snow');
 });
 
 test('assist profiles persist independently for each SDK car and preserve the Puma setup', () => {

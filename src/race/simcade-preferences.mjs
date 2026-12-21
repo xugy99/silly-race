@@ -7,7 +7,7 @@ const cars = ['puma', 'mclaren'];
 
 export function createSimcadePreferences(storage) {
   let saved;
-  try { saved = JSON.parse(storage.getItem(key)); } catch {}
+  try { saved = JSON.parse(storage?.getItem(key)); } catch {}
   const preferences = {};
   for (const kind of cars) {
     const { mode, overrides } = resolveSimcadeAssists(saved?.[kind]?.mode, saved?.[kind]?.overrides);
@@ -16,7 +16,7 @@ export function createSimcadePreferences(storage) {
   if (setups.includes(saved?.puma?.setup)) preferences.puma.setup = saved.puma.setup;
 
   function save() {
-    try { storage.setItem(key, JSON.stringify(preferences)); } catch {}
+    try { storage?.setItem(key, JSON.stringify(preferences)); } catch {}
   }
 
   function setPumaSetup(value) {
@@ -28,8 +28,7 @@ export function createSimcadePreferences(storage) {
 
   return {
     pumaSetup(course) {
-      if (!preferences.puma.setup) setPumaSetup(pumaSetupForCourse(course));
-      return preferences.puma.setup;
+      return preferences.puma.setup??pumaSetupForCourse(course);
     },
     setPumaSetup,
     camera(kind) {

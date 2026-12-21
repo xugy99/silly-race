@@ -9,7 +9,7 @@ export function setConditions({scene,track,renderer,conditions,courseKey,night:c
   const originalTime=courseKey==='lake'||courseKey==='mesa'?'dusk':'day';
   if(rain||night||cityCourse||courseKey==='alpine'||time!==originalTime){
     if(sunSprite)sunSprite.visible=false;
-    replaceSky(scene,renderer,dirLight,sun,time,rain,LOWFX);
+    replaceSky(scene,renderer,dirLight,sun,time,rain,LOWFX,courseKey);
   }
   const spacing=6; // Both route sample counts are multiples of twelve for alternating masts.
   const lamps=night?floodlights(scene,track,CFG.trackHalfWidth,spacing,LOWFX):null;
@@ -21,7 +21,7 @@ export function setConditions({scene,track,renderer,conditions,courseKey,night:c
   };
 }
 
-function replaceSky(scene,renderer,key,sun,time,rain,low){
+function replaceSky(scene,renderer,key,sun,time,rain,low,courseKey){
   const night=time==='night',dusk=time==='dusk';
   const fill=scene.children.find(o=>o.isHemisphereLight);
   const old=scene.getObjectByName('sky');
@@ -35,6 +35,15 @@ function replaceSky(scene,renderer,key,sun,time,rain,low){
   fill.intensity=night?.63:rain?1.44:1.16;
   scene.fog.color.set(night?0x17243c:rain?(dusk?0x89808c:0x8899ac):dusk?0xd79274:0xaacbe1);
   scene.fog.density=rain?.0058:night?.0039:.0019;
+  // Retain contrast in the in-world hills in front of the distant ridge.
+  if(courseKey==='lake'&&!night)scene.fog.density=rain?.00115:.00072;
+  if(courseKey==='alpine'&&time==='day'&&!rain){
+    scene.fog.color.set(0x879ab6);
+    scene.fog.density=.00125;
+    sun.set(.72,.89,.84).normalize();
+    key.color.set(0xfff8ef);
+    key.intensity=4.1;
+  }
   scene.background=scene.fog.color;
   const sky=new T.Mesh(new T.SphereGeometry(3600,56,32),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,

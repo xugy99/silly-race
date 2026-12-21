@@ -1,7 +1,7 @@
 import { rpmFor, shiftLights } from './instruments.js';
 import * as T from 'three';
-
-import {part,surface,canvas,tube,glove} from './cockpit-parts.js';
+import {part,surface,canvas,tube} from './cockpit-parts.js';
+import {mclarenTrim,sidewallBands} from './mclaren-trim.js';
 
 function lcd(wheel) {
   const {map,ctx}=canvas(512,288);
@@ -20,21 +20,24 @@ function lcd(wheel) {
     const state=km+' '+rpm+' '+selected+' '+lights;
     if(last===state)return;
     last=state;
-    ctx.fillStyle='#04070b';ctx.fillRect(0,0,512,288);
+    const glass=ctx.createLinearGradient(0,0,115,288);
+    glass.addColorStop(0,'#222629');glass.addColorStop(.42,'#0b0c10');glass.addColorStop(1,'#13141a');
+    ctx.fillStyle=glass;ctx.fillRect(0,0,512,288);
     for(let i=0;i<15;i++) {
       const lit=i<lights;
-      ctx.fillStyle=lit?i<5?'#20ff61':i<10?'#ff2816':'#499bff':'#1c2934';
-      ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=lit?19:0;
+      ctx.fillStyle=lit?i<5?'#20ff61':i<10?'#ffc335':'#ff3123':'#222529';
+      ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=lit?22:0;
       ctx.beginPath();ctx.arc(25+i*33,24,10,0,2*Math.PI);ctx.fill();
+      ctx.fillStyle=lit?'#fffce9':'#484949';
+      ctx.beginPath();ctx.arc(24+i*33,lit?23:20,lit?6:2.5,0,2*Math.PI);ctx.fill();
     }
     ctx.shadowBlur=0;
-    ctx.fillStyle='#111e29';ctx.fillRect(5,51,502,224);
-    ctx.fillStyle='#050a11';ctx.fillRect(152,51,208,224);
-    ctx.fillStyle=rev>.945?'#ff4132':'#ff9500';ctx.fillRect(152,51,208,8);
-    text(selected,256,175,190);
-    text('KM/H',78,94,32,'#70c6ff');text(km,78,169,75);
-    text('RPM',437,94,32,'#70c6ff');text(rpm,434,172,47);
-    text('MCL',78,246,27,'#ff9700');text('RACE',436,246,27,'#79ffc2');
+    ctx.fillStyle='#38393e';ctx.fillRect(13,46,486,2);
+    ctx.fillRect(136,73,2,189);ctx.fillRect(374,73,2,189);
+    text(selected,256,172,193);
+    text('KM/H',70,109,27,'#949da0');text(km,70,175,56,'#c7ccce');
+    text('RPM',444,109,27,'#949da0');text(rpm,444,175,40,'#c7ccce');
+    ctx.fillStyle=rev>.945?'#ff4132':'#9d531d';ctx.fillRect(220,270,72,4);
     map.needsUpdate=true;
   };
 }
@@ -77,7 +80,7 @@ function faceTexture() {
   return map;
 }
 
-function controls(wheel) {
+function controls(wheel,{weave,trim}) {
   const dark=surface(0x101217,.49);
   const alloy=surface(0x9ca5ae,.29,.72);
   const outline=[[0,76],[66,76],[99,69],[137,74],[147,60],[122,36],[114,7],[94,-15],[84,-47],[62,-67],[0,-74]];
@@ -85,12 +88,29 @@ function controls(wheel) {
   const plate=new T.ExtrudeGeometry(shape,{depth:21,bevelSegments:4,bevelSize:3,bevelThickness:3});
   const {uv,position}=plate.attributes;
   for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/300,.5+position.getY(i)/180);
-  part(wheel,plate,[surface(0xeeeeee,.46,.16,faceTexture()),dark],0,0,-11);
+  const face=surface(0xbebebe,.36,.31,faceTexture());
+  face.normalMap=weave.normalMap.clone();face.normalMap.repeat.set(4,2.4);
+  face.normalScale.setScalar(.27);
+  part(wheel,plate,[face,dark],0,0,-11);
+  const bezelMaterial=surface(0x18191b,.31,.52);
+  for(const y of [-5,67])part(wheel,new T.BoxGeometry(129,3,6),bezelMaterial,0,y,15);
+  for(const side of [-1,1]){
+    part(wheel,new T.BoxGeometry(3,73,6),bezelMaterial,side*63,31,15);
+    for(const y of [-1,63]){
+      part(wheel,new T.CylinderGeometry(2.35,2.35,2,12).rotateX(Math.PI/2),alloy,side*69,y,14);
+      part(wheel,new T.CircleGeometry(1.46,6),dark,side*69,y,15.07);
+    }
+  }
   const cylinder=(r,h,n=32)=>new T.CylinderGeometry(r,r,h,n).rotateX(Math.PI/2);
-  const bezel=cylinder(9.3,4),switchCap=cylinder(7,5);
+  const bezel=cylinder(10,5);
+  const switchCap=new T.LatheGeometry([[0,3.2],[4.7,3.05],[6,2.76],[6.62,1.9],[6.91,.72],[7,-3]]
+    .reverse().map(v=>new T.Vector2(...v)),32).rotateX(Math.PI/2);
   for(const [x,y,,color] of buttons) {
-    part(wheel,bezel,alloy,x,y,15);
-    part(wheel,switchCap,surface(color,.35),x,y,19);
+    part(wheel,bezel,bezelMaterial,x,y,15);
+    const cap=new T.MeshPhysicalMaterial({color,roughness:.27,metalness:.17,clearcoat:.72,clearcoatRoughness:.14});
+    cap.color.multiplyScalar(.42);
+    part(wheel,switchCap,cap,x,y,19);
+    part(wheel,new T.TorusGeometry(7.35,.43,6,24),alloy,x,y,18);
   }
   for(const [x,,color] of dials) {
     const knob=part(wheel,cylinder(14,11,16),dark,x,-42,19);
@@ -104,39 +124,30 @@ function controls(wheel) {
     paddle.name=side>0?'Upshift paddle':'Downshift paddle';
     paddle.rotation.y=side*.32;
     paddles.push(paddle);
-    tube(wheel,[[122,61,0],[146,56,0],[149,-38,0],[122,-55,0],[72,-44,0]].map(([x,y,z])=>[x*side,y,z]),14,dark);
+    tube(wheel,[[122,61,0],[146,56,0],[149,-38,0],[122,-55,0],[72,-44,0]].map(([x,y,z])=>[x*side,y,z]),16,trim);
   }
   return paddles;
 }
 
-export function cockpit(car) {
+export function cockpit(car,gloves) {
   const root=new T.Group(),wheel=new T.Group();
   root.visible=false;
   root.scale.setScalar(.001);
+  // Mount the close-up parts relative to the McLaren eye point, in metres.
+  root.position.set(0,-.033,-.146);
   car.chassis.add(root);
   root.add(wheel);
   wheel.name='McLaren steering wheel';
-  wheel.position.set(0,809,-396);
+  wheel.position.set(0,829,-664);
   wheel.rotation.x=-.55;
-  const paddles=controls(wheel);
+  const trim=mclarenTrim(car,root,gloves);
+  const paddles=controls(wheel,trim);
   const update=lcd(wheel);
-  const {map,ctx}=canvas(128,128);
-  ctx.fillStyle='#ff7512';ctx.fillRect(0,0,128,128);
-  for(let i=0;i<128;i+=4)for(let j=0;j<128;j+=4){
-    ctx.fillStyle='#cc4909';ctx.fillRect(i+(j%8)/2,j,2,2);
-  }
-  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,2);
-  const fabric=surface(0xffffff,.74,0,map);
-  fabric.bumpMap=map;fabric.bumpScale=.002;
-  const trim=surface(0x16191d,.87,0);
-  const thread=surface(0xf1ece9,.7,0);
-  const arms=[-1,1].map((side,i)=>{
-    const gloveRig=glove(wheel,side,fabric,trim,thread);
-    const sleeve=part(root,new T.CylinderGeometry(59,37,1,32),trim);
-    return {...gloveRig,side,paddle:paddles[i],sleeve,elbow:new T.Vector3(side*218,564,-127)};
-  });
+  const arms=[-1,1].map((side,i)=>({
+    ...trim.hands(wheel,side),side,paddle:paddles[i],elbow:new T.Vector3(side*245,553,-95)
+  }));
   const axis=new T.Vector3(0,1,0),delta=new T.Vector3();
-  car.interior=[root];
+  car.interior=[root,...sidewallBands(car)];
   car.turnWheel=(angle,shift=0)=>{
     wheel.rotation.z=angle;
     wheel.updateMatrix();
@@ -159,4 +170,5 @@ export function cockpit(car) {
   car.turnWheel(0);
   update(0,0,0);
   car.paintInstruments=(speed,rev,gear,mapPts,idx,note,actualRpm)=>{if(root.visible)update(speed,rev,gear,actualRpm);};
+  return trim;
 }
