@@ -1,14 +1,16 @@
 import * as T from 'three';
-import {canvas,glove,part,surface} from './cockpit-parts.js';
-import {rpmFor,shiftLights} from './instruments.js';
+import {cockpitMaterials} from './puma-materials.js';
+import {part} from './cockpit-parts.js';
+import {rallyGlove} from './puma-gloves.js';
+import {fitTrim} from './puma-trim.js';
 
 // The wheel, column and both levers are baked into the same interior
 // meshes. Separate the controls in their rest pose, keeping the original
-// normals, UVs and button labels. The column stays attached to the dash.
-function separateControls(cabin,wheel,brake,shifter){
+// lever meshes. A lined wheel replaces the baked one on the same pivot.
+function separateControls(car,cabin,wheel,brake,shifter){
   const local=new T.Vector3(),point=new T.Vector3();
   const inverse=wheel.matrix.clone().invert();
-  const controls=[wheel,brake,shifter];
+  const controls=[brake,shifter];
   for(const mesh of cabin){
     const {index,attributes}=mesh.geometry;
     const tags=new Uint8Array(attributes.position.count);
@@ -17,23 +19,33 @@ function separateControls(cabin,wheel,brake,shifter){
       point.fromBufferAttribute(attributes.position,i).multiplyScalar(1000);
       // Tuck the foam on the top crossbar against the headliner. Leave
       // the roof skin, instrument binnacle and side pillars in place.
-      if(shaft && point.y>1110 && point.z<-350 && point.z>-495 && Math.abs(point.x)<540){
-        const lift=43*(1-T.MathUtils.smoothstep(point.y,1175,1270));
+      if(point.y>1110 && point.z<-240 && point.z>-495 && Math.abs(point.x)<540){
+        const lift=83*(1-T.MathUtils.smoothstep(point.y,1180,1270));
         attributes.position.setY(i,(point.y+lift)*.001);
       }
       local.copy(point).applyMatrix4(inverse);
-      if(Math.abs(local.z)<26 && local.x**2+local.y**2<180**2)tags[i]=1;
+      // The timing sensor and its lead are part of the window trim.
+      // Keep them behind the exterior banner when driving.
+      if(point.x>-55 && point.x<550 && point.y>1125 && point.y<1175
+        && point.z>-670 && point.z<-580)tags[i]=4;
+      else if(Math.abs(local.z)<36 && local.x**2+local.y**2<180**2)tags[i]=3;
       else if(shaft && point.y>465 && point.y<815 && point.z>-540 && point.z<-350){
-        if(point.x>20 && point.x<67)tags[i]=2;
-        if(point.x>-90 && point.x<-27)tags[i]=3;
+        if(point.x>20 && point.x<67)tags[i]=1;
+        if(point.x>-90 && point.x<-27)tags[i]=2;
       }
     }
-    const groups=[[],[],[],[]];
+    const groups=[[],[],[],[],[]];
     for(let i=0;i<index.count;i+=3){
       const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2);
       groups[tags[a]||tags[b]||tags[c]].push(a,b,c);
     }
     mesh.geometry.setIndex(groups[0]);
+    if(groups[4].length){
+      const sensor=new T.BufferGeometry();
+      for(const [key,attr] of Object.entries(attributes))sensor.setAttribute(key,attr);
+      sensor.setIndex(groups[4]);
+      car.driverParts.push(part(mesh.parent,sensor,mesh.material));
+    }
     for(const [i,parent] of controls.entries()){
       const indices=groups[i+1];
       if(!indices.length)continue;
@@ -43,59 +55,14 @@ function separateControls(cabin,wheel,brake,shifter){
       const piece=part(parent,geo,mesh.material);
       piece.matrixAutoUpdate=false;
       piece.matrix.copy(parent.matrix).invert().scale(new T.Vector3(1000,1000,1000));
-      if(!i)piece.matrix.premultiply(new T.Matrix4().makeRotationZ(Math.PI/2));
     }
   }
 }
 
-function dash(root){
-  const {ctx,map}=canvas(640,272);
-  const frame=part(root,new T.BoxGeometry(160,75,23),surface(0x121620),-319,895,-491);
-  frame.rotation.x=-.34;
-  const display=part(frame,new T.PlaneGeometry(149,63),new T.MeshBasicMaterial({map}),0,0,12);
-  display.name='Puma instruments';
-  function label(s,x,y,size,color='#effaff'){
-    ctx.font='bold '+size+'px Arial';
-    ctx.fillStyle=color;ctx.fillText(s,x,y);
-  }
-  let last;
-  return (speed,rev,gear)=>{
-    const km=Math.round(Math.abs(speed)*3.6);
-    const rpm=rpmFor('puma',rev),light=shiftLights(rev);
-    const state=[km,rpm,light,gear].join();
-    if(state===last)return;
-    last=state;
-    ctx.fillStyle='#06101c';ctx.fillRect(0,0,640,272);
-    for(let i=0;i<15;i++){
-      ctx.fillStyle=light>i?i<6?'#32fa85':i<11?'#ffad19':'#ff3043':'#243141';
-      ctx.fillRect(10+i*42,10,35,21);
-    }
-    ctx.fillStyle=rev>.94?'#bc1222':'#124494';
-    ctx.fillRect(221,45,198,219);
-    label(gear<0?'R':gear||'N',320,159,203);
-    label('KM/H',109,94,38,'#69caff');
-    label(km,110,188,98);
-    label('RPM',530,94,38,'#69caff');
-    label(rpm,530,185,72);
-    map.needsUpdate=true;
-  };
-}
-
-function driver(root,wheel,brake,shifter){
-  const {ctx,map}=canvas(64,64);
-  ctx.fillStyle='#3378ba';ctx.fillRect(0,0,64,64);
-  ctx.fillStyle='#13335b';
-  for(let x=0;x<64;x+=4)for(let y=0;y<64;y+=4)ctx.fillRect(x+(y%8)/2,y,2,2);
-  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(6,4);
-  const fabric=surface(0xffffff,.83,0,map),trim=surface(0x151924,.77,0);
-  fabric.emissive.setHex(0x082349);
-  const thread=surface(0xf6f7ff,.66,0);
-  thread.emissive.setHex(0x555562);
-  const arms=[-1,1].map(side=>{
-    const rig=glove(root,side,fabric,trim,thread);
-    const sleeve=part(root,new T.CylinderGeometry(60,36,1,24),trim);
-    return {...rig,sleeve,side,elbow:new T.Vector3(-319+side*243,550,-60)};
-  });
+function driver(root,wheel,brake,shifter,materials){
+  const arms=[-1,1].map(side=>({
+    ...rallyGlove(root,side,materials),side,elbow:new T.Vector3(-319+side*243,550,-60)
+  }));
   const up=new T.Vector3(0,1,0),delta=new T.Vector3(),target=new T.Vector3();
   const smooth=T.MathUtils.smoothstep;
   let pull=0;
@@ -119,6 +86,8 @@ function driver(root,wheel,brake,shifter){
     for(const {grip,side,sleeve,wrist,fingers,elbow} of arms){
       grip.position.set(side*157,0,0).applyMatrix4(wheel.matrix);
       grip.quaternion.copy(wheel.quaternion);
+      // Flex the wrists as the forearms cross the column.
+      grip.rotateZ(-wheel.rotation.z*.26);
       if(side>0){
         const lever=pull?brake:shifter;
         const weight=pull?reach:smooth(Math.abs(shift),0,.73);
@@ -143,7 +112,8 @@ function driver(root,wheel,brake,shifter){
   };
 }
 
-export function cockpit(car,cabin,preview){
+export function cockpit(car,cabin,preview,cabinEnv){
+  const mirrors=[];
   for(const mesh of cabin){
     const m=mesh.material;
     if(m.map)continue;
@@ -163,13 +133,33 @@ export function cockpit(car,cabin,preview){
       }
       mesh.geometry.setAttribute('uv',uv);
       const mirror=new T.MeshBasicMaterial({color:0xb3c9da,side:T.DoubleSide});
-      car.sideMirrors=texture=>{
-        mirror.map=texture;
-        mesh.material=texture?mirror:m;
-      };
+      mirrors.push({mesh,glass:m,mirror});
     }
   }
   if(preview)return;
+  if(mirrors.length)car.sideMirrors=texture=>{
+    for(const {mesh,glass,mirror} of mirrors){
+      if(mirror.map===texture)continue;
+      mirror.map=texture;
+      mesh.material=texture?mirror:glass;
+    }
+  };
+  const materials=cockpitMaterials(car.chassis,cabinEnv);
+  const colors={dummy_material_0:0x373435,dummy_material_1:0x202022,dummy_material_2:0x646163,dummy_material_3:0x393639};
+  for(const mesh of cabin){
+    const m=mesh.material;
+    if(!colors[m.name])continue;
+    materials.finish(m);
+    m.color.setHex(colors[m.name]);m.roughness=.46;m.metalness=.26;
+    const {position,uv}=mesh.geometry.attributes;
+    const carbon=m.name==='dummy_material_2';
+    const cloth=carbon?materials.carbon:materials.trim;
+    for(let i=0;i<position.count;i++){
+      uv.setXY(i,(position.getX(i)+position.getZ(i)*(carbon?0:.53))*11,
+        (position.getY(i)-position.getZ(i)*.73)*10);
+    }
+    m.map=cloth.map;m.normalMap=cloth.normalMap;m.normalScale.setScalar(carbon?.49:.15);
+  }
   const root=new T.Group();
   root.scale.setScalar(.001);
   car.chassis.add(root);
@@ -185,30 +175,14 @@ export function cockpit(car,cabin,preview){
   const wheel=control('Puma steering wheel',car.v.seatX*1000,car.v.wheelC[0]*1000,car.v.wheelC[1]*1000,-.341);
   const brake=control('Puma handbrake',41,433,-496);
   const shifter=control('Puma shifter',-59,433,-402);
-  separateControls(cabin,wheel,brake,shifter);
-  const red=surface(0xe72d26,.54,.22),alloy=surface(0xb6c0cc,.26,.73);
-  red.emissive.setHex(0x630703);
-  const handle=part(brake,new T.CylinderGeometry(17.5,17,152,24),red,0,389,36);
-  handle.rotation.x=-.086;
-  for(const y of [-75,-68,68,75])part(handle,new T.CylinderGeometry(18.5,18.5,4,24),alloy,0,y,0);
-  const mark=part(wheel,new T.TorusGeometry(157,19,16,8,.106),red);
-  mark.rotation.z=Math.PI/2-.053;
-  // Match the button and dial centres on the imported wheel.
-  const cap=new T.CylinderGeometry(6,6,3,24).rotateX(Math.PI/2);
-  const switchColors=[0xeb2821,0xffac19,0x129bfc,0x5fcd39];
-  for(let i=0;i<4;i++){
-    const color=switchColors[i],plastic=surface(color,.33,.07);
-    plastic.emissive.setHex(color).multiplyScalar(.18);
-    part(wheel,cap,plastic,(i%2?1:-1)*(i<2?74:60),i<2?52:29,23);
-  }
-  const tick=new T.BoxGeometry(2,8,2);
-  for(const x of [-51,0,51])part(wheel,tick,alloy,x,x?-20:-24,34);
+  separateControls(car,cabin,wheel,brake,shifter);
+  brake.position.y-=39;
   const hands=new T.Group();
   root.add(hands);
   car.interior=[hands];
   hands.visible=false;
-  car.paintInstruments=dash(root);
-  car.turnWheel=driver(hands,wheel,brake,shifter);
+  car.paintInstruments=fitTrim(root,wheel,brake,materials);
+  car.turnWheel=driver(hands,wheel,brake,shifter,materials);
   car.resetPose=()=>{car.turnWheel(0);car.paintInstruments(0,0,0);};
   car.resetPose();
 }

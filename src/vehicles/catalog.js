@@ -70,7 +70,7 @@ const ART = {
     label: 'Ford Puma Rally1', displayName: 'Ford Puma\nRally1', tint: 0x3048bc,
     smoke: 2, smokeCol: [0.65,0.67,0.71], exhaust: [0,0.33,1.91],
     wheelX: .813, wheelFZ: -1.305, wheelRZ: 1.295,
-    cock: [1.107,-.025], wheelC: [.824,-.405], seatX: -.319,
+    cock: [1.074,.033], wheelC: [.824,-.405], seatX: -.319,
   },
   rally: {
     label: 'Kestrel R5 Rally', tint: 0xe7ebef,

@@ -1,9 +1,52 @@
 import * as T from 'three';
 import { paintTexture, scatter } from '../../shared/art.js';
 import { at, bridge, gallery, liftSites } from './sites.js';
+import { structures, timberCabins } from '../structures.js';
 
 const red=0xde321d,ink=0x182638,metal=0x475866,white=0xe7f5ff;
 const cube=new T.BoxGeometry();
+
+export function chalets(scene,homes,texture,conditions){
+  const wood=new T.MeshStandardMaterial({map:texture('alpine/timber.webp'),roughness:.87,envMapIntensity:.24});
+  const powder=texture('alpine/powder.webp');
+  wood.onBeforeCompile=shader=>{
+    shader.uniforms.powder={value:powder};
+    shader.vertexShader='varying vec3 cabin;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      cabin=(instanceMatrix*vec4(position,1.)).xyz;
+    `);
+    shader.fragmentShader='uniform sampler2D powder; varying vec3 cabin;\n'+shader.fragmentShader.replace(
+      '#include <map_fragment>',`
+      vec2 siding=vec2((cabin.x+cabin.z)*.147,cabin.y*.286);
+      vec3 grain=texture2D(map,siding).rgb;
+      vec3 snow=texture2D(powder,cabin.xz*.29).rgb;
+      // The white roof and sill pieces carry snow. The darker beams and
+      // shutters keep their paint, with the grain showing through.
+      diffuseColor.rgb*=vColor.b>.55?snow*1.19:vec3(.21)+grain*vec3(2.7,3.6,4.6);
+    `);
+  };
+  const parts=structures(scene,wood),panes=[];
+  const glass=(p,w,h,l,yaw,strength)=>{
+    const tint=new T.Color(0x3c5064).multiplyScalar(.58+.33*strength+.15*Math.cos(p.x));
+    panes.push([p.x,p.y,p.z,w,h,l,yaw,tint]);
+  };
+  timberCabins(homes,{...parts,lamp:conditions.time==='day'?glass:parts.lamp},true);
+  parts.flush();
+  if(panes.length){
+    const pane=new T.MeshStandardMaterial({map:texture('alpine/valley.webp'),roughness:.21,envMapIntensity:.26});
+    pane.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+        vec3 ray=reflect(-normalize(vViewPosition),normalize(vNormal));
+        vec3 reflected=inverseTransformDirection(ray,viewMatrix);
+        vec2 uv=vec2(.5+.45*reflected.x+.18*reflected.z,.3+reflected.y);
+        vec2 border=min(vMapUv,1.-vMapUv);
+        float frame=smoothstep(.018,.028,min(border.x,border.y));
+        diffuseColor.rgb*=.21+frame*(.32+2.4*texture2D(map,uv).rgb);
+      `);
+    };
+    scatter(scene,cube,pane,panes,false);
+  }
+}
 
 function board(scene,track,i,x,y,w,h,map,angle=0){
   map.anisotropy=8;

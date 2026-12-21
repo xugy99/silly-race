@@ -63,6 +63,158 @@
     <div id="itemBar"><kbd>F</kbd><strong id="itemTitle"></strong><span id="itemWait"></span></div>
   </div>
   <div id="assist" class="panel hidden">ASSIST ON</div>
+  <div id="playerTelemetry" class="hidden" aria-label="Player race telemetry">
+    <section id="telemetryPanel" class="telemetryPanel">
+      <h3>Telemetry <kbd>T</kbd><output class="telemetryMode" data-value="mode"></output><span class="telemetryAuto">AUTO</span><kbd id="telemetryDetailKey">Y detail</kbd></h3>
+      <div class="telemetrySummary">
+        <div class="telemetryPower"><strong data-value="speed"></strong><small>km/h</small></div>
+        <div class="telemetryGear"><span>GEAR</span><b data-value="gear"></b></div>
+        <div class="telemetryRpm"><span>RPM</span><output data-value="rpm"></output><div id="telemetryRpmLights" aria-hidden="true"></div></div>
+      </div>
+      <div class="telemetryInputs">
+        <div data-input="throttle" title="Throttle"><span>THR</span><div class="pedalTrack"><i></i></div><output></output></div>
+        <div data-input="brake" title="Brake"><span>BRK</span><div class="pedalTrack"><i></i></div><output></output></div>
+        <div data-input="steering" title="Steering, left / right"><span>STEER</span><div class="steerTrack"><i></i></div><output></output></div>
+      </div>
+      <div class="telemetryBalance">
+        <div class="telemetryG"><div class="gPlot"><canvas id="telemetryGChart" width="112" height="112"></canvas><i class="gDot"></i></div><div><span>G LAT / LONG</span><output data-value="g"></output><small>±4 g</small></div></div>
+        <div class="telemetryAssistGrid">
+          <div class="telemetryLine"><span>TC</span><output data-value="tc"></output></div>
+          <div class="telemetryLine"><span>ABS</span><output data-value="abs"></output></div>
+          <div class="telemetryLine"><span title="Stability torque">STAB</span><output data-value="stability"></output></div>
+          <div class="telemetryLine"><span title="Countersteer">C-STR</span><output data-value="countersteer"></output></div>
+        </div>
+      </div>
+      <h3 class="wheelHeading">Wheels <span class="wheelForceHeading">Fx / Fy (N)</span></h3>
+      <div class="wheelLayout">
+        <div class="wheelColumn">
+          <div class="wheelReading" data-wheel="FL" data-detail-wheel="FL">
+            <div class="wheelReadingTitle"><b>FL</b><span data-wheel-status></span></div>
+            <div class="wheelLoad"><strong data-load></strong> <small>N</small></div>
+            <div class="wheelReadingLine wheelSlip" title="Slip ratio / slip angle"><output data-slip aria-label="Slip ratio and angle"></output></div>
+            <div class="wheelReadingLine wheelMovement" title="Suspension travel in millimeters / percentage"><output><span data-travel-mm data-mm></span> mm</output><output data-travel></output></div>
+            <div class="wheelTravel"><div class="wheelTravelTrack"><i data-travel-bar></i></div></div>
+            <div class="wheelSurface" data-surface></div>
+            <div class="wheelForceDetails">
+              <div class="wheelReadingLine"><span>Fx</span><output data-long aria-label="Longitudinal force in newtons"></output></div>
+              <div class="wheelReadingLine"><span>Fy</span><output data-lat aria-label="Lateral force in newtons"></output></div>
+            </div>
+          </div>
+          <div class="wheelReading" data-wheel="RL" data-detail-wheel="RL">
+            <div class="wheelReadingTitle"><b>RL</b><span data-wheel-status></span></div>
+            <div class="wheelLoad"><strong data-load></strong> <small>N</small></div>
+            <div class="wheelReadingLine wheelSlip" title="Slip ratio / slip angle"><output data-slip aria-label="Slip ratio and angle"></output></div>
+            <div class="wheelReadingLine wheelMovement" title="Suspension travel in millimeters / percentage"><output><span data-travel-mm data-mm></span> mm</output><output data-travel></output></div>
+            <div class="wheelTravel"><div class="wheelTravelTrack"><i data-travel-bar></i></div></div>
+            <div class="wheelSurface" data-surface></div>
+            <div class="wheelForceDetails">
+              <div class="wheelReadingLine"><span>Fx</span><output data-long aria-label="Longitudinal force in newtons"></output></div>
+              <div class="wheelReadingLine"><span>Fy</span><output data-lat aria-label="Lateral force in newtons"></output></div>
+            </div>
+          </div>
+        </div>
+        <svg class="wheelMap" viewBox="0 0 170 344" role="img" aria-label="Top-down car line drawing with color-coded front left, front right, rear left, and rear right tires">
+          <defs>
+            <pattern id="wheel-map-grid" width="12" height="12" patternUnits="userSpaceOnUse">
+              <path d="M12 0H0V12" fill="none" stroke="#2a4052" stroke-width=".5"/>
+            </pattern>
+          </defs>
+          <rect x="19" y="24" width="132" height="296" rx="3" fill="url(#wheel-map-grid)" opacity=".63"/>
+          <path d="M85 16V4m-5 5 5-5 5 5" fill="none" stroke="#a9bcd0" stroke-width="1.2"/>
+          <text x="85" y="24" text-anchor="middle">FRONT</text>
+          <path d="M85 30V314" stroke="#46627b" stroke-dasharray="4 5" fill="none"/>
+          <g data-wheel-shape="f1">
+            <path class="shell" d="M21 41H149L151 54H122L115 65H96L95 85L101 113L115 146L122 161L119 203L103 232L99 274L110 284H147V301H23V284H60L71 274L67 232L51 203L48 161L55 146L69 113L75 85L74 65H55L48 54H19Z"/>
+            <path class="detail" d="M24 47H146M50 54H120M75 84L85 65L95 84M69 113L85 129L101 113M55 146L75 153M115 146L95 153M51 174L65 170V211L75 231M119 174L105 170V211L95 231M71 274H99M29 290H141M34 297H136"/>
+            <ellipse class="window" cx="85" cy="165" rx="15" ry="32"/>
+            <path class="detail" d="M70 160Q85 138 100 160M85 159V183M74 183H96M76 208H94L92 239H78Z"/>
+            <path class="detail" d="M34 74L70 112M136 74L100 112M35 260L69 237M135 260L101 237"/>
+          </g>
+          <g data-wheel-shape="puma">
+            <path class="shell" d="M54 38Q85 29 116 38L127 55L132 82V127L125 148V204L132 229V281L121 303Q85 316 49 303L38 281V229L45 204V148L38 127V82L43 55Z"/>
+            <path class="detail" d="M54 49Q85 42 116 49M44 64L64 69M126 64L106 69M45 100L51 131M125 100L119 131M44 241L51 270M126 241L119 270M48 290H122M54 300H116"/>
+            <path class="window" d="M53 102L117 102L109 140H61Z"/>
+            <path class="window" d="M61 145H109V214H61Z"/>
+            <path class="window" d="M61 219H109L117 252H53Z"/>
+            <path class="detail" d="M54 146V215M116 146V215M66 151V207M104 151V207M70 54V93M100 54V93M59 276H111M52 293H118"/>
+            <path class="detail" d="M15 120H40V131H21ZM155 120H130V131H149Z"/>
+          </g>
+          <g data-wheel-indicator="FL">
+            <path class="connector" d="M0 88H28"/>
+            <g data-wheel-tire><rect class="tire" x="22" y="65" width="24" height="46" rx="5"/><path class="tread" d="M30 68V108M38 68V108"/></g>
+          </g>
+          <g data-wheel-indicator="FR">
+            <path class="connector" d="M142 88H170"/>
+            <g data-wheel-tire><rect class="tire" x="124" y="65" width="24" height="46" rx="5"/><path class="tread" d="M132 68V108M140 68V108"/></g>
+          </g>
+          <g data-wheel-indicator="RL">
+            <path class="connector" d="M0 253H28"/>
+            <g data-wheel-tire><rect class="tire" x="20" y="230" width="28" height="48" rx="5"/><path class="tread" d="M29 233V275M39 233V275"/></g>
+          </g>
+          <g data-wheel-indicator="RR">
+            <path class="connector" d="M142 253H170"/>
+            <g data-wheel-tire><rect class="tire" x="122" y="230" width="28" height="48" rx="5"/><path class="tread" d="M131 233V275M141 233V275"/></g>
+          </g>
+          <text x="85" y="334" text-anchor="middle">REAR</text>
+        </svg>
+        <div class="wheelColumn">
+          <div class="wheelReading" data-wheel="FR" data-detail-wheel="FR">
+            <div class="wheelReadingTitle"><b>FR</b><span data-wheel-status></span></div>
+            <div class="wheelLoad"><strong data-load></strong> <small>N</small></div>
+            <div class="wheelReadingLine wheelSlip" title="Slip ratio / slip angle"><output data-slip aria-label="Slip ratio and angle"></output></div>
+            <div class="wheelReadingLine wheelMovement" title="Suspension travel in millimeters / percentage"><output><span data-travel-mm data-mm></span> mm</output><output data-travel></output></div>
+            <div class="wheelTravel"><div class="wheelTravelTrack"><i data-travel-bar></i></div></div>
+            <div class="wheelSurface" data-surface></div>
+            <div class="wheelForceDetails">
+              <div class="wheelReadingLine"><span>Fx</span><output data-long aria-label="Longitudinal force in newtons"></output></div>
+              <div class="wheelReadingLine"><span>Fy</span><output data-lat aria-label="Lateral force in newtons"></output></div>
+            </div>
+          </div>
+          <div class="wheelReading" data-wheel="RR" data-detail-wheel="RR">
+            <div class="wheelReadingTitle"><b>RR</b><span data-wheel-status></span></div>
+            <div class="wheelLoad"><strong data-load></strong> <small>N</small></div>
+            <div class="wheelReadingLine wheelSlip" title="Slip ratio / slip angle"><output data-slip aria-label="Slip ratio and angle"></output></div>
+            <div class="wheelReadingLine wheelMovement" title="Suspension travel in millimeters / percentage"><output><span data-travel-mm data-mm></span> mm</output><output data-travel></output></div>
+            <div class="wheelTravel"><div class="wheelTravelTrack"><i data-travel-bar></i></div></div>
+            <div class="wheelSurface" data-surface></div>
+            <div class="wheelForceDetails">
+              <div class="wheelReadingLine"><span>Fx</span><output data-long aria-label="Longitudinal force in newtons"></output></div>
+              <div class="wheelReadingLine"><span>Fy</span><output data-lat aria-label="Lateral force in newtons"></output></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wheelAxleLoads"><span>F AXLE <b data-value="frontLoad"></b></span><span>R AXLE <b data-value="rearLoad"></b></span></div>
+      <div class="wheelLegend" aria-label="Wheel status colors">
+        <span data-state="grip"><i></i>Grip</span>
+        <span data-state="slide"><i></i>Slide</span>
+        <span data-state="heavy"><i></i>High slip</span>
+        <span data-state="air"><i></i>Air / unloaded</span>
+      </div>
+      <div class="telemetryCar telemetryF1"><div class="telemetryLine"><span>AERO</span><output data-value="aero"></output></div><div class="telemetryLine"><span>DF</span><output data-value="downforce"></output></div></div>
+      <div class="telemetryCar telemetryPuma"><div class="telemetryLine"><span>DRIVE</span><output data-value="layout"></output></div><div class="telemetryLine"><span>DRIFT</span><output data-value="drift"></output></div><div class="telemetryLine"><span>HB</span><output data-value="handbrake"></output></div><div class="telemetryLine"><span>AIR</span><output data-value="air"></output></div></div>
+      <div class="telemetryDetails telemetryCarDetail">
+        <div class="telemetryLine"><span>Ride height</span><output data-value="rideHeight"></output></div>
+        <div class="telemetryLine"><span>Vertical G</span><output data-value="verticalG"></output></div>
+        <div class="telemetryF1"><div class="telemetryLine"><span>Drag / front DF</span><output data-value="dragFront"></output></div><div class="telemetryLine"><span>Rear downforce</span><output data-value="rearDf"></output></div></div>
+        <div class="telemetryPuma"><div class="telemetryLine"><span>Engine / hybrid</span><output data-value="torque"></output></div></div>
+      </div>
+      <div class="telemetryDetails telemetryHistory">
+        <h3>Last 30 seconds</h3>
+        <div class="telemetryChartRow">
+          <div>
+            <div class="chartLegend"><span class="speedTrace" data-value="speedScale">Speed km/h</span><span class="rpmTrace" data-value="rpmScale">RPM</span></div>
+            <canvas id="telemetryPowerChart" width="328" height="110"></canvas>
+          </div>
+          <div>
+            <div class="chartLegend"><span class="throttleTrace">Throttle</span><span class="brakeTrace">Brake</span><span class="steerTrace">Steer</span></div>
+            <canvas id="telemetryInputChart" width="328" height="110"></canvas>
+          </div>
+        </div>
+        <div class="chartTime"><span>−30 s</span><span>Now</span></div>
+      </div>
+    </section>
+  </div>
   <div id="hint" class="panel">W/S gas &middot; brake&nbsp;&nbsp; A/D steer&nbsp;&nbsp; C camera&nbsp;&nbsp; B assist&nbsp;&nbsp; Space drift&nbsp;&nbsp; P pause&nbsp;&nbsp; M sound&nbsp;&nbsp; R restart</div>
 </div>
 
@@ -122,7 +274,27 @@
   <section id="raceSetup" aria-label="Race setup">
     <div class="setupTop">
       <h2>Race setup</h2>
-      <label id="itemsToggle"><input type="checkbox" id="useItems" checked> Race items <span><kbd>F</kbd> <b id="moveName"></b></span><span><kbd>E</kbd> <b id="specialName"></b></span></label>
+      <label id="pumaSetupOption" class="hidden">Puma setup
+        <select id="pumaSetup"><option value="tarmac">Asphalt</option><option value="gravel">Gravel</option><option value="snow">Ice / snow</option></select>
+      </label>
+      <details id="sdkAssistSettings" class="hidden">
+        <summary id="sdkAssistSummary">Driving mode</summary>
+        <div class="assistControls">
+          <label>Driving mode <select id="sdkAssistMode"><option value="fun">Fun</option><option value="sport">Sport</option><option value="pro">Pro</option><option value="simulation">Simulation</option></select></label>
+          <p id="drivingModeHelp"></p>
+          <div id="sdkAssistOptions">
+          <label>Traction control <input data-assist="tc" type="range" min="0" max="1" step="0.01"><output></output></label>
+          <label>ABS <input data-assist="abs" type="range" min="0" max="1" step="0.01"><output></output></label>
+          <label>Stability <input data-assist="stability" type="range" min="0" max="1" step="0.01"><output></output></label>
+          <label>Countersteer <input data-assist="countersteer" type="range" min="0" max="1" step="0.01"><output></output></label>
+          <button type="button" id="resetSdkAssists">Reset to mode defaults</button>
+          <h3>Camera</h3>
+          <label>Motion smoothing <input data-camera="smoothing" type="range" min="0" max="1" step="0.01"><output></output></label>
+          <label>Camera shake <input data-camera="shake" type="range" min="0" max="1" step="0.01"><output></output></label>
+          </div>
+        </div>
+      </details>
+      <label id="itemsToggle"><input type="checkbox" id="useItems" checked><span id="itemsLabel">Race items</span><span><kbd>F</kbd> <b id="moveName"></b></span><span><kbd>E</kbd> <b id="specialName"></b></span></label>
     </div>
     <div class="setupRow">
       <label class="selectBox">Laps<select id="lapCount"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option><option>10</option></select></label>
@@ -132,8 +304,8 @@
         <label><input type="radio" name="weather" value="rain"><svg><use href="#rain"/></svg>Rain</label>
       </fieldset>
       <fieldset><legend>Time of day</legend>
-        <label><input type="radio" name="time" value="day"><svg><use href="#sun"/></svg>Day</label>
-        <label><input type="radio" name="time" value="dusk" checked><svg><use href="#dusk"/></svg>Dusk</label>
+        <label><input type="radio" name="time" value="day" checked><svg><use href="#sun"/></svg>Day</label>
+        <label><input type="radio" name="time" value="dusk"><svg><use href="#dusk"/></svg>Dusk</label>
         <label><input type="radio" name="time" value="night"><svg><use href="#moon"/></svg>Night</label>
       </fieldset>
       <button id="startbtn" disabled>Start race <kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
@@ -158,6 +330,7 @@
 <div id="paused" class="overlay hidden">
   <h1>PAUSED</h1>
   <div class="sub">Press P to resume</div>
+  <div id="pausedAssistSlot"></div>
   <button class="carbtn garageReturn">Change car or track · G</button>
 </div>
 

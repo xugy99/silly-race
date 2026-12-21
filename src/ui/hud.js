@@ -35,13 +35,13 @@ export function fmtTime(t) {
   return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
 }
 
-export function updateHud({ ui, G, player, playerV, CFG, track, gravel, itemsEnabled, itemSystem }) {
+export function updateHud({ ui, G, player, playerV, CFG, track, gravel, itemsEnabled, itemSystem, telemetry }) {
   const P = player;
   ui.hud.classList.toggle('inside',G.camMode==='cockpit');
   ui.hint.classList.toggle('hidden',G.time>6 || G.camMode==='cockpit');
-  ui.speed.textContent = String(Math.round(Math.abs(P.speed) * 3.6));
+  ui.speed.textContent = String(Math.round(telemetry?.chassis.speedKmh??Math.abs(P.speed) * 3.6));
   ui.gear.textContent=P.gear<0?'R':P.gear||'N';
-  ui.rpm.textContent=rpmFor(P.car.kind,P.rev);
+  ui.rpm.textContent=telemetry?Math.round(telemetry.drivetrain.rpm):rpmFor(P.car.kind,P.rev);
   const lit=shiftLights(P.rev);
   if(lit!==ui.lit){
     ui.leds.forEach((led,i)=>led.classList.toggle('lit',i<lit));
@@ -83,7 +83,7 @@ export function updateHud({ ui, G, player, playerV, CFG, track, gravel, itemsEna
     const gap=index*track.ds-P.s;return gap>0 && gap<Math.max(65,P.speed*3.4);
   });
   const status=a.pulse?'SHIELD BLOCK':a.incoming?'⚠  MISSILE INCOMING':
-    a.ice?'FROZEN  '+a.ice.toFixed(1)+' s':a.shock?'POWER CUT  '+a.shock.toFixed(1)+' s':d.air?'AIR  '+d.clearance.toFixed(1)+' m':d.landed>0?'LANDED  '+d.airTime.toFixed(2)+' s':
+    a.ice?'FROZEN  '+a.ice.toFixed(1)+' s':a.shock?'POWER CUT  '+a.shock.toFixed(1)+' s':d.air?(telemetry?'AIR  '+telemetry.chassis.airborneTimeSec.toFixed(2)+' s':'AIR  '+d.clearance.toFixed(1)+' m'):d.landed>0?'LANDED  '+d.airTime.toFixed(2)+' s':
     d.flash>0?d.lastHit+'  ·  '+(d.front>.11?'STEERING':d.rear>.12?'GRIP':'RECOVERING'):
     upcoming?'JUMP  '+Math.round(upcoming[0]*track.ds-P.s)+' m':'';
   ui.handling.classList.toggle('hidden',!status || G.mode!=='racing');

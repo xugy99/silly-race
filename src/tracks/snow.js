@@ -1,36 +1,52 @@
 import * as T from 'three';
-import { paintTexture, seeded } from '../shared/art.js';
+import { seeded } from '../shared/art.js';
 
-export function packedSnow(){
-  const rnd=seeded(772);
-  const map=paintTexture(768,(ctx,n)=>{
-    ctx.fillStyle='#d2e2ef';ctx.fillRect(0,0,n,n);
-    // Pale crushed powder over darker ice. Long score lines and shallow tread marks.
-    for(let i=0;i<14500;i++){
-      ctx.fillStyle=i%2?'#f9feff36':'#8199b51e';
-      ctx.fillRect(rnd()*n,rnd()*n,1+5*rnd(),1+27*rnd());
-    }
-    for(const x of [61,159,403,511,703]){
-      for(let j=0;j<14;j++){
-        ctx.fillStyle=j%3?'#63809d27':'#ffffff61';
-        ctx.fillRect(x+rnd()*24,0,1+2*rnd(),n);
-      }
-      ctx.strokeStyle='#5a749328';ctx.lineWidth=2;
-      for(let y=0;y<n;y+=8){
-        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+11,y+4);ctx.lineTo(x+24,y);ctx.stroke();
-      }
-    }
-    for(let i=0;i<58000;i++){
-      ctx.fillStyle=i%2?'#ffffff99':'#425f9133';
-      ctx.fillRect(rnd()*n,rnd()*n,1+rnd()*2,1+rnd()*2);
-    }
+// The ribbon supplies the driving line as vertex colour. Layer a second,
+// finer pass of tyre scuffs over it and blend loose powder at the edges.
+export function packedSnow(texture,powder,normalMap){
+  const road=new T.MeshStandardMaterial({
+    map:texture('alpine/snow.webp'),normalMap,normalScale:new T.Vector2(.32,.32),
+    roughness:.62,vertexColors:true,envMapIntensity:.24
   });
-  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;
-  return map;
+  road.onBeforeCompile=shader=>{
+    shader.uniforms.powder={value:powder};
+    shader.fragmentShader=`
+      uniform sampler2D powder;
+      float grit(vec2 cell){
+        vec3 p=fract(cell.xyx*vec3(.11369,.12137,.13693));
+        p+=dot(p,p.yzx+19.19);
+        return fract((p.x+p.y)*p.z);
+      }
+      // Broken grooves from studs, about 2 cm apart. Fade them before
+      // they get smaller than a screen pixel at the far end of the road.
+      float scratches(vec2 p){
+        vec2 cell=floor(p);
+        float s=mix(grit(cell),grit(cell+vec2(0.,1.)),smoothstep(.0,1.,fract(p.y)));
+        return (s-.5)*(1.-smoothstep(.6,1.8,fwidth(p.x)));
+      }
+    `+shader.fragmentShader.replace('#include <map_fragment>',`
+      vec2 uv=vMapUv;
+      float drift=.022*sin(uv.y*.69)+.049*sin(uv.y*.22);
+      vec2 grainUV=uv*vec2(2.35,2.02);
+      vec3 crust=texture2D(powder,grainUV).rgb;
+      float r=texture2D(map,uv+vec2(drift,0.),-1.45).r;
+      float scuff=texture2D(map,vec2(uv.x*1.37-drift,uv.y*.62+.3),-1.2).r;
+      float grooves=scratches(vec2((uv.x+drift*.46)*298.,uv.y*1.54));
+      float chips=scratches(uv*vec2(142.,68.)+scuff*.85);
+      float ice=max(.028,1.49*r+.64*scuff-.275+.37*grooves+.21*chips);
+      float loose=smoothstep(.36,.92,abs(uv.x)+.062*sin(uv.y*.59)+.41*(crust.r-.56)+chips*.19);
+      vec3 compacted=vec3(.86,.94,1.04)*ice;
+      diffuseColor.rgb*=mix(compacted,crust*1.09,loose);
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      roughnessFactor=clamp(.37+.48*ice+.32*loose,.39,.93);
+    `);
+  };
+  return road;
 }
 
 export function snowfall(scene,low){
-  const rnd=seeded(413),count=low?1300:4800;
+  const rnd=seeded(413),count=low?850:2600;
   const coords=new Float32Array(count*3);
   for(let i=0;i<coords.length;i++)coords[i]=rnd();
   const geometry=new T.BufferGeometry();
@@ -45,7 +61,7 @@ export function snowfall(scene,low){
         p=mod(p-cameraPosition+span*.5,span)-span*.5;
         vec4 v=viewMatrix*vec4(cameraPosition+p,1.);
         float d=-v.z;
-        gl_PointSize=clamp((28.+position.y*37.)/max(d,1.),1.,7.);
+        gl_PointSize=clamp((12.+position.y*24.)/max(d,1.),1.,4.);
         fade=smoothstep(1.,4.,d)*(1.-smoothstep(16.,29.,length(p)));
         gl_Position=projectionMatrix*v;
       }`,
@@ -53,7 +69,7 @@ export function snowfall(scene,low){
       varying float fade;
       void main(){
         float a=1.-smoothstep(.15,.5,length(gl_PointCoord-.5));
-        gl_FragColor=vec4(.95,.98,1.,.91*a*fade);
+        gl_FragColor=vec4(.95,.98,1.,.61*a*fade);
       }`
   });
   const flakes=new T.Points(geometry,material);

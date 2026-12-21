@@ -496,7 +496,7 @@ export function buildClassicCourse({
       dirLight.color.set(0x98acff);dirLight.intensity=1.26;
       scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=.56;});
     }else if(courseKey==='cape'){
-      scene.fog=new THREE.FogExp2(0x99c5d4,.0022);
+      scene.fog=new THREE.FogExp2(0x99c5d4,.00075);
       dirLight.color.set(0xfff2d4);dirLight.intensity=2.66;
       SUN_DIR.set(.38,.74,.32).normalize();
     }else if(courseKey==='mesa'){

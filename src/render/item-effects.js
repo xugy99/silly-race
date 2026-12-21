@@ -67,7 +67,7 @@ function jets(car,spec){
   };
 }
 
-export function raceItems(scene,track,player,rivals,pose,notify,emit){
+export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=true){
   const field=[player,...rivals];
   const fx=abilityFX(scene,field,pose);
   const skills=abilities(field,track.length,(type,p,other)=>{
@@ -86,7 +86,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit){
     if(type==='warning')notify('INCOMING MISSILE',185);
     if(type==='block')notify('SHIELD BLOCK',817);
     if(type==='miss')notify('MISSILE EVADED',209);
-  });
+  },allowed);
   const flames=field.map(p=>p.car.kind==='duck'?null:jets(p.car,ITEMS[p.car.kind]));
   const eggGeo=new T.SphereGeometry(1,30,24);
   const v=eggGeo.attributes.position;
@@ -108,7 +108,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit){
     return {mesh,body,warning,life:0};
   });
   function use(p){
-    if(!activate(p))return false;
+    if(!allowed||!activate(p))return false;
     const spec=ITEMS[p.car.kind];
     if(spec.egg){
       const egg=eggs.find(e=>!e.life);
@@ -132,6 +132,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit){
       for(const e of eggs){e.mesh.visible=false;e.life=0;}
     },
     update(time,dt,enabled){
+      enabled=enabled&&allowed;
       skills.update(dt,enabled);
       field.forEach((p,i)=>{
         if(enabled && i>0 && !p.item.wait && p.speed>11 && !p.finished){

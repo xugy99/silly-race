@@ -1,3 +1,4 @@
+import { cameraFeedback, stabilizedCameraAngles, stabilizedCameraBlend } from './simcade-camera.mjs';
 import * as THREE from 'three';
 import { WORLD_UP, clamp } from '../shared/math.js';
 
@@ -6,22 +7,34 @@ export function createDrivingCamera(camera, G, player) {
   const _m = new THREE.Matrix4(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
   const _euler = new THREE.Euler();
   const camChaseOffset = new THREE.Vector3();
-  let chaseActive=false;
+  const seatOffset=new THREE.Vector3();
+  const sdkOrientation=new THREE.Quaternion();
+  const chassisAngles=new THREE.Euler();
+  let chaseActive=false,sdkActive=false,sdkFeedback=null;
+
+  function reset(){
+    chaseActive=sdkActive=false;
+    seatOffset.set(0,0,0);
+  }
 
   function setCamera(mode) {
     const allowed=mode==='chase'||(mode==='close'&&(player.car.kind==='mclaren'||player.car.kind==='puma'));
     G.camMode=allowed?mode:'cockpit';
-    chaseActive=false;
+    reset();
   }
 
-  function setDrivingFov(degrees) {
+  function setDrivingFov(degrees,raiseView=false) {
+    // An off-centre lens keeps the road and the shift lights in frame
+    // together without tilting the driver's head or the mirror camera.
+    if(raiseView&&!camera.view?.enabled)camera.setViewOffset(camera.aspect,1,0,-.108,camera.aspect,1);
+    else if(!raiseView&&camera.view?.enabled)camera.clearViewOffset();
     if(Math.abs(camera.fov-degrees)>.1){
       camera.fov=degrees;
       camera.updateProjectionMatrix();
     }
   }
 
-  function updateCamera(dt, playerV, gravel) {
+  function updateCamera(dt, playerV, gravel, telemetry=null, settings=null) {
     const P = player;
     const vr = clamp(Math.abs(P.speed) / playerV.top, 0, 1);
 
@@ -30,16 +43,45 @@ export function createDrivingCamera(camera, G, player) {
     for(const part of P.car.driverParts)part.visible=G.camMode!=='cockpit';
     P.car.helmet.visible=(P.car.kind==='f1'||P.car.kind==='mclaren')&&G.camMode!=='cockpit';
     const puma=P.car.kind==='puma';
+    const sdkPose=Boolean(telemetry&&P.car.group.userData.simcadePose);
+    const feedback=sdkPose?cameraFeedback(telemetry.chassis,settings,dt,G.shake,G.time):null;
+    const stableAngles=sdkPose?stabilizedCameraAngles(chassisAngles.setFromQuaternion(P.car.group.quaternion,'YXZ'),
+      telemetry.chassis.linearVelocity,feedback,P.car.group.userData.vehicleArt==='mclaren'?-.189:-.153):null;
+    const blend=sdkPose?stabilizedCameraBlend(settings,dt):null;
+    sdkFeedback=feedback?{...feedback,blend,settings:{...settings},stabilized:sdkPose}:null;
+    if(sdkFeedback){
+      sdkFeedback.x*=.25;sdkFeedback.y*=.25;sdkFeedback.z*=.25;
+      sdkFeedback.pitch*=.25;sdkFeedback.roll*=.2;
+    }
+    if(feedback){
+      const target=tmpV3.set(feedback.x,feedback.y,feedback.z).multiplyScalar(.25);
+      if(!sdkActive||settings.shake===0)seatOffset.copy(target);
+      else seatOffset.lerp(target,blend);
+    }
+    const origin=sdkPose?P.car.group.position:P.pos;
     if(!G.mirror || G.camMode!=='cockpit')P.car.sideMirrors?.(null);
     if (G.camMode === 'cockpit') {
       chaseActive=false;
       const mclaren=P.car.group.userData.vehicleArt==='mclaren';
       const [sx,sy,sz]=playerV.shellScale;
-      const eye=tmpV2.copy(P.pos)
-        .addScaledVector(fwd,mclaren?.038:playerV.cock[1]*sz)
-        .addScaledVector(WORLD_UP,mclaren?1.063:playerV.cock[0]*sy);
+      const eye=tmpV2.copy(origin)
+        .addScaledVector(fwd,mclaren?.273:playerV.cock[1]*sz)
+        .addScaledVector(WORLD_UP,mclaren?1.082:playerV.cock[0]*sy);
       eye.x += Math.cos(P.yaw)*(playerV.seatX||0)*sx;
       eye.z -= Math.sin(P.yaw)*(playerV.seatX||0)*sx;
+      if(sdkPose){
+        eye.set((playerV.seatX||0)*sx,mclaren?1.082:playerV.cock[0]*sy,mclaren?-.273:-playerV.cock[1]*sz);
+        eye.add(seatOffset);
+        P.car.group.localToWorld(eye);
+        _q1.setFromEuler(_euler.set(stableAngles.pitch,stableAngles.yaw,stableAngles.roll,'YXZ'));
+        if(!sdkActive)sdkOrientation.copy(_q1);
+        else sdkOrientation.slerp(_q1,blend);
+        sdkActive=true;
+        camera.quaternion.copy(sdkOrientation);
+        camera.position.copy(eye);
+        setDrivingFov(mclaren?50+4*vr:68+6*vr,mclaren);
+        return;
+      }
       if(P.car.pose){
         const lean=P.car.pose.lean;
         eye.x-=Math.cos(P.yaw)*Math.sin(lean)*playerV.cock[0];
@@ -60,7 +102,7 @@ export function createDrivingCamera(camera, G, player) {
       _q2.setFromEuler(_euler.set(slopePitch, 0, rollExtra, 'XYZ'));
       camera.quaternion.copy(_q1).multiply(_q2);
       camera.position.copy(eye);
-      setDrivingFov(mclaren?69+7*vr:puma?68+6*vr:72+16*vr);
+      setDrivingFov(mclaren?50+4*vr:puma?68+6*vr:72+16*vr,mclaren);
     } else {
       // Dampen the camera's angle relative to the car instead of lagging
       // behind its world position, which made the car shrink at high speed.
@@ -69,17 +111,30 @@ export function createDrivingCamera(camera, G, player) {
       const distance=close?5.42+vr*.31+Math.abs(P.drift)*.82:chaseDistance+vr*.45+Math.abs(P.drift)*.97;
       const height=close?1.94:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:P.car.pig?2.37:2.55;
       // Chase the travel direction so the tail stepping out remains visible.
-      const travel=P.yaw+P.drift;
+      const travel=sdkPose?stableAngles.yaw:P.yaw+P.drift;
       fwd.set(-Math.sin(travel),0,-Math.cos(travel));
       const desired=tmpV2.copy(fwd).multiplyScalar(-distance);desired.y=height;
-      if(!chaseActive||camChaseOffset.distanceTo(desired)>3.5){camChaseOffset.copy(desired);chaseActive=true;}
-      camChaseOffset.lerp(desired,1-Math.exp(-10*dt));
-      camera.position.copy(P.pos).add(camChaseOffset);
-      camera.position.y-=distance*P.motion.pitch*.72;
+      if(!chaseActive||(!sdkPose&&camChaseOffset.distanceTo(desired)>3.5)){camChaseOffset.copy(desired);chaseActive=true;}
+      camChaseOffset.lerp(desired,feedback?blend:1-Math.exp(-10*dt));
+      if(sdkPose){
+        // Keep a consistent chase distance when yaw changes sharply.
+        const horizontal=desired.set(camChaseOffset.x,0,camChaseOffset.z);
+        if(horizontal.lengthSq()>.001){
+          horizontal.normalize().multiplyScalar(distance);
+          camChaseOffset.x=horizontal.x;camChaseOffset.z=horizontal.z;
+          fwd.copy(horizontal).negate().normalize();
+        }
+      }
+      camera.position.copy(origin).add(camChaseOffset);
+      camera.position.y-=distance*P.motion.pitch*(sdkPose ? .15 : .72);
       camera.position.y+=P.motion.clearance*.18;
-      camera.lookAt(P.pos.x+fwd.x*3.1,P.pos.y+(close?.49:playerV.mass>5000?1.6:.866),P.pos.z+fwd.z*3.1);
+      if(feedback){
+        camera.position.add(tmpV3.copy(seatOffset).applyQuaternion(P.car.group.quaternion));
+        sdkActive=true;
+      }
+      camera.lookAt(origin.x+fwd.x*3.1,origin.y+(close?.49:playerV.mass>5000?1.6:.866),origin.z+fwd.z*3.1);
       setDrivingFov(close?53+5*vr:56+7*vr);
     }
   }
-  return { setCamera, updateCamera };
+  return { setCamera, updateCamera, reset, get sdkFeedback(){return sdkFeedback;} };
 }
