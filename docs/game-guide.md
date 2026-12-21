@@ -8,24 +8,29 @@ Use [`?full=1`](../index.html?full=1) for the other cars, rivals, items,
 courses and idle demo.
 The game runs locally in a browser with Three.js.
 
-For developer physics checks, add `?engine=simcade&car=mclaren` or
-`?engine=simcade&car=puma` to the local page. These developer sessions use
-physical road contact on Lakeside and Alpine. Add `&full=1` on either
-course for a mixed grid with Arcade rivals. Use `?engine=arcade` for the
-normal driver.
+With no URL parameters, the game launches McLaren at Lakeside in Simcade
+Sport, in clear daylight with full graphics, motion blur and sound enabled.
+The idle demo and drive assist start off; the race opens in the cockpit.
+Simcade supports McLaren and Puma on Lakeside and Alpine; other combinations
+use Arcade. Add `?full=1` for the mixed grid, or `?engine=arcade` to
+explicitly use the Arcade driver.
 Add `&physicsDebug=1` to a Simcade test to see road triangles, barriers, wheel
 rays, forces and body contacts while driving.
-Choose Fun, Sport (default), Pro or Simulation under Driving mode. Fun uses the original Arcade driver, including its drift controls; Sport uses the tuned Simcade grip, drift assists and stabilized camera. Pro and Simulation retain their original profiles. Simcade-specific setup, telemetry and assist settings are available only in the physical modes. Switch between Fun and the physical modes in the garage; switch between Sport, Pro and Simulation and adjust individual assists while paused. Your settings are saved per car.
+Choose Fun, Sport (default), Pro or Simulation under Driving mode. Fun uses the original Arcade driver, including its drift controls; Sport uses the tuned Simcade grip, drift assists and stabilized camera. Pro and Simulation retain their original profiles. Simcade-specific setup, telemetry and assist settings are available only in the physical modes. Switch between Fun and the physical modes in the garage; switch between Sport, Pro and Simulation and adjust individual assists while paused. Adjustments apply to the current page session; reload starts from the launch options.
 Sport, Pro and Simulation share a stabilized driving camera, with reduced horizon roll, pitch and G-force shake. Camera smoothing and shake can also be adjusted there. Set either to 0% for immediate camera motion or no extra shake, respectively. The camera never changes the physics or assists.
 For the Puma, choose Asphalt, Gravel or Ice / snow in the
-garage. The first track recommends a setup; your choice stays saved when
-you change tracks or reload. The setup is locked during the race.
+garage. The default setup follows the selected track until you choose one.
+The setup is locked during the race. Use `setup=auto|tarmac|gravel|snow`
+and `mode=fun|sport|pro|simulation` to override the corresponding defaults.
 Slow down for the loose snow at the road edges and the ice
 near the gallery and bridge. Space applies the physical rear handbrake.
 In a Simcade McLaren session, Space switches between low-drag X mode and
 high-downforce Z mode. Braking or a strong turn returns to Z mode.
 Backspace requests a Simcade rescue to the last safe road position.
 The short recovery wait counts in race time. R restarts the whole race.
+
+On rally courses, B enables an assisted driver with braking anticipation, a safe apex line and intentional handbrake drifts for the Puma/Kestrel in Fun and Puma in Sport. It plans the corner entry speed from curvature, keeps the slide under power until the bend’s actual exit approaches, and recovers earlier if the projected line is unsafe. Sport on Alpine with Ice / snow setup uses a WRC-style line: a faster, later entry into tighter bends, a stronger handbrake flick, sustained power and a larger physical slip target that tapers with road margin and the approaching exit. Fun uses the Arcade model. Manual driving, Pro and Simulation keep their existing tuning. It avoids deliberate slides when traffic, road edges, airborne wheels or an unsuitable snow setup make them unsafe. Press B again for normal manual control.
+
 Press T to show or hide the optional Simcade telemetry while driving. The
 vehicle readings and wheel diagram share a compact dark motorsport panel on the left (about 10–11% of the game view). The two long pedal meters, signed steering marker, tachometer and G-force dial show actual input/telemetry. The gear is explicitly labelled.
 The top-down car diagram shows each wheel's load, slip, suspension travel
@@ -35,6 +40,8 @@ steering angle.
 Press Y while it is visible to switch between compact and detailed views.
 The detailed view includes individual wheel forces and the last 30 seconds
 of actual driving data.
+
+Use `lowfx=1` to reduce scene cost. On Lakeside and Alpine it keeps lightweight motion blur unless you explicitly pass `blur=0` or the compatible `sharp=1`. Full graphics has not been verified at a stable 100 FPS; the display and browser can also limit the displayed refresh rate.
 
 ## Play
 
@@ -51,11 +58,11 @@ loading screen covers the full car and track build until the grid is ready.
 Restarting a race reuses the same track.
 
 - Pick **Clear** or **Rain** and **Day**, **Dusk** or **Night** on any track.
-  Lakeside starts clear at dusk. At night, lights line the track.
+  The default start is clear daylight. At night, lights line the track.
 - Rain adds falling drops, wet roads and tire spray. **Arcade grip and braking
   stay the same.** The developer Simcade mode uses wet asphalt grip. On
   Alpine Pass rain replaces the falling snow.
-- The browser remembers your choices. You can also open a
+- Race settings start from explicit URL values or the game defaults, not old browser preferences. You can open a
   [rainy night at Lakeside](../index.html?time=night&weather=rain&items=off&mute=1).
 
 Press **C** to cycle through **Cockpit → Chase → Close → Cockpit**.
@@ -81,6 +88,16 @@ picture into the window and fills any spare space with black bars.
 Use [low effects](../index.html?lowfx=1) for **1280 × 720** with fewer
 reflections, shadows and camera effects. Use `?sharp=1` to turn off driving
 motion blur.
+
+## Startup overrides
+
+Use only the options you want to change. For example, `?time=dusk&mute=1`
+keeps Simcade, the car, full graphics and motion blur, changes the time,
+and starts muted. Use `0/1` or `off/on` for switches; legacy bare
+`mute`, `lowfx` and `sharp` mean enabled. Invalid choices use defaults.
+The old `sharp=1` alias still wins over `blur=1` for conflicting links.
+Vehicle paint can be saved locally, but saved race values and driving
+preferences do not override a new launch.
 
 ## Alpine Pass
 
@@ -128,7 +145,7 @@ Open [Red Mesa Rally with the Kestrel R5](../index.html?full=1&track=mesa&car=ra
 
 - Choose **1, 2, 3, 4, 5, 8 or 10 laps**. The default is three.
 - **Easy, Normal, Hard and Expert** change how fast your rivals take bends, how hard they accelerate and how quickly they change lanes. They look for room before passing and try to clear the other car before moving back.
-- The Puma and McLaren keep their liveries. Set the paint for each other car separately. Switch cars to paint a rival. The browser saves your choices locally. A link with `?laps=1&difficulty=Hard` overrides those two saved settings when opened.
+- The Puma and McLaren keep their liveries. Set the paint for each other car separately. Switch cars to paint a rival. The browser saves your choices locally. A link with `?laps=1&difficulty=Hard` overrides only those two default settings.
 - The full garage has 13 choices. The Puma and McLaren are player cars. Each grid has 11 different cars. You start in eleventh. The other ten start in random order. Restart keeps this grid. Return to the garage for a new draw.
 
 ### Race items
@@ -419,7 +436,12 @@ by **shunqi**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 It is an original model with McLaren-inspired livery, not a scanned or
 official McLaren chassis. The game resizes some textures for delivery,
 rescales the model and splits the wheel and aero blade meshes for animation.
-The steering wheel, gloves and lamps use extra Three.js geometry.
+The cockpit view adds a curved carbon halo, instrument surround, mirror
+housings and tire markings. The hands follow the wheel and the shift paddles.
+With the rear view on, both side mirrors show their side of the road behind you.
+The fabric in `assets/mclaren/glove.webp` is an original texture made for
+Octane GP with OpenAI image generation and converted to WebP. The steering
+wheel, gloves and lamps use extra Three.js geometry.
 The race GLB is unchanged. The garage copy has fewer triangles and smaller textures.
 
 The Three.js r160 loader and geometry utilities are under the existing
@@ -436,9 +458,23 @@ Sunset panorama with a separate sun disc and warm light.
 
 ### Lakeside GP and Alpine Pass art credits
 
-Alpine Pass reuses the pine, fir and rock textures below. Its shaders add snow
-to branches and ledges. The route, viaduct, ski lifts, village and signs use
-original Three.js geometry and canvas drawings.
+Lakeside GP uses four original textures made for Octane GP with OpenAI
+image generation and converted to WebP in `assets/lakeside/`. The game
+wraps `woodland` around the distant shore. It maps `granite` onto the rock
+faces and `verge` onto small groups of roadside plants. The road combines
+`tarmac` with the existing normal and roughness maps and adds rubber marks.
+On all courses, shadows fade out at the edge of the sun's coverage.
+Thin branches keep more of their shape in the distance.
+
+Alpine Pass uses nine original textures generated for Octane GP with OpenAI
+image generation. The game loads the WebP copies in `assets/alpine/`.
+The three panoramas (`valley`, `vista` and `glacier`) wrap around the course.
+`snow` and `powder` cover the road and banks. The game blends `slate` with
+snow on rock ledges and uses `timber` on the chalets. `fir` and `spectators`
+are transparent cutouts. The trees use crossed planes that cast shadows.
+The stone barriers also use the Rock Face 03 texture credited below.
+The route, viaduct, ski lifts, village and signs use original Three.js
+geometry and canvas drawings.
 
 These [Poly Haven assets](https://polyhaven.com/license) use **CC0**. They can be
 modified and redistributed, including for commercial use.

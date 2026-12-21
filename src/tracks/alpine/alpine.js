@@ -8,6 +8,7 @@ import { raceCrews } from '../event-detail.js';
 import { addRoadFurniture } from '../landscapes.js';
 import { bridge, gallery, at } from './sites.js';
 import { valley } from './land.js';
+import { roadside } from './roadside.js';
 import { resort } from './resort.js';
 
 const width=COURSES.alpine.width;
@@ -17,41 +18,45 @@ const steel=0x637482,red=0xd53f25,white=0xe4f3ff,dark=0x263442;
 // plough banks fall away to the land mesh, or stop at the bridge kerb.
 function snowRoad(scene,track,texture,parts){
   const normalMap=texture('gravel-normal.jpg',true);
-  const road=new T.MeshStandardMaterial({map:packedSnow(),normalMap,
-    normalScale:new T.Vector2(.18,.18),roughness:.64,vertexColors:true,envMapIntensity:.34});
-  const snow=new T.MeshStandardMaterial({map:texture('concrete-diff.jpg'),normalMap,normalScale:new T.Vector2(.27,.27),
-    color:new T.Color(1.21,1.72,2.55),roughness:.91,vertexColors:true,envMapIntensity:.34});
+  const powder=texture('alpine/powder.webp');
+  const road=packedSnow(texture,powder,normalMap);
+  const snow=new T.MeshStandardMaterial({map:powder,normalMap,normalScale:new T.Vector2(.48,.48),
+    roughness:.91,vertexColors:true,envMapIntensity:.28});
+  const {bank,parapet,flush}=roadside(scene,texture,track,width,snow);
   ribbon(scene,track,48,(i,u)=>{
     const x=(u*2-1)*width;
     const line=.55*Math.sin(i*.023)+1.9*Math.tanh(track.kSmooth[i]*96);
     const tracks=(o)=>Math.exp(-((Math.abs(x-o)-.81)**2)/.19);
     const ruts=tracks(line)+.53*tracks(-line-1.2);
     const edge=alpineRoadEdgeFactor(x,width);
-    const shade=.61-.25*ruts+.32*edge+.037*Math.sin(x*3+i*.62);
-    return [x,ALPINE_ROAD_EDGE_HEIGHT*edge,u*1.54,shade];
+    const shade=.86-.36*ruts+.12*edge+.046*Math.sin(x*3+i*.62);
+    return [x,ALPINE_ROAD_EDGE_HEIGHT*edge,x/width,shade];
   },road).name='racing-surface';
   for(const side of [-1,1]){
     ribbon(scene,track,12,(i,u)=>{
       const t=side===1?u:1-u;
       const {lateral,height,distance}=alpineShoulderProfile(i,t,side,width);
-      return [lateral,height,t*2,.78+.12*Math.cos(distance*.7+i*.35)];
+      return [lateral,height,t*3.7,.87+.11*Math.cos(distance*.7+i*.35)];
     },snow);
     for(let i=0;i<track.N;i++){
       if(i>=bridge[0]&&i<=bridge[1]||i>=gallery[0]&&i<=gallery[1])continue;
       const point=(x,y)=>at(track,i,side*x,y);
+      bank(i,side);
       if(i%4===0){
-        parts.block(point(width+.35,.94),.081,2.13,.081,red);
-        parts.block(point(width+.35,1.75),.088,.24,.088,white);
+        parts.block(point(width+.16,.92),.06,2.04,.06,0xb62619);
+        for(const h of [.89,1.55])parts.block(point(width+.16,h),.065,.31,.065,white);
       }
       const exposed=i>=370&&i<=1215&&track.right[i].z*side>0;
       const bend=track.kAbs[i]>.009&&Math.sign(track.kSmooth[i])===side;
-      if(exposed||bend){
+      if(exposed){
+        parapet(i,side);
+      }else if(bend){
         for(const h of [.67,.96]){
           parts.beam(point(width+.44,h),at(track,i+1,side*(width+.44),h),.115,.23,steel);
         }
         parts.block(point(width+.55,.44),.14,1.38,.14,dark);
-        parts.lamp(point(width+.41,1.09),.17,.097,.11,track.yaw[i],.53,0xff6320);
-      }else if(i<54||i>1868||i%91<16){
+        parts.block(point(width+.41,1.09),.13,.08,.08,0xe07a36,track.yaw[i]);
+      }else if(i<54||i>1868||i%91<16&&(i<370||i>1215)){
         const metal=i<54||i>1868;
         const x=width+1.65;
         parts.block(point(x,.65),.11,2,.11,metal?steel:0x593a23);
@@ -61,6 +66,7 @@ function snowRoad(scene,track,texture,parts){
       }
     }
   }
+  flush();
 }
 
 function crossings(track,{block,beam,lamp}){
@@ -105,11 +111,13 @@ function crossings(track,{block,beam,lamp}){
 }
 
 export function buildAlpine(scene,track,light,sun,lights,low,conditions,grid){
-  const loader=new T.TextureLoader();
+  const loader=new T.TextureLoader(),textures=new Map();
   function texture(name,linear=false){
+    if(textures.has(name))return textures.get(name);
     const map=loader.load('./assets/'+name);
     map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=low?2:8;
     if(!linear)map.colorSpace=T.SRGBColorSpace;
+    textures.set(name,map);
     return map;
   }
   Object.assign(light.shadow.camera,{near:228,far:520,left:-86,right:86,top:86,bottom:-86});
@@ -117,12 +125,12 @@ export function buildAlpine(scene,track,light,sun,lights,low,conditions,grid){
   light.shadow.normalBias=.023;light.shadow.bias=-.00007;
   const parts=structures(scene);
   snowRoad(scene,track,texture,parts);
-  const {sample:ground,terrainGrid}=valley(scene,track,low,conditions,parts,texture);
+  const {sample:ground,terrainGrid}=valley(scene,track,low,conditions,texture);
   crossings(track,parts);
   const lifts=resort(scene,track,lights,parts,ground,low,grid);
   parts.flush();
   addRoadFurniture(scene,track,width,false);
-  const wave=raceCrews(scene,track,width,'alpine',low);
+  const wave=raceCrews(scene,track,width,'alpine',low,texture('alpine/spectators.webp'));
   const fall=conditions.weather==='rain'?null:snowfall(scene,low);
   let reflect;
   return {

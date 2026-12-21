@@ -2,7 +2,7 @@ import {cockpit} from './mclaren-cockpit.js';
 import {loadModel,reflectCoat,reflectionProbe} from './vehicle-finish.js';
 import {
   BoxGeometry, CircleGeometry, TorusGeometry, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
-  Box3, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Vector3 } from 'three';
+  SRGBColorSpace, TextureLoader, Box3, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Vector3 } from 'three';
 
 const asset = './assets/vehicle-previews/mclaren-mcl39.glb';
 
@@ -110,7 +110,7 @@ function lacquer(material,lighting) {
 
 // Keep the original normal, metal and roughness maps. The paint gets a
 // second, smooth specular layer. The carbon and rubber stay more diffuse.
-function finish(car,model){
+function finish(car,model,trim){
   const paint=new Set(['main_body','rear_wing','front_wing','halo','mirror','cam_tbone_misc','front_wheel_windlet']);
   const coats=[],rubber=[];
   const materials=new Map();
@@ -207,11 +207,22 @@ function finish(car,model){
     for(const m of rubber)m.normalScale.setScalar(.46-.39*spin);
   };
   let capture;
-  car.trackReflections=(renderer,scene,sun)=>capture??=reflectionProbe(renderer,scene,car.group,coats,sun,lacquer);
+  if(trim)coats.push(trim.paint);
+  car.trackReflections=(renderer,scene,sun)=>capture??=reflectionProbe(renderer,scene,car.group,coats,sun,(m,lighting)=>{
+    if(m===trim?.paint)trim.reflections(lighting);
+    else lacquer(m,lighting);
+  });
 }
 
 export async function fitMcLaren(car, anisotropy, progress, preview=false) {
-  const scene=await loadModel(asset,anisotropy,progress,preview);
+  const [scene,gloves]=await Promise.all([
+    loadModel(asset,anisotropy,progress,preview),
+    preview?null:new TextureLoader().loadAsync('./assets/mclaren/glove.webp')
+  ]);
+  if(gloves){
+    gloves.colorSpace=SRGBColorSpace;
+    gloves.anisotropy=Math.min(8,anisotropy);
+  }
   const front = scene.getObjectByName('front_tire_8');
   const rear = scene.getObjectByName('rear_tire_7');
   if (!front || !rear || !car.chassis) throw new Error('Missing McLaren body or axle rig');
@@ -248,7 +259,8 @@ export async function fitMcLaren(car, anisotropy, progress, preview=false) {
   car.group.scale.x=car.v.width/2.117;
   car.chassis.add(body);
   for(const {old,art,winglet} of mounts)fitWheel(car,old,art,winglet);
-  if(!preview)cockpit(car);
-  finish(car,body);
+  const trim=preview?null:cockpit(car,gloves);
+  if(!preview)car.driverParts.push(...body.children.filter(o=>o.name==='halo'));
+  finish(car,body,trim);
   car.group.userData.vehicleArt='mclaren';
 }

@@ -23,7 +23,11 @@ export function createDrivingCamera(camera, G, player) {
     reset();
   }
 
-  function setDrivingFov(degrees) {
+  function setDrivingFov(degrees,raiseView=false) {
+    // An off-centre lens keeps the road and the shift lights in frame
+    // together without tilting the driver's head or the mirror camera.
+    if(raiseView&&!camera.view?.enabled)camera.setViewOffset(camera.aspect,1,0,-.108,camera.aspect,1);
+    else if(!raiseView&&camera.view?.enabled)camera.clearViewOffset();
     if(Math.abs(camera.fov-degrees)>.1){
       camera.fov=degrees;
       camera.updateProjectionMatrix();
@@ -61,12 +65,12 @@ export function createDrivingCamera(camera, G, player) {
       const mclaren=P.car.group.userData.vehicleArt==='mclaren';
       const [sx,sy,sz]=playerV.shellScale;
       const eye=tmpV2.copy(origin)
-        .addScaledVector(fwd,mclaren?.038:playerV.cock[1]*sz)
-        .addScaledVector(WORLD_UP,mclaren?1.063:playerV.cock[0]*sy);
+        .addScaledVector(fwd,mclaren?.273:playerV.cock[1]*sz)
+        .addScaledVector(WORLD_UP,mclaren?1.082:playerV.cock[0]*sy);
       eye.x += Math.cos(P.yaw)*(playerV.seatX||0)*sx;
       eye.z -= Math.sin(P.yaw)*(playerV.seatX||0)*sx;
       if(sdkPose){
-        eye.set((playerV.seatX||0)*sx,mclaren?1.063:playerV.cock[0]*sy,mclaren?-.038:-playerV.cock[1]*sz);
+        eye.set((playerV.seatX||0)*sx,mclaren?1.082:playerV.cock[0]*sy,mclaren?-.273:-playerV.cock[1]*sz);
         eye.add(seatOffset);
         P.car.group.localToWorld(eye);
         _q1.setFromEuler(_euler.set(stableAngles.pitch,stableAngles.yaw,stableAngles.roll,'YXZ'));
@@ -75,7 +79,7 @@ export function createDrivingCamera(camera, G, player) {
         sdkActive=true;
         camera.quaternion.copy(sdkOrientation);
         camera.position.copy(eye);
-        setDrivingFov(mclaren?69+7*vr:68+6*vr);
+        setDrivingFov(mclaren?50+4*vr:68+6*vr,mclaren);
         return;
       }
       if(P.car.pose){
@@ -98,7 +102,7 @@ export function createDrivingCamera(camera, G, player) {
       _q2.setFromEuler(_euler.set(slopePitch, 0, rollExtra, 'XYZ'));
       camera.quaternion.copy(_q1).multiply(_q2);
       camera.position.copy(eye);
-      setDrivingFov(mclaren?69+7*vr:puma?68+6*vr:72+16*vr);
+      setDrivingFov(mclaren?50+4*vr:puma?68+6*vr:72+16*vr,mclaren);
     } else {
       // Dampen the camera's angle relative to the car instead of lagging
       // behind its world position, which made the car shrink at high speed.

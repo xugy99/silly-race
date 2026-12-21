@@ -27,10 +27,10 @@ You need Python 3 and a browser with WebGL. Run this from the project folder.
 ./serve.sh
 ```
 
-Open the [local garage](http://127.0.0.1:8123/) or jump straight to a setup.
+Open the [local garage](http://127.0.0.1:8123/) for McLaren at Lakeside, Simcade Sport, clear daylight, sound and motion blur on. Add URL parameters only to override the defaults.
 
-- [McLaren at Lakeside GP](http://127.0.0.1:8123/?car=mclaren&track=lake&time=dusk&demo=0&sharp=1&items=off&mute=1)
-- [Puma on Alpine Pass](http://127.0.0.1:8123/?car=puma&track=alpine&time=day&items=off&mute=1)
+- [Lakeside GP at dusk, muted](http://127.0.0.1:8123/?time=dusk&mute=1)
+- [Puma on Alpine Pass](http://127.0.0.1:8123/?car=puma&track=alpine)
 - [All cars and tracks](http://127.0.0.1:8123/?full=1)
 
 Press **Ctrl+C** in the terminal to stop the server.

@@ -95,6 +95,7 @@ export async function fitPuma(car,anisotropy,progress,preview=false){
         }
         mesh.material=new T.MeshStandardMaterial({color:0x141820,roughness:.9});
         mesh.castShadow=false;
+        car.driverParts.push(mesh);
         break;
       case 'dummy_material_2.001': {
         const paint=new T.MeshPhysicalMaterial({
@@ -163,9 +164,13 @@ export async function fitPuma(car,anisotropy,progress,preview=false){
   if(!coats.some(m=>m.map) || !cabin.length || car.spinners.some(w=>w.children.length!==2)){
     throw Error('Missing Puma livery, cockpit or wheel parts');
   }
-  cockpit(car,cabin,preview);
+  const cabinEnv={value:null};
+  cockpit(car,cabin,preview,cabinEnv);
   if(sideWindow)car.interior.push(sideWindow);
   let capture;
-  car.trackReflections=(renderer,scene,sun)=>capture??=reflectionProbe(renderer,scene,car.group,coats,sun,trackFinish);
+  car.trackReflections=(renderer,scene,sun)=>capture??=reflectionProbe(renderer,scene,car.group,coats,sun,(material,lighting)=>{
+    cabinEnv.value=lighting.trackEnv.value;
+    trackFinish(material,lighting);
+  });
   car.group.userData.vehicleArt='puma';
 }

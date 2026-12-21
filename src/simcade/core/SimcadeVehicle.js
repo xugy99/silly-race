@@ -150,9 +150,11 @@ export class SimcadeVehicle {
    * @param {number} [controlInputs.handbrake] - 0..1
    * @param {boolean} [controlInputs.hybridOverride] - Activate 2026 F1 MGU-K Override Boost
    * @param {boolean} [controlInputs.activeAeroXMode] - Optional explicit X-Mode hold
+   * @param {number} [controlInputs.rallySlipTargetDeg] - Optional per-frame Sport rally slide target
    */
   setInputs(controlInputs) {
     Object.assign(this.inputs, controlInputs);
+    this.inputs.rallySlipTargetDeg=Number.isFinite(controlInputs.rallySlipTargetDeg) ? clamp(controlInputs.rallySlipTargetDeg,16,34) : undefined;
     for (const key of ['throttle', 'brake', 'steer', 'handbrake']) {
       const value = this.inputs[key];
       this.inputs[key] = Number.isFinite(value) ? clamp(value, key === 'steer' ? -1 : 0, 1) : 0;

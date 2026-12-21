@@ -58,7 +58,7 @@ export function createSimcadeDriver({ presetId, raycast, onAnomaly = console.war
     input = normalizeDriverInput(controls);
     sdk.setInputs({
       throttle: input.throttle, brake: input.brake, steer: input.steering,
-      handbrake: input.handbrake, activeAeroXMode: input.aeroRequest
+      handbrake: input.handbrake, activeAeroXMode: input.aeroRequest, rallySlipTargetDeg: input.rallySlipTargetDeg
     });
   }
 

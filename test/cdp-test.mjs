@@ -6,11 +6,14 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
 const PORT = Number(process.env.OCTANE_DEBUG_PORT || 9333);
-const TARGET = process.env.OCTANE_URL || 'http://127.0.0.1:8123/index.html?lowfx=1';
+const TARGET = process.env.OCTANE_URL || 'http://127.0.0.1:8123/index.html?engine=arcade&lowfx=1&blur=0';
 const expected = new URL(TARGET).searchParams;
 const solo=expected.get('full')!=='1';
 const puma=expected.get('car')==='puma';
 const soloCar=puma?'puma':'mclaren';
+// Check both halves of the gear readout in the lower part of the view.
+// The halo, wheel rim and gloves must leave both sight lines clear.
+const mclarenDisplay=`[-.71,-.78].every(y=>__game.pick(0,y)[0]?.name==='McLaren instruments')`;
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PROFILE = '/tmp/f1gp-cdp-profile-' + Date.now() + '-' + process.pid;
 
@@ -96,6 +99,7 @@ async function waitJs(expr, timeoutMs, label) {
     if (v) return v;
     await sleep(400);
   }
+  console.error('Browser diagnostics at timeout:',JSON.stringify({exceptions,consoleErrs}));
   throw new Error('TIMEOUT waiting for: ' + label);
 }
 async function key(type, k, code, vk) {
@@ -259,23 +263,26 @@ if(process.env.OCTANE_SDK_ITEMS&&!solo){
   await evalJs("__game.select('"+selection[1]+"')");
   await waitJs(loaded+"&&__game.vehicleArt==='"+selection[1]+"'&&document.getElementById('useItems').disabled&&!document.getElementById('useItems').checked",15000,'SDK item lock restored');
 }
-let sdkMode=expected.get('engine')==='simcade'&&['mclaren','puma'].includes(selection[1])&&['lake','alpine'].includes(selection[0]);
+let sdkMode=(expected.get('engine')??'simcade')==='simcade'&&expected.get('mode')!=='fun'&&['mclaren','puma'].includes(selection[1])&&['lake','alpine'].includes(selection[0]);
 if(process.env.OCTANE_SDK_SETUP){
   const setup="document.getElementById('pumaSetup')";
   const recommended=COURSES[selection[0]].snow?'snow':'tarmac';
   if(!await evalJs(`${setup}.offsetWidth>0 && ${setup}.value==='${recommended}'`))throw Error('Initial Puma recommendation');
-  await evalJs("__game.selectCourse('"+(selection[0]==='alpine'?'lake':'alpine')+"')");
-  if(await evalJs(setup+'.value')!==recommended)throw Error('Track switch lost saved setup');
+  const other=selection[0]==='alpine'?'lake':'alpine';
+  await evalJs(`__game.selectCourse('${other}')`);
+  if(await evalJs(setup+'.value')!==(other==='alpine'?'snow':'tarmac'))throw Error('Setup did not adapt to the track');
   await evalJs(`${setup}.value='gravel';${setup}.dispatchEvent(new Event('change'))`);
+  await evalJs(`__game.selectCourse('${selection[0]}')`);
+  if(await evalJs(setup+'.value')!=='gravel')throw Error('Explicit setup not retained during this session');
   await send('Page.reload');
   await sleep(1000);
   await waitJs("window.__game?.ready && "+loaded+" && __game.vehicleArt==='puma'",55000,'reload saved setup');
-  if(await evalJs(setup+'.value')!=='gravel')throw Error('Setup not persisted');
+  if(await evalJs(setup+'.value')!==recommended)throw Error('Setup leaked into a fresh launch');
   await evalJs("__game.select('mclaren')");
   if(await evalJs(setup+'.offsetWidth'))throw Error('Puma setup visible on McLaren');
   await evalJs("__game.select('puma')");
   await waitJs(loaded+" && __game.vehicleArt==='puma'",55000,'Puma restored');
-  if(await evalJs(setup+'.value')!=='gravel')throw Error('Car switch lost setup');
+  if(await evalJs(setup+'.value')!==recommended)throw Error('Car switch lost route recommendation');
   console.log('Puma recommendation, track/car changes and reload passed');
 }
 if(process.env.OCTANE_SDK_ASSIST_UI){
@@ -288,12 +295,12 @@ if(process.env.OCTANE_SDK_ASSIST_UI){
   await send('Page.reload');
   await sleep(1000);
   await waitJs("window.__game?.ready && "+loaded+" && __game.vehicleArt==='"+selection[1]+"'",55000,'reload assist settings');
-  if(!await evalJs(`${mode}.value==='pro' && document.querySelector('[data-assist=tc]').value==='0.25'`))throw Error('Assist selection not saved');
+  if(!await evalJs(`${mode}.value==='sport'`))throw Error('Previous assist choice leaked into a fresh launch');
   await evalJs("__game.select('"+(puma?'mclaren':'puma')+"')");
   if(await evalJs(mode+'.value')!=='sport')throw Error('Assists shared across cars');
   await evalJs("__game.select('"+selection[1]+"')");
   await waitJs(loaded+" && __game.vehicleArt==='"+selection[1]+"'",55000,'restore original car assists');
-  if(await evalJs(mode+'.value')!=='pro')throw Error('Car switch lost assist mode');
+  if(await evalJs(mode+'.value')!=='sport')throw Error('Car switch lost default assist mode');
   if(!solo){
     await evalJs("__game.select('f1')");
     if(await evalJs(panel+'.offsetWidth'))throw Error('SDK assists visible in Arcade');
@@ -404,9 +411,31 @@ const previews=await evalJs(modelRequests);
 if(previews.some(([file])=>!file.endsWith('-garage.glb')))throw Error('Full model in garage '+JSON.stringify(previews));
 if(solo && (previews.length!==2||new Set(previews.map(([f])=>f)).size!==2))throw Error('Preview cache missed '+JSON.stringify(previews));
 console.log('Garage GLBs',previews);
+if(process.env.OCTANE_LOADING_FAILURE){
+  await evalJs(`(()=>{for(const method of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
+    const original=WebGL2RenderingContext.prototype[method];
+    WebGL2RenderingContext.prototype[method]=function(...args){
+      if(document.getElementById('loadStep').textContent==='Rendering the first frame')
+        throw Error('Injected first-frame failure');
+      return original.apply(this,args);
+    };
+  }})()`);
+}
 console.log('2) pressing ENTER to start...');
 await key('keyDown', 'Enter', 'Enter', 13);
 await key('keyUp', 'Enter', 'Enter', 13);
+if(process.env.OCTANE_LOADING_FAILURE){
+  await waitJs("!document.getElementById('err').classList.contains('hidden')",55000,'first-frame error recovery');
+  const failure=await evalJs(`(()=>{const err=document.getElementById('err');return {
+    message:err.textContent,loading:!document.getElementById('loading').classList.contains('hidden'),
+    buttons:[...err.querySelectorAll('button')].map(b=>b.textContent),mode:__game.mode
+  };})()`);
+  if(!failure.message.includes('Rendering the first frame: Injected first-frame failure')||failure.loading||failure.mode!=='boot'||
+    !failure.buttons.includes('Retry')||(!expected.has('lowfx')&&!failure.buttons.includes('Retry with reduced graphics')))
+    throw Error('Start failure did not expose recovery '+JSON.stringify(failure));
+  console.log('First-frame error surfaced rather than hanging',failure);
+  process.exit(0);
+}
 await waitJs("__game.mode === 'countdown'", 55000, 'countdown mode');
 await waitJs(loaded,55000,'track loading finished');
 const raceModels=(await evalJs(modelRequests)).filter(([name])=>!name.endsWith('-garage.glb'));
@@ -454,6 +483,44 @@ if(!sdkMode&&process.env.OCTANE_SDK_LAYOUT){
   await evalJs("__game.pressKey('KeyT');__game.pressKey('KeyY')");
   if(!await evalJs("!__game.playerTelemetry.visible&&__game.playerTelemetry.history.size===0&&!document.getElementById('physicsDebug')"))throw Error('Simcade UI leaked into Arcade');
   console.log('Arcade telemetry and developer debug remain disabled');
+}
+if(process.env.OCTANE_RALLY_ASSIST){
+  await evalJs("__game.autopilot(false);__game.setCamera('chase');__game.setTimeScale(4)");
+  await key('keyDown','b','KeyB',66);await key('keyUp','b','KeyB',66);
+  await waitJs('__game.player.assist',2000,'B key enables rally assist');
+  await evalJs(`(()=>{
+    const length=__game.trackLength();let lastS=__game.player.s,lastTime=__game.time,wasSliding=false;
+    const result=window.rallyAssist={length,distance:0,time:0,maxLat:0,maxSpeed:0,maxSlip:0,driftSeconds:0,drifts:0,longestDrift:0,currentDrift:0,handbrakeSeconds:0,barriers:0,rescues:0,done:false};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>{
+      if(result.done)return [];
+      const p=__game.player,t=__game.driverTelemetry;
+      const dt=Math.max(0,__game.time-lastTime);lastTime=__game.time;
+      result.distance+=(p.s-lastS+1.5*length)%length-length*.5;lastS=p.s;
+      result.time+=dt;result.maxLat=Math.max(result.maxLat,Math.abs(p.lat));
+      result.maxSpeed=Math.max(result.maxSpeed,Math.abs(p.speed)*3.6);
+      const beta=Math.abs(p.drift)*180/Math.PI;
+      result.maxSlip=Math.max(result.maxSlip,beta);
+      if(beta>10){
+        result.driftSeconds+=dt;result.currentDrift+=dt;result.longestDrift=Math.max(result.longestDrift,result.currentDrift);
+        if(!wasSliding){result.drifts++;wasSliding=true;}
+      }else {result.currentDrift=0;if(beta<5)wasSliding=false;}
+      if(t.input.handbrake>.1)result.handbrakeSeconds+=dt;
+      result.barriers=__game.barrierHitCount??0;result.rescues=__game.rescue?.count??0;
+      if(result.distance>=length||result.time>650||result.rescues>0||result.maxLat>5.05)result.done=true;
+      return [];
+    }});
+  })()`);
+  const result=await waitJs('window.rallyAssist?.done&&window.rallyAssist',300000,'B-key rally assist full circuit');
+  await evalJs('delete navigator.getGamepads;__game.setTimeScale(1)');
+  console.log('Production B-key rally assist',result);
+  if(result.distance<result.length||result.rescues||result.barriers||result.drifts<3||result.handbrakeSeconds<=.3||result.driftSeconds<=1||(sdkMode&&(result.time>=370||result.longestDrift<6||result.driftSeconds<28||result.maxSlip<25||result.maxLat>=4.2)))
+    throw Error('Rally assist did not complete a controlled drift circuit');
+  await key('keyDown','b','KeyB',66);await key('keyUp','b','KeyB',66);
+  await waitJs('!__game.player.assist&&__game.driverTelemetry.input.handbrake===0&&__game.driverTelemetry.input.rallySlipTargetDeg===undefined',2000,'manual takeover releases auto handbrake and slide demand');
+  await shot('rally-assist-verified');
+  const errors=[...(await evalJs('__game.errors')||[]),...exceptions,...consoleErrs.filter(e=>!e.includes('favicon'))];
+  if(errors.length)throw Error(JSON.stringify(errors));
+  process.exit(0);
 }
 if(process.env.OCTANE_WHEEL_VISUALS){
   await evalJs("__game.setTimeScale(2);__game.autopilot(false);__game.setCamera('chase')");
@@ -684,7 +751,9 @@ if(sdkMode){
       return measurements;
     })()`);
     if(alignment.length!==4||alignment.some(v=>v.position>.0001||v.rotation<.99999))throw Error('SDK visual wheels out of sync '+JSON.stringify(alignment));
-    await waitJs(`[-.26,-.32,-.38,-.44,-.50].some(y=>__game.pick(0,y)[0]?.name==='${puma?'Puma':'McLaren'} instruments')`,3000,'SDK cockpit display');
+    await waitJs(puma
+      ? `[-.26,-.32,-.38,-.44,-.50].some(y=>__game.pick(0,y)[0]?.name==='Puma instruments')`
+      : mclarenDisplay,3000,'SDK cockpit display');
     await evalJs('__game.setCamera("chase")');await sleep(300);await shot(puma?'sdk-puma-chase':'sdk-mclaren-chase');
     await evalJs('__game.setCamera("cockpit")');await sleep(200);
     console.log('SDK body and four visual wheel poses aligned with interpolated state',alignment);
@@ -1580,9 +1649,7 @@ if(puma){
   await waitJs(`[-.26,-.32,-.38,-.44,-.50].some(y=>
     __game.pick(0,y)[0]?.name==='Puma instruments')`,3000,'visible Puma display');
 }else if(solo){
-  // The halo must not cover the wheel display.
-  await waitJs(`[-.38,-.44,-.50,-.56,-.62].some(y=>
-    __game.pick(0,y)[0]?.name==='McLaren instruments')`,3000,'visible steering wheel');
+  await waitJs(mclarenDisplay,3000,'visible steering wheel');
 }
 await shot('3-race-cockpit');
 if(await evalJs("document.querySelector('#speedo').offsetWidth"))throw Error('Duplicate instruments in cockpit');
@@ -1592,6 +1659,13 @@ for (const visible of [!mirrorDefault, mirrorDefault]) {
   await key('keyDown', 'v', 'KeyV', 86);
   await key('keyUp', 'v', 'KeyV', 86);
   await waitJs('__game.mirror===' + visible, 3000, 'toggle rear-view mirror');
+  if(await evalJs("['mclaren','puma'].includes(__game.vehicleArt)")){
+    await waitJs(`(()=>{
+      let live=false;
+      __game.vehicleGroup.traverse(o=>{if(o.material?.map?.isRenderTargetTexture)live=true;});
+      return live===${visible};
+    })()`,3000,'side mirrors follow the live rear-view toggle');
+  }
 }
 console.log('   cockpit fps sample',await evalJs('__game.player.fps'));
 

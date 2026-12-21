@@ -1,4 +1,5 @@
 import { setConditions } from '../render/conditions.js';
+import { prepareScenery } from '../render/scenery.js';
 import { buildLakeside } from './lakeside/lakeside.js';
 import { buildAlpine } from './alpine/alpine.js';
 import { buildClassicCourse } from './classic-course.js';
@@ -7,6 +8,7 @@ import { gravelMarks } from '../render/gravel-marks.js';
 // Build only the selected course and reuse it across race restarts.
 export function createCourseWorld(options) {
   const { scene, renderer, track, courseKey, dirLight, sun, LOWFX, conditions } = options;
+  const existing = new Set(scene.children);
   const startLights = [];
   const rain=conditions.weather==='rain';
   const alpine=courseKey==='alpine';
@@ -15,6 +17,7 @@ export function createCourseWorld(options) {
   const classic=scenic?null:buildClassicCourse({ ...options, startLights });
   const tireMarks=scenic?gravelMarks(scene,track,false,!alpine,alpine,rain):classic.tireMarks;
   const atmosphere=setConditions(options);
+  const followSun=prepareScenery(scene.children.filter(item=>!existing.has(item)),dirLight,sun,LOWFX);
 
   function setStartLights(on, go) {
     for (let i = 0; i < startLights.length; i++) {
@@ -35,9 +38,7 @@ export function createCourseWorld(options) {
     frame(subject, player, time, camera, weatherTime) {
       const covered=scenic?.covered?.(subject.idx)??false;
       atmosphere(subject,weatherTime,covered);
-      dirLight.target.position.copy(subject.pos);
-      if (scenic) dirLight.target.position.addScaledVector(track.tan[subject.idx], 30);
-      dirLight.position.copy(dirLight.target.position).addScaledVector(sun, 380);
+      followSun(subject.pos,scenic&&track.tan[subject.idx]);
       scenic?.frame(player, time, camera, weatherTime, covered);
       classic?.frame(subject, time);
     }
