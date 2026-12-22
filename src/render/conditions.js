@@ -5,11 +5,11 @@ import { scatter, seeded, paintTexture } from '../shared/art.js';
 // driver's time selection controls the sky, light and road independently.
 export function setConditions({scene,track,renderer,conditions,courseKey,night:cityCourse,LOWFX,dirLight,sun,sunSprite,CFG}){
   const {time,weather}=conditions;
-  const rain=weather==='rain',night=time==='night';
+  const rain=weather==='rain',snow=weather==='snow',night=time==='night';
   const originalTime=courseKey==='lake'||courseKey==='mesa'?'dusk':'day';
-  if(rain||night||cityCourse||courseKey==='alpine'||time!==originalTime){
+  if(rain||snow||night||cityCourse||courseKey==='alpine'||time!==originalTime){
     if(sunSprite)sunSprite.visible=false;
-    replaceSky(scene,renderer,dirLight,sun,time,rain,LOWFX,courseKey);
+    replaceSky(scene,renderer,dirLight,sun,time,weather,LOWFX,courseKey);
   }
   const spacing=6; // Both route sample counts are multiples of twelve for alternating masts.
   const lamps=night?floodlights(scene,track,CFG.trackHalfWidth,spacing,LOWFX):null;
@@ -21,23 +21,24 @@ export function setConditions({scene,track,renderer,conditions,courseKey,night:c
   };
 }
 
-function replaceSky(scene,renderer,key,sun,time,rain,low,courseKey){
+function replaceSky(scene,renderer,key,sun,time,weather,low,courseKey){
+  const snow=weather==='snow',overcast=weather!=='clear',rain=weather==='rain';
   const night=time==='night',dusk=time==='dusk';
   const fill=scene.children.find(o=>o.isHemisphereLight);
   const old=scene.getObjectByName('sky');
   if(old)scene.remove(old);
   sun.set(.47,night?.52:dusk?.115:1.25,.88).normalize();
-  key.color.set(night?0xafcaff:rain?0xd4e2ff:dusk?0xffa366:0xfff2df);
-  key.intensity=night?.84:rain?.96:dusk?3.1:3.55;
-  key.castShadow=!low&&!rain&&!night;
-  fill.color.set(night?0x98baff:rain?0xc9d7ef:0xc8e1ff);
+  key.color.set(night?0xafcaff:overcast?0xd4e2ff:dusk?0xffa366:0xfff2df);
+  key.intensity=night?.84:snow?1.8:rain?.96:dusk?3.1:3.55;
+  key.castShadow=!low&&!overcast&&!night;
+  fill.color.set(night?0x98baff:overcast?0xc9d7ef:0xc8e1ff);
   fill.groundColor.set(night?0x574d69:dusk?0x99695c:0x858b97);
-  fill.intensity=night?.63:rain?1.44:1.16;
-  scene.fog.color.set(night?0x17243c:rain?(dusk?0x89808c:0x8899ac):dusk?0xd79274:0xaacbe1);
-  scene.fog.density=rain?.0058:night?.0039:.0019;
+  fill.intensity=night?.63:snow?1.6:rain?1.44:1.16;
+  scene.fog.color.set(night?0x17243c:snow?0x8999ad:rain?(dusk?0x89808c:0x8899ac):dusk?0xd79274:0xaacbe1);
+  scene.fog.density=snow?(night?.0045:.0033):rain?.0058:night?.0039:.0019;
   // Retain contrast in the in-world hills in front of the distant ridge.
   if(courseKey==='lake'&&!night)scene.fog.density=rain?.00115:.00072;
-  if(courseKey==='alpine'&&time==='day'&&!rain){
+  if(courseKey==='alpine'&&time==='day'&&!overcast){
     scene.fog.color.set(0x879ab6);
     scene.fog.density=.00125;
     sun.set(.72,.89,.84).normalize();
@@ -49,7 +50,7 @@ function replaceSky(scene,renderer,key,sun,time,rain,low,courseKey){
     side:T.BackSide,depthWrite:false,
     uniforms:{
       sun:{value:sun},clouds:{value:scene.environment?.isDataTexture?scene.environment:null},
-      horizon:{value:scene.fog.color},rain:{value:rain},night:{value:night},dusk:{value:dusk}
+      horizon:{value:scene.fog.color},overcast:{value:overcast},snow:{value:snow},night:{value:night},dusk:{value:dusk}
     },
     vertexShader:`
       varying vec3 ray;
@@ -61,21 +62,21 @@ function replaceSky(scene,renderer,key,sun,time,rain,low,courseKey){
       varying vec3 ray;
       uniform sampler2D clouds;
       uniform vec3 sun,horizon;
-      uniform bool rain,night,dusk;
+      uniform bool overcast,snow,night,dusk;
       void main(){
         vec3 d=normalize(ray);
         vec2 uv=vec2(fract(.46+atan(d.z,d.x)*.159155),.49+asin(d.y)*.31831);
         float mask=smoothstep(.09,.89,texture2D(clouds,uv).r);
-        bool clearDay=!night&&!rain&&!dusk;
+        bool clearDay=!night&&!overcast&&!dusk;
         float h=smoothstep(.0,clearDay?.38:.72,d.y);
         float s=max(0.,dot(d,sun));
-        vec3 high=night?vec3(.002,.005,.026):rain?vec3(.069,.093,.13):
+        vec3 high=night?vec3(.002,.005,.026):snow?vec3(.19,.24,.31):overcast?vec3(.069,.093,.13):
                   dusk?vec3(.033,.065,.19):vec3(.026,.179,.54);
-        vec3 cloud=night?vec3(.025,.04,.076):rain?vec3(.34,.395,.47):
+        vec3 cloud=night?vec3(.025,.04,.076):snow?vec3(.60,.66,.73):overcast?vec3(.34,.395,.47):
                    dusk?vec3(.84,.33,.18):vec3(1.28,1.41,1.56);
         vec3 c=mix(clearDay?vec3(.26,.57,1.05):horizon,high,h);
-        c=mix(c,cloud,mask*(rain?.94:clearDay?.35:.78)*smoothstep(.0,.18,d.y));
-        if(!rain){
+        c=mix(c,cloud,mask*(overcast?.94:clearDay?.35:.78)*smoothstep(.0,.18,d.y));
+        if(!overcast){
           vec3 light=night?vec3(.16,.24,.48):dusk?vec3(1.,.32,.09):vec3(.9,.94,1.);
           c+=light*((clearDay?.08:.26)*pow(s,8.)+.46*pow(s,130.)+8.*smoothstep(.99978,.99994,s));
           if(night){
@@ -233,7 +234,7 @@ function rainfall(scene,low,night){
       }`
   });
   const drops=new T.LineSegments(geometry,material);
-  drops.frustumCulled=false;drops.layers.set(1);drops.renderOrder=6;scene.add(drops);
+  drops.name='rainfall';drops.frustumCulled=false;drops.layers.set(1);drops.renderOrder=6;scene.add(drops);
   return (clock,speed,yaw,covered)=>{
     drops.visible=!covered;
     uniforms.clock.value=clock;

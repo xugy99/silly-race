@@ -36,10 +36,11 @@ export function roadSurface(course, weather) {
 }
 
 // Loose snow collects along the ploughed edges. Local ice forms in the
-// gallery and on the exposed bridge; keep a packed-snow lane alongside it.
+// gallery and on the exposed bridge, confined to short strips near the edges.
+// The normal racing line stays packed snow.
 export function alpineRoadSurface(segment, lateral, halfWidth) {
   if (Math.abs(lateral) > halfWidth - 1.6) return 'snow_loose';
-  if (segment >= gallery[0] + 8 && segment < gallery[1] - 8 && lateral < 0) return 'ice';
-  if (segment >= bridge[0] + 24 && segment < bridge[0] + 48 && lateral > 0) return 'ice';
+  if (segment >= gallery[0] + 16 && segment < gallery[0] + 24 && lateral <= -(halfWidth - 3.2)) return 'ice';
+  if (segment >= bridge[0] + 36 && segment < bridge[0] + 44 && lateral >= halfWidth - 3.2) return 'ice';
   return 'snow_packed';
 }
