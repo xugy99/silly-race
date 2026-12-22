@@ -36,6 +36,7 @@ import { COURSES } from './tracks/courses.mjs';
 import { makeTrackPreview } from './ui/track-preview.js';
 import { makeShowroom } from './ui/showroom.js';
 import { readLaunchOptions } from './race/launch-options.mjs';
+import { courseWeather } from './race/course-weather.mjs';
 import { DRIFT_MIN_SPEED } from './race/vehicle-physics.mjs';
 
 window.__errors = window.__errors || [];
@@ -71,6 +72,16 @@ const paintFor=kind=>colors[kind]??VEHICLES[kind].tint;
 
 const conditions={weather:launch.weather,time:launch.time??'dusk'};
 let chosenTime=launch.time;
+function updateWeather(){
+  const course=COURSES[courseKey];
+  conditions.weather=courseWeather(course,conditions.weather);
+  const control=document.getElementById('precipWeather');
+  const precip=courseWeather(course,'rain');
+  control.value=precip;
+  document.getElementById('precipIcon').setAttribute('href',precip==='snow'?'#snowflake':'#rain');
+  document.getElementById('precipLabel').textContent=precip==='snow'?'Snow':'Rain';
+  document.querySelector('input[name=weather][value='+conditions.weather+']').checked=true;
+}
 function updateTime(){
   conditions.time=chosenTime??(night?'night':courseKey==='lake'||courseKey==='mesa'?'dusk':'day');
   document.querySelector('input[name=time][value='+conditions.time+']').checked=true;
@@ -176,10 +187,11 @@ function setupRaceOptions(){
   try{saved=JSON.parse(localStorage.getItem('octane.setup')||'{}')||{};}catch{}
   const choices=Array.from(document.querySelectorAll('#raceSetup input[type=radio]'));
   updateTime();
-  choices.find(c=>c.name==='weather'&&c.value===conditions.weather).checked=true;
+  updateWeather();
   for(const control of choices)control.onchange=()=>{
     if(control.name==='time')chosenTime=control.value;
     conditions[control.name]=control.value;
+    if(control.name==='weather')updateWeather();
     save();
   };
   itemsRequested=!solo&&launch.items;
@@ -223,6 +235,7 @@ function selectCourse(key,direction=1){
   gravel=!!course.gravel;
   night=!!course.night;
   updateTime();
+  updateWeather();
   configureCourse(CFG, course);
   applyCourseSurface(VEHICLES, VEHICLE_ORDER, course);
   track=buildTrackData(course, CFG);
@@ -1072,6 +1085,11 @@ async function boot() {
     version:'2.4.0',
     releaseReel(){if(filming)renderer.forceContextLoss();},
     get settings(){return {...conditions,items:itemsEnabled,laps:CFG.laps,difficulty:document.getElementById('difficulty').value};},
+    get weatherEffects(){
+      const snow=scene.getObjectByName('snowfall'),rain=scene.getObjectByName('rainfall');
+      return {snow:!!snow,rain:!!rain,snowVisible:!!snow?.visible,rainVisible:!!rain?.visible,
+        fog:scene.fog.density,roadReflection:scene.getObjectByName('racing-surface')?.material.envMapIntensity};
+    },
     get course(){return courseKey;},
     get soundEnabled(){return AudioSys.enabled;},
     get engineAudio(){return {kind:AudioSys.voiceKind,status:AudioSys.voiceStatus,context:AudioSys.ctx?.state,

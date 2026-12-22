@@ -1,6 +1,7 @@
 // Headless Chrome CDP smoke test for Octane GP
 import {tour} from '../src/cinema/screenplay.mjs';
 import {COURSES} from '../src/tracks/courses.mjs';
+import {courseWeather} from '../src/race/course-weather.mjs';
 import {rpmFor,shiftLights} from '../src/vehicles/instruments.js';
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -179,7 +180,8 @@ if(!await evalJs(loaded+" && !document.querySelector('#menu').inert"))throw Erro
 await checkPicture();
 const settings=await evalJs('__game.settings');
 for(const name of ['weather','time']){
-  if(expected.has(name) && expected.get(name)!==settings[name])throw Error('Wrong '+name+' setting');
+  const value=name==='weather'?courseWeather(COURSES[expected.get('track')||'lake']||COURSES.lake,expected.get(name)):expected.get(name);
+  if(expected.has(name) && value!==settings[name])throw Error('Wrong '+name+' setting');
 }
 if(solo){
   await waitJs(`__game.vehicleArt==='${soloCar}'`,55000,'solo car model');
@@ -518,6 +520,25 @@ if(process.env.OCTANE_ENGINE_VOICE){
   const errors=[...(await evalJs('__game.errors')||[]),...exceptions,...consoleErrs.filter(e=>!e.includes('favicon'))];
   if(errors.length)throw Error(JSON.stringify(errors));
   console.log('Runtime engine audio',actual.audio,'offline PCM',offline);
+  process.exit(0);
+}
+if(process.env.OCTANE_WEATHER_SMOKE){
+  const state=await evalJs(`(()=>({weather:__game.settings.weather,course:__game.course,
+    effects:__game.weatherEffects,label:document.getElementById('precipLabel').textContent,
+    surface:__game.driverTelemetry?.wheels.map(w=>w.surfaceId)}))()`);
+  const expectedWeather=courseWeather(COURSES[state.course],expected.get('weather'));
+  if(state.weather!==expectedWeather||state.label!==(state.course==='alpine'?'Snow':'Rain')||
+    state.effects.snow!==(expectedWeather==='snow')||state.effects.rain!==(expectedWeather==='rain'))
+    throw Error('Weather does not match course '+JSON.stringify(state));
+  if(expectedWeather==='snow'&&(!state.effects.snowVisible||state.effects.roadReflection>0.3||
+    (sdkMode&&!state.surface.every(id=>id.startsWith('snow')||id==='ice'))))throw Error('Snow state incorrect '+JSON.stringify(state));
+  if(expectedWeather==='rain'&&(!state.effects.rainVisible||state.effects.roadReflection<1))throw Error('Rain regression '+JSON.stringify(state));
+  await evalJs("__game.autopilot(true);__game.setTimeScale(1);__game.setCamera('cockpit')");
+  await sleep(1000);await shot('weather-cockpit');
+  await evalJs("__game.setCamera('chase')");await sleep(1000);await shot('weather-chase');
+  const errors=[...(await evalJs('__game.errors')||[]),...exceptions,...consoleErrs.filter(e=>!e.includes('favicon'))];
+  if(errors.length)throw Error(JSON.stringify(errors));
+  console.log('Weather smoke',state);
   process.exit(0);
 }
 if(!sdkMode&&process.env.OCTANE_SDK_LAYOUT){

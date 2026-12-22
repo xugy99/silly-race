@@ -79,8 +79,8 @@ export function createRallyAutopilot({track,halfWidth,snow,maxSpeed,lateralAccel
     const entrySpeed=arcade?Math.sqrt(lateralAccel/Math.max(.001,candidate.peak))+.8:target+(aggressive?2.8:1.4);
     const entry=phase==='grip'&&spacing>38&&(lastExit===null||ahead(lastExit,player.s)>-3)&&
       !unsafe&&!mismatchedSnow&&edge<halfWidth-3.5&&
-      peak>=(snow?(aggressive?.015:.016):.014)&&Math.abs(here)>.009&&Math.sign(here)===Math.sign(bend)&&
-      candidate.distance>18&&candidate.turn>(aggressive?.25:.22)&&speed>(arcade?11:9.5)&&speed<entrySpeed&&speed<(aggressive?24:21)&&Math.abs(beta)<(aggressive?.12:.10)&&direction*steering>.035;
+      peak>=(snow?(aggressive?.014:.016):.014)&&Math.abs(here)>.009&&Math.sign(here)===Math.sign(bend)&&
+      candidate.distance>18&&candidate.turn>(aggressive?.24:.22)&&speed>(arcade?11:9.5)&&speed<entrySpeed&&speed<(aggressive?24:21)&&Math.abs(beta)<(aggressive?.12:.10)&&direction*steering>.035;
     if(entry){
       phase='entry';elapsed=0;side=direction;lastEntry=player.s;
       lastExit=(player.s+candidate.distance)%track.length;
@@ -99,7 +99,7 @@ export function createRallyAutopilot({track,halfWidth,snow,maxSpeed,lateralAccel
       const remaining=remainingBend(player.idx,side);
       // Release on the actual approach to the exit, or if safety demands
       // it. Never force the same end time on a hairpin and short bend.
-      const exitDistance=Math.max(4,speed*.55);
+      const exitDistance=Math.max(4,speed*(aggressive?.48:.55));
       const hasCorner=remaining.distance>exitDistance&&remaining.turn>.10;
       if(hasCorner&&!unsafe&&speed<=target+(aggressive?3.9:2.7)){
         const desiredSlip=arcade?clamp(.20+4*remaining.peak,.22,.30):aggressive?clamp(31*Math.PI/180-.05+3*remaining.peak,.17,31*Math.PI/180):clamp(.15+3*remaining.peak,.17,.23);
@@ -115,7 +115,7 @@ export function createRallyAutopilot({track,halfWidth,snow,maxSpeed,lateralAccel
         const limit=arcade?.72:aggressive?.60:.40;
         // Request a larger physical drift angle only with sufficient road margin.
         // Taper toward the exit and when lateral momentum is carrying us inward.
-        const rallySlipTargetDeg=16+15*clamp(remaining.turn/1.4,0,1)*
+        const rallySlipTargetDeg=20+15*clamp(remaining.turn/1.4,0,1)*
           clamp((margin-1.9)/2.6,0,1)*clamp(1-.12*Math.max(0,side*lateralVelocity-.5),.2,1);
         return {steering:clamp(turn,-limit,limit),throttle:power,brake:0,handbrake:0,
           ...(aggressive?{rallySlipTargetDeg}:{})};
