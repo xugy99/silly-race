@@ -74,7 +74,10 @@ export function pumaSurfacesForSetup(setupVariant, surfaces) {
   const result = { ...surfaces };
   for (const id of ['snow_ice', 'snow_packed', 'snow_loose', 'ice']) {
     const surface = { ...SURFACES[id], ...surfaces[id] };
-    if (Number.isFinite(surface.frictionMu)) result[id] = { ...surface, frictionMu: surface.frictionMu * 1.5 };
+    if (Number.isFinite(surface.frictionMu)) {
+      const multiplier = id === 'snow_packed' || id === 'snow_loose' ? 1.60 : 1.5;
+      result[id] = { ...surface, frictionMu: surface.frictionMu * multiplier };
+    }
   }
   return result;
 }

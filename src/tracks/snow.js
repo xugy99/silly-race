@@ -10,8 +10,11 @@ export function packedSnow(texture,powder,normalMap){
   });
   road.onBeforeCompile=shader=>{
     shader.uniforms.powder={value:powder};
+    shader.vertexShader='attribute float iceMask; varying float vIce;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\nvIce=iceMask;');
     shader.fragmentShader=`
       uniform sampler2D powder;
+      varying float vIce;
       float grit(vec2 cell){
         vec3 p=fract(cell.xyx*vec3(.11369,.12137,.13693));
         p+=dot(p,p.yzx+19.19);
@@ -33,20 +36,21 @@ export function packedSnow(texture,powder,normalMap){
       float scuff=texture2D(map,vec2(uv.x*1.37-drift,uv.y*.62+.3),-1.2).r;
       float grooves=scratches(vec2((uv.x+drift*.46)*298.,uv.y*1.54));
       float chips=scratches(uv*vec2(142.,68.)+scuff*.85);
-      float ice=max(.028,1.49*r+.64*scuff-.275+.37*grooves+.21*chips);
+      float rut=max(.19,1.18*r+.48*scuff-.07+.24*grooves+.13*chips);
       float loose=smoothstep(.36,.92,abs(uv.x)+.062*sin(uv.y*.59)+.41*(crust.r-.56)+chips*.19);
-      vec3 compacted=vec3(.86,.94,1.04)*ice;
-      diffuseColor.rgb*=mix(compacted,crust*1.09,loose);
+      vec3 compacted=mix(crust*1.04,vec3(.88,.94,1.0)*rut,.48);
+      vec3 frozen=vec3(.72,.84,.94)*max(.18,r*.91+scuff*.28);
+      diffuseColor.rgb*=mix(mix(compacted,crust*1.09,loose),frozen,smoothstep(.1,.9,vIce));
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=clamp(.37+.48*ice+.32*loose,.39,.93);
+      roughnessFactor=mix(clamp(.66+.22*loose+.1*rut,.66,.96),.32,smoothstep(.1,.9,vIce));
     `);
   };
   return road;
 }
 
 export function snowfall(scene,low){
-  const rnd=seeded(413),count=low?850:2600;
+  const rnd=seeded(413),count=low?3300:10000;
   const coords=new Float32Array(count*3);
   for(let i=0;i<coords.length;i++)coords[i]=rnd();
   const geometry=new T.BufferGeometry();
@@ -56,23 +60,23 @@ export function snowfall(scene,low){
     vertexShader:`
       uniform float clock; varying float fade;
       void main(){
-        vec3 span=vec3(58.,24.,58.);
-        vec3 p=position*span+vec3(1.2*clock+sin(clock+position.z*12.),-(1.9+position.x)*clock,clock*.46);
+        vec3 span=vec3(50.,25.,50.);
+        vec3 p=position*span+vec3(1.8*clock+1.7*sin(clock*.8+position.z*12.),-(1.8+position.x*1.5)*clock,clock*.72);
         p=mod(p-cameraPosition+span*.5,span)-span*.5;
         vec4 v=viewMatrix*vec4(cameraPosition+p,1.);
         float d=-v.z;
-        gl_PointSize=clamp((12.+position.y*24.)/max(d,1.),1.,4.);
-        fade=smoothstep(1.,4.,d)*(1.-smoothstep(16.,29.,length(p)));
+        gl_PointSize=clamp((44.+position.y*88.)/max(d,1.),2.2,14.);
+        fade=smoothstep(.6,2.1,d)*(1.-smoothstep(19.,29.,length(p)));
         gl_Position=projectionMatrix*v;
       }`,
     fragmentShader:`
       varying float fade;
       void main(){
         float a=1.-smoothstep(.15,.5,length(gl_PointCoord-.5));
-        gl_FragColor=vec4(.95,.98,1.,.61*a*fade);
+        gl_FragColor=vec4(.97,.99,1.,.91*a*fade);
       }`
   });
   const flakes=new T.Points(geometry,material);
-  flakes.frustumCulled=false;flakes.layers.set(1);scene.add(flakes);
+  flakes.name='snowfall';flakes.frustumCulled=false;flakes.layers.set(1);scene.add(flakes);
   return (t,visible=true)=>{flakes.visible=visible;material.uniforms.clock.value=t;};
 }
