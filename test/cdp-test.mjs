@@ -7,7 +7,9 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
 const PORT = Number(process.env.OCTANE_DEBUG_PORT || 9333);
-const TARGET = process.env.OCTANE_URL || 'http://127.0.0.1:8123/index.html?engine=arcade&lowfx=1&blur=0';
+const targetURL = new URL(process.env.OCTANE_URL || 'http://127.0.0.1:8123/index.html?engine=arcade&lowfx=1&blur=0');
+if(!targetURL.searchParams.has('demo'))targetURL.searchParams.set('demo','0');
+const TARGET=targetURL.href;
 const expected = new URL(TARGET).searchParams;
 const solo=expected.get('full')!=='1';
 const puma=expected.get('car')==='puma';
@@ -218,8 +220,9 @@ if(solo){
       && __game.jumps.length===${COURSES[course].jumps?.length||0}`))throw Error('Solo track switch to '+course);
   }
   if(expected.get('view')!=='track')await evalJs("document.getElementById('backToCar').click()");
-  if(!await evalJs(`['itemsToggle','watchDemo','viewSwitch'].every(
+  if(!await evalJs(`['itemsToggle','viewSwitch'].every(
     id=>!document.getElementById(id).getClientRects().length)`))throw Error('Full garage controls in solo');
+  if(!await evalJs("document.getElementById('watchDemo').getClientRects().length>0"))throw Error('Missing solo garage demo replay button');
   console.log('Switched solo cars and tracks with',soloCar);
 }else if(process.env.OCTANE_MCLAREN) {
   await waitJs("__game.vehicle.kind==='mclaren' && __game.vehicleArt === 'mclaren'",55000,'textured McLaren model and wheel rig');
@@ -231,16 +234,28 @@ if(solo){
 if(process.env.OCTANE_FILM){
   const before=await evalJs('[__game.vehicle.kind,__game.course,__game.settings]');
   const shots=Object.entries(tour).flatMap(([key,seq])=>seq.map(s=>({...s,key})));
-  for(const [i,s] of shots.entries()){
-    const data=await waitJs(`(()=>{
+  await evalJs("document.getElementById('watchDemo').click()");
+  const observed=await evalJs(`new Promise((resolve,reject)=>{
+    const takes={};const start=performance.now();
+    function sample(){
       const g=document.querySelector('#movie.playing')?.contentWindow?.__game;
       const take=g?.cinema;
-      if(take?.index!==${i}||take.clock<1.25)return false;
-      const actor=g.vehicle.kind===take.car?g.player:g.ai.find(p=>p.kind===take.car);
-      return [take.track,take.car,actor.special.uses||actor.uses||actor.item?.uses||0];
-    })()`,26000,'shot '+i);
-    if(data[0]!==s.key||data[1]!==s.car||!!data[2]!==!!s.action)throw Error('Unexpected shot '+i+' '+data);
-    await shot('film-'+i);
+      if(take&&!take.holding&&!take.done){
+        const actor=g.vehicle.kind===take.car?g.player:g.ai.find(p=>p.kind===take.car);
+        const uses=actor?.special?.uses||actor?.uses||actor?.item?.uses||0;
+        const prior=takes[take.index];
+        takes[take.index]={track:take.track,car:take.car,rig:take.rig,used:(take.fired&&!!uses)||!!prior?.used};
+      }
+      if(document.querySelector('#curtain.finale:not([hidden])'))return resolve(takes);
+      if(performance.now()-start>150000)return reject(Error('Film timeout'));
+      requestAnimationFrame(sample);
+    }
+    sample();
+  })`,true);
+  for(const [i,s] of shots.entries()){
+    const seen=observed[i];
+    if(!seen||seen.track!==s.key||seen.car!==s.car||seen.rig!==s.rig||seen.used!==!!s.action)
+      throw Error('Unexpected shot '+i+' '+JSON.stringify(seen));
   }
   await waitJs("document.querySelector('#curtain.finale:not([hidden])')!==null",12000,'title');
   await sleep(1500);await shot('film-title');
@@ -338,17 +353,15 @@ await evalJs('__game.setTimeScale(2);'); // headless software rendering is slow
 await shot('1-menu');
 if(process.env.OCTANE_DEMO){
   const before=await evalJs('[__game.course,__game.vehicle.kind,__game.settings]');
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:187,y:192});
-  const start=Date.now();
-  await waitJs("__game.mode==='demo'",23500,'idle demo');
-  if(Date.now()-start<19700)throw Error('Demo started too early');
+  await evalJs("document.getElementById('watchDemo').click()");
+  await waitJs("__game.mode==='demo'",3000,'manual demo');
   await waitJs("document.querySelector('#movie.playing')?.contentWindow.__game.cinema.index>=1",26000,'second shot');
   await shot('demo-bank');
   await key('keyDown','Enter','Enter',13);await key('keyUp','Enter','Enter',13);
   await waitJs("__game.mode==='menu' && !document.querySelector('#movie')",3000,'exit demo');
   const after=await evalJs('[__game.course,__game.vehicle.kind,__game.settings]');
   if(JSON.stringify(before)!==JSON.stringify(after))throw Error('Demo changed the setup');
-  console.log('Idle demo, camera cut and garage restore passed');
+  console.log('Manual demo, camera cut and garage restore passed');
 }
 if(process.env.OCTANE_PREVIEW){
   const tap=async letter=>{
