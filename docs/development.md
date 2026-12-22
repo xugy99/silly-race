@@ -35,8 +35,8 @@ ports and start a temporary server in a separate terminal:
 Then run (example ports; change them if in use):
 
 ```sh
-OCTANE_DEBUG_PORT=9335 OCTANE_URL='http://127.0.0.1:8124/index.html?engine=arcade&lowfx=1&blur=0&mute=1' node test/cdp-test.mjs
-OCTANE_DEBUG_PORT=9336 OCTANE_URL='http://127.0.0.1:8124/index.html?mute=1' node test/garage-test.mjs
+OCTANE_DEBUG_PORT=9335 OCTANE_URL='http://127.0.0.1:8124/index.html?engine=arcade&lowfx=1&blur=0&mute=1&demo=0' node test/cdp-test.mjs
+OCTANE_DEBUG_PORT=9336 OCTANE_URL='http://127.0.0.1:8124/index.html?mute=1&demo=0' node test/garage-test.mjs
 ```
 
 Stop only that temporary server with **Ctrl+C**. See the test scripts for
@@ -45,6 +45,25 @@ covers the paths it exercises; call it a completed lap only if the run
 actually finished one. For visual changes, match car, course, view,
 weather, time and resolution. For FPS, record hardware, browser and
 graphics settings along with frame-time percentiles and test segment.
+
+### Cinematic trailer
+
+The reel is defined in `src/cinema/screenplay.mjs`. Preserve all nine courses
+and the original and imported vehicle choices. Target 30 seconds including a short closing title, with a 2.39:1 letterbox,
+intentional impact pauses and speed ramps. Keep shots short, use staged
+continuity for match cuts, and validate each planned cut in the actual browser.
+The dedicated smoke runs the complete trailer, checks every shot and scripted
+action, bounds the playback duration, and verifies skip/garage restoration:
+
+```sh
+OCTANE_DEBUG_PORT=9337 OCTANE_URL='http://127.0.0.1:8124/index.html?full=1&mute=1&demo=0' node test/cinema-browser.mjs
+```
+
+For the default-launch path, use the unparameterized index URL and `OCTANE_FILM_DEFAULT=1`.
+Set `OCTANE_FILM_RECORD=1` and `OCTANE_SHOT_DIR` to capture the browser's real,
+silent frames and timing metadata for an offline video preview. Demo worlds
+are isolated and only the next chapter is preloaded; no garage or live race
+state is changed.
 
 ## Static package and publishing
 
@@ -59,3 +78,29 @@ visibility without authorization.
 The [vehicle art guide](vehicle-art.md) documents the optional offline
 garage-model tooling. Keep provenance, modifications and license links
 with future imported art.
+
+## Cross-course feature acceptance
+
+A shared race or HUD feature applies to every supported course by default.
+Do not implement or accept it on only a prototype course. Exercise all entries
+in `COURSES` (including full-garage-only tracks), plus the relevant engines,
+camera views, time/weather and quality variants. Keep course-specific behavior
+explicit, and document a justified exception rather than silently omitting a
+course. For visual features, retain real in-game screenshots for every course;
+verify the shared garage and legacy dashboard paths if they consume the same
+data. For render changes, measure frame times with the feature on/off under
+matched conditions before declaring performance acceptance.
+
+The shared 3D navigation smoke matrix checks every course, screenshots cockpit
+and start/finish chase views, preserves full-lap garage/legacy instrumentation,
+and compares navigation-off/on frame timing in Sport on Alpine and Lakeside.
+Run with a temporary loopback server:
+
+```sh
+OCTANE_DEBUG_PORT=9337 OCTANE_NAV_SPORT=1 OCTANE_URL='http://127.0.0.1:8124/index.html' node test/navigation-browser.mjs
+```
+
+The 3D HUD only draws a 52 m past / 280 m upcoming window. Its 432×288 miniature
+scene fits the upcoming road adaptively in the card and snaps the car symbol
+to the route centerline (not the physical lateral offset). It uses downsampled elevation data and simplified scenery proxies from the
+selected course, not a second full world render; it updates at at most 30 Hz.

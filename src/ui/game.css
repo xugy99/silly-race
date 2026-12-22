@@ -34,9 +34,10 @@ canvas.game { display:block; }
 #speedo small,#revs {font-size:13px;letter-spacing:.6px;color:#b6c5da;font-weight:700}
 #rpm {font-size:17px;color:white;letter-spacing:1px}
 #hud.inside #speedo {display:none}
-#minimap {width:156px;height:156px}
-#minimap { position:absolute; top:14px; right:14px; background:var(--panel);
-  border:1px solid rgba(255,255,255,.12); border-radius:10px; }
+#minimap,#navigationTerrain { position:absolute; top:14px; right:14px; width:216px; height:144px;
+  border-radius:10px; pointer-events:none; }
+#minimap { border:1px solid rgba(255,255,255,.20); }
+#navigationTerrain { background:#17252f; }
 #lights { position:absolute; top:16px; left:50%; transform:translateX(-50%);
   display:flex; gap:10px; padding:10px 14px; }
 #lights .tl { width:26px; height:26px; border-radius:50%;
@@ -252,26 +253,26 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 #itemsToggle .special{color:#7fe5ff}
 #itemHud>div:after{position:absolute;bottom:0;left:0;width:100%;height:3px;background:var(--ink);content:'';transform-origin:left;transform:scaleX(var(--charge))}
 .chapter,#curtain,#reel{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none}
-.chapter{z-index:120;opacity:0;transition:opacity .36s ease-out;background:#050609}
+.chapter{z-index:120;opacity:0;transition:none;background:#050609}
 .chapter.playing{opacity:1}
-#reel{z-index:85;color:white;background:linear-gradient(#040506 0 8.6%,transparent 8.7% 91.3%,#040506 91.4%),radial-gradient(ellipse at 50% 47%,transparent 50%,#06112444 94%,#0007)}
-#reel span{position:absolute;left:5.6%;bottom:14%;font:600 clamp(11px,1.6vh,18px) system-ui;letter-spacing:.26em;text-shadow:0 1px 8px #131721;opacity:0;text-transform:uppercase}
-#reel footer,#curtain footer{position:absolute;bottom:0;left:0;right:0;height:8.6%;display:flex;align-items:center;justify-content:center;font:600 clamp(9px,1.36vh,14px) system-ui;letter-spacing:.28em;color:#eee9;animation:invite 2.5s infinite alternate}
+#reel{z-index:85;color:white;background:linear-gradient(#040506 0 12.75%,transparent 12.8% 87.2%,#040506 87.25%),radial-gradient(ellipse at 50% 47%,transparent 50%,#06112444 94%,#0007)}
+#reel span{position:absolute;left:5.6%;bottom:18%;font:600 clamp(11px,1.6vh,18px) system-ui;letter-spacing:.26em;text-shadow:0 1px 8px #131721;opacity:0;text-transform:uppercase}
+#reel footer,#curtain footer{position:absolute;bottom:0;left:0;right:0;height:12.8%;display:flex;align-items:center;justify-content:center;font:600 clamp(9px,1.36vh,14px) system-ui;letter-spacing:.28em;color:#eee9;animation:invite 2.5s infinite alternate}
 #curtain{z-index:130;background:#050609;color:white;overflow:hidden}
 #curtain:not([hidden]){display:grid;place-items:center}
 #curtain .lamps{display:flex;gap:2.3vmin}
 .lamps i{width:4vmin;height:4vmin;border-radius:100%;background:radial-gradient(#ffb17b,#fb2f0d 47%,#8a1009 92%);box-shadow:0 0 4vmin #fe3a129c;animation:ignite .85s both;animation-delay:calc(.19s * var(--i))}
 #curtain:not(.finale) .wordmark,#curtain:not(.finale) .rays,#curtain.finale .lamps,#curtain.finale footer{display:none}
-#curtain.lightsOut{opacity:0;transition:opacity .39s}
+#curtain.lightsOut{opacity:0;transition:opacity .12s}
 #curtain.lightsOut .lamps{visibility:hidden}
-#curtain.finale{background:radial-gradient(ellipse at 50% 53%,#351316 0%,#100e15 37%,#04050a 76%);animation:fadeTitle 4.5s both}
+#curtain.finale{background:radial-gradient(ellipse at 50% 53%,#351316 0%,#100e15 37%,#04050a 76%);animation:fadeTitle 1.45s both}
 .wordmark{font:italic 1000 min(13vw,22vh)/.94 Arial,sans-serif;letter-spacing:-.066em;white-space:nowrap;transform:skewX(-5deg);position:relative;filter:drop-shadow(0 4px 17px #ff4e312c)}
-.wordmark em,.wordmark b{display:inline-block;background:linear-gradient(#fff 14%,#f2f3ff 46%,#bbc9d8 53%,#fff 90%);background-clip:text;color:transparent;animation:fromLeft 4.4s cubic-bezier(.14,.78,.28,1) both}
+.wordmark em,.wordmark b{display:inline-block;background:linear-gradient(#fff 14%,#f2f3ff 46%,#bbc9d8 53%,#fff 90%);background-clip:text;color:transparent;animation:fromLeft 1.4s cubic-bezier(.14,.78,.28,1) both}
 .wordmark b{background-image:linear-gradient(#ffad65,#ff5734 45%,#e4260d 55%,#ff5435);animation-name:fromRight}
-.wordmark:after{content:'';position:absolute;left:-8%;right:-8%;height:1.5%;top:105%;background:linear-gradient(90deg,transparent,#ff381d,#fff9df,#ff381d,transparent);box-shadow:0 0 22px #ff3217;animation:flare 3.6s both}
+.wordmark:after{content:'';position:absolute;left:-8%;right:-8%;height:1.5%;top:105%;background:linear-gradient(90deg,transparent,#ff381d,#fff9df,#ff381d,transparent);box-shadow:0 0 22px #ff3217;animation:flare 1.25s both}
 .rays{position:absolute;inset:0;overflow:hidden}
 .rays i{position:absolute;left:50%;top:52%;background:linear-gradient(90deg,transparent,#ff5d16 75%,#fff9bf);height:2px;width:var(--len);box-shadow:0 0 11px #ff4213;opacity:0;animation:scatter var(--life) var(--delay) cubic-bezier(.1,.52,.35,1)}
-#curtain.finale:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#fff,#ff723eaa 28%,transparent 67%);animation:flash 1.7s both}
+#curtain.finale:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#fff,#ff723eaa 28%,transparent 67%);animation:flash .8s both}
 @keyframes ignite{from{opacity:.05;transform:scale(.62)}to{opacity:1;transform:scale(1)}}
 @keyframes invite{50%{opacity:.82}100%{opacity:.42}}
 @keyframes locationName{0%,100%{opacity:0;transform:translateY(4px)}22%,77%{opacity:1;transform:none}}
@@ -441,7 +442,7 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 #menu #startbtn:focus-visible {outline-offset:-6px}
 #menu #startbtn svg {width:25px;height:25px;stroke-width:2.4}
 #startbtn kbd {font:700 12px system-ui;background:none;border:1px solid #2215098f;padding:3px 7px}
-.solo #menu :is(#watchDemo,#viewSwitch,#itemsToggle,#opponents,.full),
+.solo #menu :is(#viewSwitch,#itemsToggle,#opponents,.full),
 .solo #topleft > div:has(#posval) {display:none}
 .solo #vehicle {top:143px}
 .solo #menu #carModel {height:149px}

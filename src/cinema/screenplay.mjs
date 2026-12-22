@@ -1,52 +1,79 @@
-// Each take names a car, camera rig, road sample, screen time, simulation
-// speed, surrounding cast and (occasionally) one stunt. A null sample
-// keeps the cars moving in the same scene across an edit.
-const shot=(car,rig,start,seconds,rate,cast=[],action='')=>({car,rig,start,seconds,rate,cast,action});
+// Screen seconds, independent of simulation speed. null stages a match cut
+// in the current scene. The breathing beats never extend screen time.
+const shot=(car,rig,start,seconds,rate,cast=[],action='',beat='')=>({car,rig,start,seconds,rate,cast,action,beat});
 export const tour={
-  cape:[
-    shot('f1','crane',12,4.6,.88,['ferrari','mazda6','golf','comet','van']),
-    shot('f1','axle',null,2.3,.55),
-    shot('ferrari','reverse',null,3.4,.76)
-  ],
-  blossom:[
-    shot('pelican','profile',13,3.9,.8,['comet','duck']),
-    shot('pelican','bend',52,3.3,.83,['manta']),
-    shot('duck','tail',102,2.8,.63,['comet'],'egg')
-  ],
-  forest:[
-    shot('truck','low',24,3.8,.9,['van','rally']),
-    shot('van','trackside',92,2.9,.74,['golf','rally']),
-    shot('rally','sweep',187,3.6,.88,['golf','mazda6'])
+  lake:[
+    shot('mclaren','bridge',202,.95,1.12,['ferrari','f1','golf']),
+    shot('mclaren','wheel',null,.50,1.32,[],'','impact'),
+    shot('mclaren','cockpit',null,.80,1.20),
+    shot('ferrari','reverse',null,.85,1.24)
   ],
   alpine:[
-    shot('rally','glide',290,3.9,.68,['manta','golf']),
-    shot('rally','jump',316,3.4,.69,[]),
-    shot('manta','pursuit',1430,3.1,.74,['comet','golf'],'ice')
+    shot('puma','glide',290,.75,1.1,['rally','manta','golf']),
+    shot('puma','cockpit',null,.48,1.25),
+    shot('puma','jump',316,1.18,1.13,['rally'],'','slow'),
+    shot('manta','pursuit',1430,.90,1.12,['puma','rally'],'ice')
+  ],
+  cape:[
+    shot('f1','crane',12,.88,1.04,['ferrari','mazda6','golf','comet','van']),
+    shot('f1','cockpit',null,.65,1.20),
+    shot('mazda6','profile',null,.62,1.21),
+    shot('ferrari','trackside',91,.95,1.25,['f1','golf'])
+  ],
+  blossom:[
+    shot('pelican','bend',13,.78,1.13,['comet','duck']),
+    shot('pelican','profile',null,.42,1.26),
+    shot('duck','tail',102,1.08,1.10,['comet'],'egg'),
+    shot('comet','pursuit',null,.72,1.25)
+  ],
+  forest:[
+    shot('truck','low',24,.84,1.12,['van','rally']),
+    shot('van','trackside',92,.74,1.21,['truck','golf','rally']),
+    shot('rally','sweep',187,.82,1.2,['golf','mazda6']),
+    shot('rally','wheel',null,.55,1.25,[],'','impact')
   ],
   mesa:[
-    shot('comet','reverse',73,3.3,.84,['golf','manta']),
-    shot('golf','jump',212,3.2,.71),
-    shot('golf','overhead',312,3.6,.89,['rally','comet','van'])
-  ],
-  lake:[
-    shot('mazda6','bridge',202,4.4,.86,['ferrari','f1','golf']),
-    shot('mazda6','profile',null,2.7,.73),
-    shot('ferrari','viaduct',null,3.2,.9)
+    shot('golf','overhead',73,.85,1.17,['comet','manta']),
+    shot('golf','cockpit',null,.60,1.15),
+    shot('golf','jump',212,1.12,1.15,['comet'],'','slow'),
+    shot('comet','reverse',null,.68,1.23)
   ],
   city:[
-    shot('van','reverse',35,3.5,.83,['truck','comet']),
-    shot('truck','guard',134,3.6,.78,['comet'],'shield'),
-    shot('mazda6','trackside',283,2.8,.68,['van','golf'])
+    shot('van','reverse',35,.75,1.20,['truck','comet']),
+    shot('van','cockpit',null,.55,1.14),
+    shot('truck','guard',134,1.06,1.12,['comet'],'shield','ramp'),
+    shot('mazda6','trackside',283,.75,1.28,['van','golf'])
   ],
   neon:[
-    shot('golf','axle',54,2.7,.92,['ferrari','mazda6']),
-    shot('ferrari','orbit',368,4.2,.81,['golf']),
-    shot('mazda6','tail',538,2.6,1,['f1','ferrari'])
+    shot('ferrari','cockpit',54,.49,1.15,['golf','mazda6']),
+    shot('ferrari','wheel',null,.75,1.26,[],'','impact'),
+    shot('f1','reverse',368,.84,1.23,['ferrari','golf']),
+    shot('golf','tail',null,.99,1.25)
   ],
   orbit:[
-    shot('manta','launch',10,4.2,.78,['pelican','duck','comet']),
-    shot('f1','pursuit',48,3.2,.77,['ferrari','manta'],'bolt'),
-    shot('f1','finish',15,4.5,.97,['ferrari','mazda6','comet','duck','pelican'])
+    shot('f1','launch',10,.85,1.11,['manta','pelican','duck','comet']),
+    shot('f1','pursuit',48,1.05,1.12,['ferrari','manta'],'bolt','ramp'),
+    shot('f1','wheel',null,.45,1.35,[],'','impact'),
+    shot('f1','finish',15,1.31,1.15,['ferrari','mazda6','comet','duck','pelican'],'','finish')
   ]
 };
 export const routes=Object.keys(tour);
+export const reelSeconds=routes.reduce((sum,key)=>sum+tour[key].reduce((n,s)=>n+s.seconds,0),0);
+export const titleSeconds=30-reelSeconds;
+export const shotOffset=key=>routes.slice(0,routes.indexOf(key)).reduce((n,k)=>n+tour[k].length,0);
+export const chapterCast=key=>[...new Set(tour[key].flatMap(s=>[s.car,...s.cast]))];
+
+const smooth=(a,b,t)=>{const n=Math.max(0,Math.min(1,(t-a)/(b-a)));return n*n*(3-2*n);};
+export function shotMotion(shot,clock) {
+  const t=Math.max(0,Math.min(1,clock/shot.seconds));
+  if(shot.beat==='impact'){
+    // A short freeze on the editorial beat, then a speed ramp out.
+    const rate=shot.rate*(1-smooth(.22,.34,t)+1.35*smooth(.64,.86,t));
+    return {rate,pose:t<.34?t:t<=.64?.34:.34+.66*smooth(.64,1,t)};
+  }
+  if(shot.beat==='slow')return {rate:shot.rate*(1-.76*Math.exp(-((t-.57)**2)/.038)+.24*smooth(.76,1,t)),pose:t};
+  if(shot.beat==='ramp')return {rate:shot.rate*(1-.58*Math.exp(-((t-.47)**2)/.025)+.4*smooth(.62,.95,t)),pose:t};
+  if(shot.beat==='finish')return {rate:shot.rate*(1-.68*smooth(.32,.84,t)),pose:t};
+  if(['wheel','trackside','reverse'].includes(shot.rig))return {rate:shot.rate*(.9+.28*smooth(0,1,t)),pose:t};
+  return {rate:shot.rate,pose:t};
+}

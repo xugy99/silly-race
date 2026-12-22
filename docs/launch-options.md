@@ -2,7 +2,7 @@
 
 With no query string, the garage starts with McLaren F1 Concept at
 Lakeside GP: **Simcade Sport, clear daylight, sound on, motion blur on,
-full graphics and no idle demo**. The race starts in the cockpit with
+full graphics and the 30-second cinematic opening demo**. The race starts in the cockpit with
 drive assist off, over three laps. The solo garage has no rivals or items.
 
 Only add parameters for settings you want to change. For example:
@@ -33,7 +33,7 @@ Repository file previews do not run the game.
 | `lowfx` | `0` | `1` uses 1280 × 720 instead of 1920 × 1080 and reduces rendering effects. |
 | `blur` | `1` | `0` turns off driving motion blur. The driving effect is used on Lakeside and Alpine, including a lighter version with `lowfx=1`. |
 | `sharp` | `0` | Legacy override. `1` turns motion blur off even if `blur=1`. |
-| `demo` | `0` | `1` enables the full garage's automatic idle demo. |
+| `demo` | `1` | Plays the cinematic demo on fresh launch in solo or full garage. `0` skips automatic playback; Watch demo is always available. |
 
 Boolean flags accept `1/on/true` or `0/off/false`. Bare `mute`,
 `lowfx` and `sharp` enable the corresponding flag for old links.

@@ -63,6 +63,18 @@ the handbrake. Sport on Alpine with Ice / snow is the most aggressive
 tuned case. It backs off near road edges, traffic or airborne sections.
 Press **B** again for manual control.
 
+### Local 3D navigation
+
+The race HUD's top-right map follows the road direction on all nine courses.
+The perspective lens zooms and shifts to keep the upcoming road visible;
+the car symbol stays snapped to the route centerline while retaining its
+actual heading during a slide.
+The bright cyan ribbon shows the upcoming 280 m, dark blue shows the last
+52 m, and the orange arrow indicates your car's heading. Nearby rivals
+appear as colored dots; the checkered line marks the start/finish when it
+is inside the local window. The garage and in-car legacy full-lap
+instruments still display the entire circuit.
+
 ### Camera and telemetry
 
 **Motion smoothing** controls how gently the camera follows the car;
@@ -90,8 +102,10 @@ rivals can use items too. The Duck drops an egg; other cars use a
 rear jet as their regular item. Special skills vary by car: lock-on, ice,
 lightning or shield. The skill indicator shows range or targets; an
 unavailable target does not spend a charge. Solo and Simcade player races disable them for
-everyone. **Watch demo** is available in the full garage; automatic idle
-start is off unless you launch with `demo=1`.
+everyone. **Watch demo** plays the nine-course, 36-shot ultra-wide cinematic trailer
+(about 30 seconds of edited footage and closing title, plus asset loading
+on slower devices). The garage is unchanged on exit; press any key or
+click to skip. The demo opens by default in either garage; use `demo=0` to skip automatic playback.
 
 The [track guide](tracks.md) lists scenery and routes. The
 [older preview gallery](../previews/index.html) is a visual archive, not a

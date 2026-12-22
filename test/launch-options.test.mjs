@@ -12,7 +12,7 @@ test('blank URLs launch the approved sunny full-quality Sport profile',()=>{
   assert.equal(o.blur,true);
   assert.equal(o.mute,false);
   assert.equal(o.lowfx,false);
-  assert.equal(o.demo,false);
+  assert.equal(o.demo,true);
   assert.equal(selectPhysicsEngine(o.engine,o.car,o.track,o.mode),'simcade');
 });
 

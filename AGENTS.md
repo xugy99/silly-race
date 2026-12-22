@@ -96,3 +96,7 @@ assets. Do not publish local-only model binaries or use game-extracted assets.
   Do not deploy or change repository visibility without explicit permission.
 - See [development](docs/development.md) for current commands. Update
   [launch options](docs/launch-options.md) when flags or defaults change.
+
+- Shared race and HUD features must support every course in `COURSES`, not
+  only the prototype track. Follow the cross-course acceptance rules in
+  [development](docs/development.md#cross-course-feature-acceptance).
