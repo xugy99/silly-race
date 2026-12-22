@@ -255,12 +255,19 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 .chapter,#curtain,#reel{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 .chapter{z-index:120;opacity:0;transition:none;background:#050609}
 .chapter.playing{opacity:1}
+.demo-video{position:fixed;inset:0;width:100%;height:100%;z-index:120;background:#050609;object-fit:contain;opacity:0;pointer-events:none}
+.demo-video.playing{opacity:1}
 #reel{z-index:85;color:white;background:linear-gradient(#040506 0 12.75%,transparent 12.8% 87.2%,#040506 87.25%),radial-gradient(ellipse at 50% 47%,transparent 50%,#06112444 94%,#0007)}
 #reel span{position:absolute;left:5.6%;bottom:18%;font:600 clamp(11px,1.6vh,18px) system-ui;letter-spacing:.26em;text-shadow:0 1px 8px #131721;opacity:0;text-transform:uppercase}
 #reel footer,#curtain footer{position:absolute;bottom:0;left:0;right:0;height:12.8%;display:flex;align-items:center;justify-content:center;font:600 clamp(9px,1.36vh,14px) system-ui;letter-spacing:.28em;color:#eee9;animation:invite 2.5s infinite alternate}
 #curtain{z-index:130;background:#050609;color:white;overflow:hidden}
 #curtain:not([hidden]){display:grid;place-items:center}
 #curtain .lamps{display:flex;gap:2.3vmin}
+#curtain .demo-loading{position:absolute;top:60%;font:500 clamp(11px,1.5vh,16px) system-ui;letter-spacing:.22em;color:#fff9;display:none}
+#curtain.opening .demo-loading{display:block}
+#curtain.video-loading .demo-loading{font-weight:600;letter-spacing:.16em}
+#curtain.video-loading::before{content:'';position:absolute;top:65%;left:30%;width:40%;height:4px;border-radius:2px;background:#ffffff25}
+#curtain.video-loading::after{content:'';position:absolute;top:65%;left:30%;width:40%;height:4px;border-radius:2px;background:linear-gradient(90deg,#e2351b,#ff9b3d);clip-path:inset(0 calc(100% - var(--demo-progress,0%)) 0 0);transition:clip-path .12s linear}
 .lamps i{width:4vmin;height:4vmin;border-radius:100%;background:radial-gradient(#ffb17b,#fb2f0d 47%,#8a1009 92%);box-shadow:0 0 4vmin #fe3a129c;animation:ignite .85s both;animation-delay:calc(.19s * var(--i))}
 #curtain:not(.finale) .wordmark,#curtain:not(.finale) .rays,#curtain.finale .lamps,#curtain.finale footer{display:none}
 #curtain.lightsOut{opacity:0;transition:opacity .12s}
