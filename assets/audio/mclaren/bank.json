@@ -1,0 +1,391 @@
+{
+  "kind": "mclaren",
+  "source": "https://gamemog.com/library",
+  "license": "CC0-1.0",
+  "samples": [
+    {
+      "file": "hi-r3500-on.flac",
+      "rpm": 3500,
+      "nativeRpm": 3500,
+      "load": 1,
+      "gain": 0.15400137,
+      "sha256": "0f5543d9ca0ca64bd227f2f93496e72c5a734af9df35d5ee1fbaa8faf842dc5e"
+    },
+    {
+      "file": "hi-r3500-part.flac",
+      "rpm": 3500,
+      "nativeRpm": 3500,
+      "load": 0.5,
+      "gain": 0.0621006639,
+      "sha256": "02c4318fbcce04e4ab66eba95dc4edf28da7476db60e3677eab886e6cdbbb958"
+    },
+    {
+      "file": "hi-r3500-off.flac",
+      "rpm": 3500,
+      "nativeRpm": 3500,
+      "load": 0,
+      "gain": 0.0262395107,
+      "sha256": "e9b145c108c26d2b9ab20b03505e5a4627fe61b5b2181bb5689a50a9d2017cea"
+    },
+    {
+      "file": "hi-r4156-on.flac",
+      "rpm": 4156,
+      "nativeRpm": 4156.0248,
+      "load": 1,
+      "gain": 0.195668534,
+      "sha256": "c403b1541f6d7c2e292e518c9f2d7bf27066790fa617244c7d5ac725b0e7cecd"
+    },
+    {
+      "file": "hi-r4156-part.flac",
+      "rpm": 4156,
+      "nativeRpm": 4156.0248,
+      "load": 0.5,
+      "gain": 0.082617326,
+      "sha256": "26a3f0bfc335ed093b1431c7fa1ebe0c2f26643b790bead4ca1e1797f2e902bb"
+    },
+    {
+      "file": "hi-r4156-off.flac",
+      "rpm": 4156,
+      "nativeRpm": 4156.0248,
+      "load": 0,
+      "gain": 0.03416859,
+      "sha256": "7acc46d6ddfe552a287e0e3a03f79b9e750e09f9e39cc7b0f55b3824c03c32dc"
+    },
+    {
+      "file": "hi-r4813-on.flac",
+      "rpm": 4813,
+      "nativeRpm": 4812.9934,
+      "load": 1,
+      "gain": 0.259203123,
+      "sha256": "19b1ce9dea5ea23eb7c4aeccb6543b59a4fc86decdfdc11a4785aab5e5f2c0fa"
+    },
+    {
+      "file": "hi-r4813-part.flac",
+      "rpm": 4813,
+      "nativeRpm": 4812.9934,
+      "load": 0.5,
+      "gain": 0.0998998626,
+      "sha256": "96b6c94b0665e8d9ed644d76dca2380b761a5fcdda5ddbe88f95a4651d055a68"
+    },
+    {
+      "file": "hi-r4813-off.flac",
+      "rpm": 4813,
+      "nativeRpm": 4812.9934,
+      "load": 0,
+      "gain": 0.0410010641,
+      "sha256": "63d72af2e5d2810442de063712441bfe2c75656db292b6372a76995e3399bf00"
+    },
+    {
+      "file": "hi-r5469-on.flac",
+      "rpm": 5469,
+      "nativeRpm": 5469.0372,
+      "load": 1,
+      "gain": 0.271572453,
+      "sha256": "690c9e55b86ebc37b9314298b2f48d0c6ee0ea1dd095c4626588e007f7830c26"
+    },
+    {
+      "file": "hi-r5469-part.flac",
+      "rpm": 5469,
+      "nativeRpm": 5469.0372,
+      "load": 0.5,
+      "gain": 0.11302898,
+      "sha256": "90aa797c1efa2ae282b69fa7ae7d7d82b4b2648a76c2b073a7f8e3d47a1f0518"
+    },
+    {
+      "file": "hi-r5469-off.flac",
+      "rpm": 5469,
+      "nativeRpm": 5469.0372,
+      "load": 0,
+      "gain": 0.0452338713,
+      "sha256": "0be62b461dff0ffd639d77e1741cfe5f8b9f3db5f18f3bb14e9d41fdcb08c7c9"
+    },
+    {
+      "file": "hi-r6125-on.flac",
+      "rpm": 6125,
+      "nativeRpm": 6125.0108,
+      "load": 1,
+      "gain": 0.342241284,
+      "sha256": "41fcdddf8a18cb97e4ac701b6145fa19a9b4ba16947a6819e1cf1f0b8ea5387f"
+    },
+    {
+      "file": "hi-r6125-part.flac",
+      "rpm": 6125,
+      "nativeRpm": 6125.0108,
+      "load": 0.5,
+      "gain": 0.172118638,
+      "sha256": "f13f2ea4aec44f8fee4b6bd340aac7a1abcd2d8031ab4af6a7299d3a35cc0724"
+    },
+    {
+      "file": "hi-r6125-off.flac",
+      "rpm": 6125,
+      "nativeRpm": 6125.0108,
+      "load": 0,
+      "gain": 0.0597250619,
+      "sha256": "067204f64f6b7a1e375a3a000333d1253ee7c6280a45ce0083cfef5b475fd8b4"
+    },
+    {
+      "file": "hi-r6781-on.flac",
+      "rpm": 6781,
+      "nativeRpm": 6780.9873,
+      "load": 1,
+      "gain": 0.353434807,
+      "sha256": "ffdce72103ec0bde366f680e5ed55790805fdd94b8ed55bb531185168ac14fe2"
+    },
+    {
+      "file": "hi-r6781-part.flac",
+      "rpm": 6781,
+      "nativeRpm": 6780.9873,
+      "load": 0.5,
+      "gain": 0.186864427,
+      "sha256": "dc3f99a985f02752987479257915da11431126374e621272dd94c270d9987c5b"
+    },
+    {
+      "file": "hi-r6781-off.flac",
+      "rpm": 6781,
+      "nativeRpm": 6780.9873,
+      "load": 0,
+      "gain": 0.0760128541,
+      "sha256": "ec00aa6cdce1b1149416cf003c1300a5efee5121f415aa2efb46239f8d7c91d1"
+    },
+    {
+      "file": "hi-r7438-on.flac",
+      "rpm": 7438,
+      "nativeRpm": 7437.9842,
+      "load": 1,
+      "gain": 0.382818044,
+      "sha256": "6cb0247f0e4faa573601faa680eab7d996e3f26252e32bfcaf2e382c7de051ad"
+    },
+    {
+      "file": "hi-r7438-part.flac",
+      "rpm": 7438,
+      "nativeRpm": 7437.9907,
+      "load": 0.5,
+      "gain": 0.220404586,
+      "sha256": "825c8f8078147373ffcfaa5a155f540e0f4b49e09bf73f95497dd08deddd2938"
+    },
+    {
+      "file": "hi-r7438-off.flac",
+      "rpm": 7438,
+      "nativeRpm": 7437.9907,
+      "load": 0,
+      "gain": 0.107443537,
+      "sha256": "89107f6d6bec0281654c6dcf011d96326b7917e00af44cb7bf50c049d0c48b2d"
+    },
+    {
+      "file": "hi-r7875-on.flac",
+      "rpm": 7875,
+      "nativeRpm": 7875,
+      "load": 1,
+      "gain": 0.483152769,
+      "sha256": "35f6b686cc5706590a71f4ae9d3ce3ae36f22cfa87fc3deb9f02d61d736a2528"
+    },
+    {
+      "file": "hi-r7875-part.flac",
+      "rpm": 7875,
+      "nativeRpm": 7874.9805,
+      "load": 0.5,
+      "gain": 0.277153214,
+      "sha256": "4ab7f985844ca6e6896a4c76de18ed1a5b390e1c8ab756f6a674621b18058042"
+    },
+    {
+      "file": "hi-r7875-off.flac",
+      "rpm": 7875,
+      "nativeRpm": 7874.9805,
+      "load": 0,
+      "gain": 0.12379697,
+      "sha256": "9ba946ec19dea6c0c1ef4390addf7345a2ddf8a1ffc9f8cc2aa8fb79d9c49239"
+    },
+    {
+      "file": "hi-r8313-on.flac",
+      "rpm": 8313,
+      "nativeRpm": 8312.9871,
+      "load": 1,
+      "gain": 0.473477533,
+      "sha256": "f130f2e53ba03aa369fb14a9f9e113c271da524f543d4d10fbd308a1ec74b2a4"
+    },
+    {
+      "file": "hi-r8313-part.flac",
+      "rpm": 8313,
+      "nativeRpm": 8313.0613,
+      "load": 0.5,
+      "gain": 0.302839194,
+      "sha256": "7f673ae05cf009a01ba3a3825212d0c8c1363be3c30a93110fbccea9ca498def"
+    },
+    {
+      "file": "hi-r8313-off.flac",
+      "rpm": 8313,
+      "nativeRpm": 8313.0613,
+      "load": 0,
+      "gain": 0.133409901,
+      "sha256": "04d174f21e5c83eb9c3fa1be2d5b0f04e642c58fc942b1332bafcdde05d21c6d"
+    },
+    {
+      "file": "hi-r8750-on.flac",
+      "rpm": 8750,
+      "nativeRpm": 8750,
+      "load": 1,
+      "gain": 0.486305977,
+      "sha256": "15a2a921cfb579874fb05fb4df0b79f428fc62d81b89bc26f29eb19a57a9e8ce"
+    },
+    {
+      "file": "hi-r8750-part.flac",
+      "rpm": 8750,
+      "nativeRpm": 8750,
+      "load": 0.5,
+      "gain": 0.288902991,
+      "sha256": "a5797b092f60e0dde669d9289b3dc9cddc8dc8a54b0f78eca18cc72bdc9f047a"
+    },
+    {
+      "file": "hi-r8750-off.flac",
+      "rpm": 8750,
+      "nativeRpm": 8750,
+      "load": 0,
+      "gain": 0.181347233,
+      "sha256": "64b83fec445a5cb57190823bc1f2b3aabbec342924b431c6a5f16bbbeb761c7f"
+    },
+    {
+      "file": "hi-r9188-on.flac",
+      "rpm": 9188,
+      "nativeRpm": 9187.9985,
+      "load": 1,
+      "gain": 0.518293691,
+      "sha256": "921ca4e9b6770a1e88f5deb5c68513f020b8d1eca67c5e1c7792955be59f48c3"
+    },
+    {
+      "file": "hi-r9188-part.flac",
+      "rpm": 9188,
+      "nativeRpm": 9188.0364,
+      "load": 0.5,
+      "gain": 0.329702286,
+      "sha256": "93482982e8155ee5dc398ca3382a53e0cb7a943deaa71496a3657844b1c1d8c4"
+    },
+    {
+      "file": "hi-r9188-off.flac",
+      "rpm": 9188,
+      "nativeRpm": 9188.0364,
+      "load": 0,
+      "gain": 0.170697541,
+      "sha256": "0a99e2f02eaa269fea4fa7ba8014c5b0912f07c58bdd9a2e495aa5d76bc64215"
+    },
+    {
+      "file": "hi-r9625-on.flac",
+      "rpm": 9625,
+      "nativeRpm": 9625,
+      "load": 1,
+      "gain": 0.548878248,
+      "sha256": "99e07a958ce24b4ff79d0a4ea2d7e188656d1da18881d6631084701b05a58f74"
+    },
+    {
+      "file": "hi-r9625-part.flac",
+      "rpm": 9625,
+      "nativeRpm": 9625.0184,
+      "load": 0.5,
+      "gain": 0.399272119,
+      "sha256": "ffe47b1ae78dffd0fbaddaa6831f4465237bad7230161e16a05b37104f7adfdb"
+    },
+    {
+      "file": "hi-r9625-off.flac",
+      "rpm": 9625,
+      "nativeRpm": 9625.0184,
+      "load": 0,
+      "gain": 0.209534148,
+      "sha256": "e8f5f079fc88554498d8625a9680a9a08c7ec8f33825db8bb88dc21cb7ed971c"
+    },
+    {
+      "file": "hi-r10063-on.flac",
+      "rpm": 10063,
+      "nativeRpm": 10063.0023,
+      "load": 1,
+      "gain": 0.618624136,
+      "sha256": "e9833e6ec0051032d237d760c8593d66420b0d27d81256604fd3d95586e9bf38"
+    },
+    {
+      "file": "hi-r10063-part.flac",
+      "rpm": 10063,
+      "nativeRpm": 10063.0155,
+      "load": 0.5,
+      "gain": 0.370889436,
+      "sha256": "c53dcf353a5053ed8a6b6d61cc5a744467d50e1721bbcb143ac6b82dee2b2094"
+    },
+    {
+      "file": "hi-r10063-off.flac",
+      "rpm": 10063,
+      "nativeRpm": 10063.0155,
+      "load": 0,
+      "gain": 0.239507144,
+      "sha256": "10ebbd4fceb3c94dbe26e9cf596a346274ec9b6e52ac824ce0bb2d177f8664de"
+    },
+    {
+      "file": "hi-r10500-on.flac",
+      "rpm": 10500,
+      "nativeRpm": 10500,
+      "load": 1,
+      "gain": 0.760030147,
+      "sha256": "5aa00ab4869d605a90ff71a5c8ef5e5b0042bc2ffe18068bcf8106b34defd5ea"
+    },
+    {
+      "file": "hi-r10500-part.flac",
+      "rpm": 10500,
+      "nativeRpm": 10500,
+      "load": 0.5,
+      "gain": 0.386420501,
+      "sha256": "2d8fa24426846a3c62eaea659a83de52e29f46a91201d69661dbde9eba341e98"
+    },
+    {
+      "file": "hi-r10500-off.flac",
+      "rpm": 10500,
+      "nativeRpm": 10500,
+      "load": 0,
+      "gain": 0.254413055,
+      "sha256": "41f47a82da158562f7c38c923bbaa729c52f54af717eb686ef93ffdc258aac2d"
+    },
+    {
+      "file": "hi-r10938-on.flac",
+      "rpm": 10938,
+      "nativeRpm": 10937.9985,
+      "load": 1,
+      "gain": 0.790320911,
+      "sha256": "cbf85a1e246ad69a3c924a54d03792a57dc65cfdc61ec64b186a8c606a206c16"
+    },
+    {
+      "file": "hi-r10938-part.flac",
+      "rpm": 10938,
+      "nativeRpm": 10938.0365,
+      "load": 0.5,
+      "gain": 0.454404835,
+      "sha256": "103501ce7327507faf319df94253af6735f31dd69846cd001ee19a2403ac5884"
+    },
+    {
+      "file": "hi-r10938-off.flac",
+      "rpm": 10938,
+      "nativeRpm": 10938.0365,
+      "load": 0,
+      "gain": 0.268644221,
+      "sha256": "4bccba40b14bce1a747cbf384ee80e272e6752f99736ee634c8b689b5b579d1f"
+    },
+    {
+      "file": "hi-r11375-on.flac",
+      "rpm": 11375,
+      "nativeRpm": 11375,
+      "load": 1,
+      "gain": 0.784924966,
+      "sha256": "48f213ed2643798dbff5824c31f693fdb330f72357511397922f39eabbb29b10"
+    },
+    {
+      "file": "hi-r11375-part.flac",
+      "rpm": 11375,
+      "nativeRpm": 11374.9199,
+      "load": 0.5,
+      "gain": 0.533543804,
+      "sha256": "003275f56e9060e808cef75c5d4e94baa4d7356f4b2e490b290700958eeb9b9c"
+    },
+    {
+      "file": "hi-r11375-off.flac",
+      "rpm": 11375,
+      "nativeRpm": 11374.9199,
+      "load": 0,
+      "gain": 0.281995113,
+      "sha256": "ed34dac476eb4cb72263864543e0ab2228e617e51f096a4844117107d489882c"
+    }
+  ]
+}

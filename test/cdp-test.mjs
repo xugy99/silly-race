@@ -79,8 +79,8 @@ await send('Page.enable');
 await send('Log.enable');
 await send('Emulation.setFocusEmulationEnabled', { enabled: true });
 
-async function evalJs(expression) {
-  const r = await send('Runtime.evaluate', { expression, returnByValue: true });
+async function evalJs(expression, awaitPromise = false) {
+  const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise });
   if (r.result && r.result.exceptionDetails) {
     const d = r.result.exceptionDetails;
     exceptions.push('eval[' + expression + ']: ' + ((d.exception && d.exception.description) || d.text));
@@ -479,6 +479,47 @@ await shot('2-countdown');
 await waitJs("__game.mode === 'racing'", 15000, 'racing mode');
 console.log('   racing started');
 if(await evalJs('__game.engine')!==(sdkMode?'simcade':'arcade'))throw Error('Wrong physics engine');
+if(process.env.OCTANE_ENGINE_VOICE){
+  const expectedKind=puma?'puma':'mclaren';
+  await waitJs("__game.engineAudio.status==='sampled'&&__game.engineAudio.context==='running'",30000,'sampled engine worklet and context');
+  await evalJs('__game.autopilot(false)');
+  await key('keyDown','w','KeyW',87);
+  await sleep(1000);
+  const actual=await evalJs('({audio:__game.engineAudio,telemetry:__game.driverTelemetry})');
+  if(actual.audio.kind!==expectedKind||actual.audio.state.rpm<=0||actual.audio.state.load<=0||
+    (sdkMode&&(actual.audio.state.rpm!==actual.telemetry.drivetrain.rpm||actual.audio.state.gear!==actual.telemetry.drivetrain.gear||
+      actual.audio.state.shifting!==actual.telemetry.drivetrain.isShifting)))throw Error('Incorrect runtime engine audio '+JSON.stringify(actual.audio));
+  await key('keyUp','w','KeyW',87);
+  await key('keyDown','p','KeyP',80);await key('keyUp','p','KeyP',80);
+  await waitJs("__game.mode==='paused'&&__game.engineAudio.active===0",2000,'audio pause');
+  await key('keyDown','p','KeyP',80);await key('keyUp','p','KeyP',80);
+  await waitJs("__game.mode==='racing'&&__game.engineAudio.active===1",2000,'audio resume');
+  await key('keyDown','m','KeyM',77);await key('keyUp','m','KeyM',77);
+  await waitJs('!__game.soundEnabled&&__game.engineAudio.active===0',2000,'audio mute');
+  await key('keyDown','m','KeyM',77);await key('keyUp','m','KeyM',77);
+  await waitJs('__game.soundEnabled&&__game.engineAudio.active===1',2000,'audio unmute');
+  const offline=await evalJs(`(async()=>{
+    const ctx=new OfflineAudioContext(1,48000,48000);
+    const {loadSampleBank}=await import('./src/render/audio/sample-bank.mjs');
+    const bank=await loadSampleBank(ctx,'${expectedKind}');
+    await ctx.audioWorklet.addModule(new URL('./src/render/audio/engine-processor.mjs',location.href));
+    const node=new AudioWorkletNode(ctx,'octane-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],
+      processorOptions:{kind:'${expectedKind}',bank}});
+    node.connect(ctx.destination);
+    node.parameters.get('rpm').value=5500;
+    node.parameters.get('load').value=.8;
+    node.parameters.get('active').setValueAtTime(1,0);
+    node.parameters.get('active').setValueAtTime(0,.5);
+    const data=(await ctx.startRendering()).getChannelData(0);
+    const rms=(a,b)=>Math.sqrt(data.slice(a,b).reduce((sum,v)=>sum+v*v,0)/(b-a));
+    return {count:bank.length,on:rms(8000,20000),off:rms(40000,48000),peak:data.reduce((m,v)=>Math.max(m,Math.abs(v)),0)};
+  })()`,true);
+  if(!(offline.count===(puma?4:48)&&offline.on>.008&&offline.off<.0001&&offline.peak<1))throw Error('Worklet waveform failed '+JSON.stringify(offline));
+  const errors=[...(await evalJs('__game.errors')||[]),...exceptions,...consoleErrs.filter(e=>!e.includes('favicon'))];
+  if(errors.length)throw Error(JSON.stringify(errors));
+  console.log('Runtime engine audio',actual.audio,'offline PCM',offline);
+  process.exit(0);
+}
 if(!sdkMode&&process.env.OCTANE_SDK_LAYOUT){
   await evalJs("__game.pressKey('KeyT');__game.pressKey('KeyY')");
   if(!await evalJs("!__game.playerTelemetry.visible&&__game.playerTelemetry.history.size===0&&!document.getElementById('physicsDebug')"))throw Error('Simcade UI leaked into Arcade');

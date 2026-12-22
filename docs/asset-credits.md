@@ -73,3 +73,23 @@ modified and redistributed, including for commercial use.
   with an orthographic camera and directional shadows. The source model
   stays outside the game. These renders are `assets/lakeside/fir0.webp`
   and `assets/lakeside/fir1.webp`.
+
+
+## Engine audio
+
+- McLaren: [GameMog Grand Prix engine 1.6 L V6 turbo hybrid](https://gamemog.com/library),
+  asset `audio-a1-engine-v4`, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+  48 high-quality FLAC loops authored by GameMog using Engine Simulator
+  (AngeTheGreat, MIT), copied unchanged with publisher SHA-256 verification.
+  Native RPM and relative gain metadata are retained in the local bank.
+  This is a simulated sound bank, not a recording of the McLaren F1 car.
+- Puma: [Pól](https://freesound.org/people/P%C3%B3l/), [idle](https://freesound.org/s/385929/),
+  [low](https://freesound.org/s/385930/), [medium](https://freesound.org/s/385931/),
+  [high](https://freesound.org/s/385932/), all CC0 1.0. The publicly offered
+  MP3 previews were decoded to mono PCM, trimmed, DC-corrected, seam
+  crossfaded and peak-normalized. Vehicle identity and exact RPM are
+  unverified; the game estimates two anchors from their spectral peaks.
+  The originals require Freesound sign-in; the bundled files are derivatives
+  of the freely accessible previews, not full-quality masters.
+
+Each bank manifest records its source, licence, per-sample metadata and hash.
