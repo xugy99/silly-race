@@ -1,12 +1,13 @@
 import * as T from 'three';
 import {routes,tour,shotOffset,shotMotion,titleSeconds} from './screenplay.mjs';
+import {openingLoadTimeout,waitForOpeningWarmup,excludeHiddenTime} from './startup.mjs';
 import {createDrivingCamera} from '../render/driving-camera.js';
 
 // Keep the garage untouched. Prepare one more world while the current
 // chapter is playing, render it once, then hold it until the edit.
 export function idleMovie(garage,instant,low){
   let current=null,next=null,idle=performance.now(),held=false,endAt=0,retired=null;
-  let attempts=0;
+  let attempts=0,hiddenAt=document.hidden?performance.now():null;
   const cover=document.getElementById('curtain');
   const reset=()=>{idle=performance.now();};
   const rays=cover.querySelector('.rays');
@@ -51,7 +52,17 @@ export function idleMovie(garage,instant,low){
   window.addEventListener('pointerdown',e=>{held=true;wake(e);},true);
   for(const name of ['pointerup','pointercancel','blur'])window.addEventListener(name,()=>{held=false;reset();});
   for(const name of ['pointermove','wheel','input','change','focus'])window.addEventListener(name,reset,true);
-  document.addEventListener('visibilitychange',reset);
+  document.addEventListener('visibilitychange',()=>{
+    reset();
+    const now=performance.now();
+    if(document.hidden){hiddenAt=now;return;}
+    if(hiddenAt!==null){
+      for(const slot of [current,next])if(slot)slot.started=excludeHiddenTime(slot.started,hiddenAt,now);
+      if(endAt)endAt+=now-hiddenAt;
+      if(retired)retired.until+=now-hiddenAt;
+      hiddenAt=null;
+    }
+  });
   document.getElementById('watchDemo').addEventListener('click',watch);
   if(instant)watch();
   return {
@@ -67,18 +78,15 @@ export function idleMovie(garage,instant,low){
       }
       if(retired&&now-retired.until>=0){remove(retired);retired=null;}
       if(!current.ready){
-        if(now-current.started>25000)close();
+        if(now-current.started>openingLoadTimeout)close();
         return true;
       }
       if(!current.frame.dataset.play){
-        // The two expensive imported-vehicle chapters are warmed before
-        // revealing the first frame. Avoid a five-second frozen opening take.
+        // Give the next chapter a brief head start, but never let its
+        // loading time prevent the already-rendered opening from playing.
         if(current.index===0&&routes.length>1){
           if(!next)next=load(1);
-          if(!next.ready){
-            if(now-next.started>25000){close();return false;}
-            return true;
-          }
+          if(waitForOpeningWarmup(next.ready,next.started,now))return true;
         }
         current.frame.dataset.play='1';current.frame.classList.add('playing');
         if(!retired)cover.className='lightsOut';

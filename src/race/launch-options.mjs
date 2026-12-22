@@ -30,6 +30,6 @@ export function readLaunchOptions(search,{embedded=false}={}){
     demo:boolean(p,'demo',d.demo),view:choice(p,'view',['car','track'],d.view),
     mode:choice(p,'mode',['fun','sport','pro','simulation'],d.mode),
     setup:choice(p,'setup',['auto','tarmac','gravel','snow'],d.setup),
-    reel,returning:p.get('resume')==='garage',physicsDebug:boolean(p,'physicsDebug',false)
+    reel,captureDemo:boolean(p,'cinemaCapture',false),returning:p.get('resume')==='garage',physicsDebug:boolean(p,'physicsDebug',false)
   };
 }
