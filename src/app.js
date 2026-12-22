@@ -27,6 +27,7 @@ import { createMinimap } from './ui/minimap.js';
 import { clamp } from './shared/math.js';
 import { filmPass } from './render/film-pass.js';
 import { idleMovie, makeReel } from './cinema/cinema.js';
+import { chapterCast } from './cinema/screenplay.mjs';
 import { SPECIALS } from './race/abilities.mjs';
 import { ITEMS } from './race/items.mjs';
 import { raceItems } from './render/item-effects.js';
@@ -610,6 +611,8 @@ function prepareWorld(){
   world = createCourseWorld({ scene, renderer, track, courseKey, CFG, LOWFX, gravel, night, conditions,
     ...lighting, gridSlot, GRID_SIZE });
   ({ cityRoad, tireMarks } = world);
+  track.navHalfWidth=CFG.trackHalfWidth;
+  if(!filming)minimap.prepare(track,courseKey,world.terrainGrid,scene);
   if((courseKey==='lake'||courseKey==='alpine') && (!LOWFX||launch.blur) && !filming){
     expose=filmPass(renderer,{...COURSES[courseKey],night:conditions.time==='night'},{
       sun:lighting.sun,glare:conditions.time!=='night'&&conditions.weather==='clear',sharp:!launch.blur,lightweight:LOWFX,roadTrack:track});
@@ -642,7 +645,7 @@ function prepareWorld(){
 }
 
 function buildGrid(){
-  const rivals=solo?[]:BASE_VEHICLE_ORDER.filter(kind=>kind!==selKind);
+  const rivals=solo?[]:(filming?chapterCast(courseKey):BASE_VEHICLE_ORDER).filter(kind=>kind!==selKind);
   for(let i=rivals.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
     [rivals[i],rivals[j]]=[rivals[j],rivals[i]];
@@ -692,8 +695,8 @@ async function startRace() {
       loading.begin(phase);
       await nextPaint();
       if(!loading.active)return;
-      preview.dispose();preview=null;
-      showroom.dispose();showroom=null;
+      preview?.dispose();preview=null;
+      showroom?.dispose();showroom=null;
       for(const car of carGarage.values()){
         if(car.ready)car.ready.then(()=>releaseCar(car),()=>releaseCar(car));
         else releaseCar(car);
@@ -731,7 +734,7 @@ async function startRace() {
     if(first){
       simulation.syncPlayerMesh(0);
       updateDrivingCamera(0);
-      drawInstruments();
+      if(!filming)drawInstruments();
       report(97,'Preparing track reflections');
       await nextPaint();
       if(!loading.active)return;
@@ -900,8 +903,8 @@ function frame(now) {
   }
   if(movie?.update(now))return;
   const reelFrame=director&&window.frameElement;
-  if(reelFrame?.dataset.ready&&(!reelFrame.dataset.play||director.info.done||document.hidden))return;
-  const sdt=dt*(director?director.advance(reelFrame.dataset.play?dt:0):G.timeScale);
+  if(reelFrame?.dataset.ready&&(!reelFrame.dataset.play||(director.info.done&&!director.info.holding)||document.hidden))return;
+  const sdt=dt*(director?director.advance(reelFrame.dataset.play?Math.min(elapsed,.35):0):G.timeScale);
   const { input, gamepadHandbrakePressed } = controls.sample();
   if(gamepadHandbrakePressed && G.mode==='racing')onPress('Space');
 
@@ -1027,41 +1030,51 @@ async function boot() {
   loading.report(5,'Loading reflections');
   lighting = await createLighting({ renderer, scene, camera, track, solo, LOWFX });
   drivingCamera = createDrivingCamera(camera, G, player);
-  loading.report(15,'Lighting the garage');
-  showroom=await makeShowroom(renderer,scene.environment,LOWFX);
-  G.mode = 'menu';
+  if(filming){
+    // A hidden reel is never a playable garage. Avoid loading each hero
+    // model twice and preparing a showroom that will immediately be discarded.
+    G.mode='menu';
+    playerV=VEHICLES[selKind];CFG.laps=launch.laps;
+    itemsRequested=launch.items;refreshItemOption();
+    ui.startbtn.disabled=false;
+    await loading.reveal();
+  }else{
+    loading.report(15,'Lighting the garage');
+    showroom=await makeShowroom(renderer,scene.environment,LOWFX);
+    G.mode = 'menu';
 
-  if(solo){
-    document.body.classList.add('solo');
-    for(const button of soloTracks)button.onclick=()=>selectCourse(button.dataset.course);
-    document.querySelector('#paused .garageReturn').textContent='Garage · G';
+    if(solo){
+      document.body.classList.add('solo');
+      for(const button of soloTracks)button.onclick=()=>selectCourse(button.dataset.course);
+      document.querySelector('#paused .garageReturn').textContent='Garage · G';
+    }
+    preview=makeTrackPreview(ui.menu,LOWFX);
+    const viewTrack=()=>preview.show(courseKey,track,COURSES[courseKey]);
+    document.getElementById('viewTrack').onclick=viewTrack;
+    document.getElementById('viewCar').onclick=preview.car;
+    document.getElementById('trackModel').onclick=viewTrack;
+    document.getElementById('carModel').onclick=preview.car;
+    document.getElementById('backToCar').onclick=preview.car;
+    if(launch.view==='track')viewTrack();
+    bindHelp(ui.menu);
+    // Pointer users can press Enter to start after clicking a selector.
+    // Keep native Enter and Space activation for keyboard-focused buttons.
+    ui.menu.addEventListener('click',event=>{
+      if(event.detail>0)event.target.closest('button')?.blur();
+    });
+    setupRaceOptions();
+    ui.trackPrev.onclick=()=>cycleCourse(-1);
+    ui.trackNext.onclick=()=>cycleCourse(1);
+    document.querySelectorAll('.garageReturn').forEach(button=>button.onclick=backToGarage);
+    ui.carPrev.addEventListener('click', () => cycleCar(-1));
+    ui.carNext.addEventListener('click', () => cycleCar(1));
+    ui.menu.classList.remove('hidden');
+    await applyCarSel();
+    if(ui.startbtn.disabled)return;
+    ui.startbtn.addEventListener('click', startRace);
+    ui.againbtn.addEventListener('click', restartRace);
+
   }
-  preview=makeTrackPreview(ui.menu,LOWFX);
-  const viewTrack=()=>preview.show(courseKey,track,COURSES[courseKey]);
-  document.getElementById('viewTrack').onclick=viewTrack;
-  document.getElementById('viewCar').onclick=preview.car;
-  document.getElementById('trackModel').onclick=viewTrack;
-  document.getElementById('carModel').onclick=preview.car;
-  document.getElementById('backToCar').onclick=preview.car;
-  if(launch.view==='track')viewTrack();
-  bindHelp(ui.menu);
-  // Pointer users can press Enter to start after clicking a selector.
-  // Keep native Enter and Space activation for keyboard-focused buttons.
-  ui.menu.addEventListener('click',event=>{
-    if(event.detail>0)event.target.closest('button')?.blur();
-  });
-  setupRaceOptions();
-  ui.trackPrev.onclick=()=>cycleCourse(-1);
-  ui.trackNext.onclick=()=>cycleCourse(1);
-  document.querySelectorAll('.garageReturn').forEach(button=>button.onclick=backToGarage);
-  ui.carPrev.addEventListener('click', () => cycleCar(-1));
-  ui.carNext.addEventListener('click', () => cycleCar(1));
-  ui.menu.classList.remove('hidden');
-  await applyCarSel();
-  if(ui.startbtn.disabled)return;
-  ui.startbtn.addEventListener('click', startRace);
-  ui.againbtn.addEventListener('click', restartRace);
-
   if(filming){
     await startRace();
     if(G.mode==='boot')return;
@@ -1075,7 +1088,7 @@ async function boot() {
       const url=new URL(location.href);url.searchParams.delete('resume');
       history.replaceState(null,'',url.href);
     }
-    if(!solo)movie=idleMovie(()=>G.mode==='menu'&&!loading.active,!returning&&launch.demo,LOWFX);
+    movie=idleMovie(()=>G.mode==='menu'&&!loading.active,!returning&&launch.demo,LOWFX);
   }
   requestAnimationFrame(frame);
 
@@ -1084,6 +1097,7 @@ async function boot() {
     ready: true,
     version:'2.4.0',
     releaseReel(){if(filming)renderer.forceContextLoss();},
+    holdReel(){director?.hold();},
     get settings(){return {...conditions,items:itemsEnabled,laps:CFG.laps,difficulty:document.getElementById('difficulty').value};},
     get weatherEffects(){
       const snow=scene.getObjectByName('snowfall'),rain=scene.getObjectByName('rainfall');
@@ -1096,6 +1110,8 @@ async function boot() {
       active:AudioSys.voice?.node.parameters.get('active').value??null,
       state:AudioSys.voiceState?{...AudioSys.voiceState}:null};},
     get playerTelemetry(){return playerTelemetry.status;},
+    get navigation(){return {frame:minimap.frame,overviewPoints:minimap.points.length};},
+    setNavigationEnabled(on){minimap.setEnabled(on);},
     get sdkFx(){return simulation?.sdkFx?{...simulation.sdkFx,tires:tireMarks.sdkStats}:null;},
     get sdkAudioTargets(){return AudioSys.sdkTargets?{...AudioSys.sdkTargets}:null;},
     get mirror(){return ui.hud.classList.contains('mirrored');},

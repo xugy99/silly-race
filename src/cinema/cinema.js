@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {routes,tour} from './screenplay.mjs';
+import {routes,tour,shotOffset,shotMotion,titleSeconds} from './screenplay.mjs';
+import {createDrivingCamera} from '../render/driving-camera.js';
 
 // Keep the garage untouched. Prepare one more world while the current
 // chapter is playing, render it once, then hold it until the edit.
@@ -58,7 +59,7 @@ export function idleMovie(garage,instant,low){
     update(now){
       if(!garage())return false;
       if(document.hidden)return true;
-      if(!current&&!held&&now-idle>=20000)watch();
+      if(instant&&!current&&!held&&now-idle>=20000)watch();
       if(!current)return false;
       if(endAt){
         if(now>=endAt)close();
@@ -70,14 +71,25 @@ export function idleMovie(garage,instant,low){
         return true;
       }
       if(!current.frame.dataset.play){
+        // The two expensive imported-vehicle chapters are warmed before
+        // revealing the first frame. Avoid a five-second frozen opening take.
+        if(current.index===0&&routes.length>1){
+          if(!next)next=load(1);
+          if(!next.ready){
+            if(now-next.started>25000){close();return false;}
+            return true;
+          }
+        }
         current.frame.dataset.play='1';current.frame.classList.add('playing');
         if(!retired)cover.className='lightsOut';
       }
       const info=current.frame.contentWindow.__game.cinema;
-      if(info.elapsed>.48)cover.hidden=true;
-      if(!next&&current.index<routes.length-1&&info.elapsed>1.2)next=load(current.index+1);
+      if(info.elapsed>.16)cover.hidden=true;
+      if(!next&&current.index<routes.length-1)next=load(current.index+1);
       if(!info.done)return true;
       if(next&&!next.ready){
+        // Keep cutting moving footage if a heavy chapter takes longer to load.
+        current.frame.contentWindow.__game.holdReel();
         if(now-next.started>20000){
           remove(next);
           if(++attempts>1){close();return false;}
@@ -86,12 +98,12 @@ export function idleMovie(garage,instant,low){
         return true;
       }
       if(!next){
-        endAt=now+4510;
+        endAt=now+titleSeconds*1000;
         cover.hidden=false;cover.className='finale';
         current.frame.classList.remove('playing');
         return false;
       }
-      retired=current;retired.frame.removeAttribute('id');retired.until=now+460;
+      retired=current;retired.frame.removeAttribute('id');retired.until=now+100;
       current=next;next=null;attempts=0;
       current.frame.id='movie';
       return true;
@@ -103,21 +115,38 @@ const lerp=T.MathUtils.lerp;
 const ease=x=>x*x*(3-2*x);
 export function makeReel(camera,track,field,place,items,key,course){
   const cast=Object.fromEntries(field.map(p=>[p.car.kind,p]));
-  const sequence=tour[key],base=routes.indexOf(key)*3;
+  const sequence=tour[key],base=shotOffset(key);
   const overlay=document.createElement('div');
   overlay.id='reel';
   overlay.innerHTML='<span></span><footer>PRESS ANY KEY TO SKIP</footer>';
   overlay.firstChild.textContent=course.name;
   document.getElementById('screen').appendChild(overlay);
   const forward=new T.Vector3(),right=new T.Vector3(),aim=new T.Vector3(),station=new T.Vector3();
-  let local=-1,clock=0,elapsed=0,hero,rival,shot,fired,done=false;
+  let local=-1,clock=0,elapsed=0,hero,rival,shot,fired,done=false,holding=false,holdIndex=0;
+  const cockpitState={camMode:'cockpit',time:0,shake:0,mirror:false};
+  const cockpit=createDrivingCamera(camera,cockpitState,field[0]);
+  const holdRigs=['pursuit','wheel','reverse','sweep'];
+  function exterior(){
+    camera.clearViewOffset();
+    for(const part of field[0].car.interior)part.visible=false;
+    for(const part of field[0].car.driverParts)part.visible=true;
+    field[0].car.helmet.visible=['f1','mclaren'].includes(field[0].car.kind);
+    cockpit.reset();
+  }
+  function holdCut(){
+    exterior();
+    shot={...shot,rig:holdRigs[holdIndex++%holdRigs.length],seconds:.68,rate:1.13,action:'',beat:''};
+    clock=0;fired=false;
+  }
   function cut(){
+    exterior();
     shot=sequence[++local];clock=0;fired=false;
     hero=cast[shot.car];
     if(shot.start===null)return;
     const jumping=shot.rig==='jump';
-    const s=shot.start*track.ds-(jumping?34:0);
-    const pace=jumping?42:shot.car==='truck'?21:course.gravel?24:41;
+    const s=shot.start*track.ds-(jumping?14:0);
+    const target=jumping?39:shot.car==='truck'?25:course.gravel?34:['mclaren','f1'].includes(shot.car)?62:49;
+    const pace=jumping?target:Math.min(target,Math.max(23,track.vSafe[track.sToIdx(s)]*1.05));
     items.reset();
     function stage(p,offset,lane,extra=0){
       place(p,(s+offset+track.length)%track.length,lane);
@@ -130,30 +159,37 @@ export function makeReel(camera,track,field,place,items,key,course){
     const attack=shot.action==='ice'||shot.action==='bolt';
     shot.cast.forEach((name,i)=>{
       const offset=attack?10+i*10:shot.action==='shield'?-17:shot.action==='egg'?-15:
-        shot.rig==='launch'||shot.rig==='tail'||shot.rig==='orbit'||shot.rig==='sweep'?-31-i*9:
+        shot.rig==='launch'||shot.rig==='tail'||shot.rig==='sweep'?-31-i*9:
         shot.rig==='crane'||shot.rig==='bridge'?7-i*9:-8-i*9;
       stage(cast[name],offset,shot.action==='egg'?0:i%2?2.15:-2.25,shot.action==='egg'?3:0);
     });
     rival=cast[shot.cast[0]];
     if(shot.rig==='trackside'){
       const i=Math.round(shot.start+pace*shot.seconds*shot.rate*.49/track.ds);
-      station.copy(track.pos[i]).addScaledVector(track.right[i],course.width-1.03);
+      station.copy(track.pos[i%track.N]).addScaledVector(track.right[i%track.N],course.width-1.03);
       station.y+=.88;
     }
   }
   cut();
   return {
     get subject(){return hero;},
-    get info(){return {index:base+local,track:key,car:hero.car.kind,clock,elapsed,action:shot.action,fired,done};},
+    get info(){return {index:holding?10000+base+holdIndex:base+local,track:key,car:hero.car.kind,rig:shot.rig,clock,elapsed,action:shot.action,beat:shot.beat,rate:shotMotion(shot,clock).rate,fired,done,holding};},
+    hold(){if(done&&!holding){holding=true;holdCut();}},
     advance(dt){
-      if(done)return 0;
-      if(!elapsed&&dt>0)overlay.firstChild.style.animation='locationName 3s .12s both';
-      elapsed+=dt;clock+=dt;
-      if(clock>=shot.seconds){
-        if(local===sequence.length-1){done=true;return 0;}
-        cut();
+      if(done&&!holding)return 0;
+      if(holding){
+        clock+=dt;
+        if(clock>=shot.seconds)holdCut();
+        return shot.rate;
       }
-      if(shot.action&&!fired&&clock>1.04){
+      if(!elapsed&&dt>0)overlay.firstChild.style.animation='locationName .9s .05s both';
+      elapsed+=dt;clock+=dt;
+      while(clock>=shot.seconds){
+        if(local===sequence.length-1){done=true;return 0;}
+        const overflow=clock-shot.seconds;
+        cut();clock=overflow;
+      }
+      if(shot.action&&!fired&&clock>.36){
         fired=true;
         if(shot.action==='egg'){hero.item.wait=0;items.use(hero);}
         else{
@@ -161,27 +197,31 @@ export function makeReel(camera,track,field,place,items,key,course){
           if(shot.action==='shield'){rival.special.wait=0;items.skills.use(rival);}
         }
       }
-      // Only the jump and the finish ramp into slow motion.
-      const t=clock/shot.seconds;
-      if(shot.rig==='jump')return shot.rate*(1-.66*Math.exp(-((t-.53)**2)/.027));
-      if(shot.rig==='finish')return shot.rate*(1-.68*ease(Math.max(0,(t-.55)/.45)));
-      return shot.rate;
+      return shotMotion(shot,clock).rate;
     },
     camera(){
-      const t=Math.min(clock/shot.seconds,1),u=ease(t),rig=shot.rig;
+      const t=shotMotion(shot,clock).pose,u=ease(t),rig=shot.rig;
+      if(rig==='cockpit'){
+        cockpitState.time=elapsed;
+        cockpit.updateCamera(1/60,hero.car.v,!!course.gravel);
+        camera.rotateX(-.025);camera.fov+=4;camera.updateProjectionMatrix();
+        return;
+      }
       const truck=shot.car==='truck',bike=shot.car==='pelican',kart=shot.car==='duck';
-      const tall=truck?1.54:bike?1.34:shot.car==='van'?1.04:kart?.87:shot.car==='f1'?.73:.86;
+      const tall=truck?1.54:bike?1.34:shot.car==='van'?1.04:kart?.87:['f1','mclaren'].includes(shot.car)?.73:.86;
       forward.set(-Math.sin(hero.yaw),0,-Math.cos(hero.yaw));
       right.set(Math.cos(hero.yaw),0,-Math.sin(hero.yaw));
       // Camera paths in metres, anchored to the moving road. The trackside
       // pan alone stays planted while the pack passes the lens.
-      let x=0,y=0,z=0,look=0,focus=tall,fov=44,bank=0;
+      let x=0,y=0,z=0,look=0,sideAim=0,focus=tall,fov=44,bank=0;
       switch(rig){
         case 'crane':
           x=lerp(-14,-3,u);y=lerp(17,3.25,u);z=lerp(-34,-8,u);
           look=lerp(11,2,u);fov=lerp(48,43,u);bank=.058*(1-u);break;
-        case 'axle':
-          x=Math.min(5.29+.52*u,course.width-1.45-hero.lat);y=.36+.46*u;z=-2.65+5*t;look=.72-1.42*u;fov=48;focus=.67;break;
+        case 'wheel':
+          x=truck?3.65:bike?2.15:2.85+.32*u;y=truck?.8:.38+.12*t;
+          z=lerp(-hero.car.v.wheelFZ+.8,-hero.car.v.wheelFZ-.9,u);
+          look=-hero.car.v.wheelFZ-.15;sideAim=x*.23;focus=truck?.76:.42;fov=46;bank=-.045*(1-u);break;
         case 'reverse':
           x=3.65-5.3*u;y=1.22-.66*u;z=9.6-2.8*u;look=-1.2;fov=36+5*t;break;
         case 'profile':
@@ -194,8 +234,6 @@ export function makeReel(camera,track,field,place,items,key,course){
           x=4.15-.88*t;y=.61+1.7*u;z=13.1-3.65*u;focus=1.72;fov=42;break;
         case 'trackside':
           fov=36+24*Math.sin(Math.PI*t)**4;break;
-        case 'viaduct':
-          x=3.55-4.3*u;y=4.8+1.85*u;z=-9.6-2*t;look=3;fov=45;bank=-.035*u;break;
         case 'sweep':
           x=4.25-7.25*u;y=1.03+2.45*u;z=-7.9-1.65*t;look=1.75;fov=46;bank=-.048*Math.sin(Math.PI*t);break;
         case 'glide':
@@ -210,8 +248,6 @@ export function makeReel(camera,track,field,place,items,key,course){
           x=-3.85+3.4*u;y=7.5-5.95*u;z=-17+9*u;look=12-8*u;fov=52;break;
         case 'guard':
           x=4.6;y=3.5+2*t;z=-13.4+3.4*t;look=-1;fov=57;break;
-        case 'orbit':
-          x=5.35*Math.sin(Math.PI*t);z=7.7*Math.cos(Math.PI*t);y=.72+.85*u;fov=43;break;
         case 'launch':
           x=-3.3+5*u;y=.76+3.92*u;z=-8.65-3*t;look=6;focus=2.61-1.1*u;fov=53;break;
         case 'finish':
@@ -229,7 +265,7 @@ export function makeReel(camera,track,field,place,items,key,course){
         camera.position.copy(hero.pos).addScaledVector(right,across).addScaledVector(forward,along);
         camera.position.y+=y+hero.motion.pitch*z*.68;
       }
-      aim.copy(hero.pos).addScaledVector(forward,look);
+      aim.copy(hero.pos).addScaledVector(forward,look).addScaledVector(right,sideAim);
       aim.y+=focus;
       camera.lookAt(aim);camera.rotateZ(bank);
       camera.fov=fov;camera.updateProjectionMatrix();

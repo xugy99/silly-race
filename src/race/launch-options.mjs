@@ -1,7 +1,7 @@
 export const STARTUP_DEFAULTS=Object.freeze({
   full:false,car:'mclaren',track:'lake',engine:'simcade',time:'day',
   weather:'clear',laps:3,difficulty:'Normal',items:true,mute:false,
-  lowfx:false,blur:true,demo:false,view:'car',mode:'sport',setup:'auto'
+  lowfx:false,blur:true,demo:true,view:'car',mode:'sport',setup:'auto'
 });
 const trueValues=new Set(['1','on','true']),falseValues=new Set(['0','off','false']);
 function boolean(params,key,fallback,bare=false){
