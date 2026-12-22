@@ -21,7 +21,7 @@ export function readLaunchOptions(search,{embedded=false}={}){
     full:boolean(p,'full',d.full),car:p.get('car')||(reel?'f1':d.car),track:p.get('track')||d.track,
     engine:choice(p,'engine',['arcade','simcade'],reel?'arcade':d.engine),
     time:reel?null:choice(p,'time',['day','dusk','night'],d.time),
-    weather:reel?'clear':choice(p,'weather',['clear','rain'],d.weather),
+    weather:reel?'clear':choice(p,'weather',['clear','rain','snow'],d.weather),
     laps:Number(choice(p,'laps',['1','2','3','4','5','8','10'],String(d.laps))),
     difficulty:choice(p,'difficulty',['Easy','Normal','Hard','Expert'],d.difficulty),
     items:boolean(p,'items',d.items),mute:boolean(p,'mute',d.mute,true),

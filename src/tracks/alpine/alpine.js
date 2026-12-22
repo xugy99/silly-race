@@ -3,6 +3,7 @@ import { COURSES } from '../courses.mjs';
 import { ribbon } from '../road-geometry.js';
 import { alpineRoadEdgeFactor, ALPINE_ROAD_EDGE_HEIGHT, alpineShoulderProfile } from '../road-profile.mjs';
 import { packedSnow, snowfall } from '../snow.js';
+import { alpineRoadSurface } from '../physical-surfaces.mjs';
 import { structures } from '../structures.js';
 import { raceCrews } from '../event-detail.js';
 import { addRoadFurniture } from '../landscapes.js';
@@ -23,15 +24,22 @@ function snowRoad(scene,track,texture,parts){
   const snow=new T.MeshStandardMaterial({map:powder,normalMap,normalScale:new T.Vector2(.48,.48),
     roughness:.91,vertexColors:true,envMapIntensity:.28});
   const {bank,parapet,flush}=roadside(scene,texture,track,width,snow);
-  ribbon(scene,track,48,(i,u)=>{
+  const roadMesh=ribbon(scene,track,48,(i,u)=>{
     const x=(u*2-1)*width;
     const line=.55*Math.sin(i*.023)+1.9*Math.tanh(track.kSmooth[i]*96);
     const tracks=(o)=>Math.exp(-((Math.abs(x-o)-.81)**2)/.19);
     const ruts=tracks(line)+.53*tracks(-line-1.2);
     const edge=alpineRoadEdgeFactor(x,width);
-    const shade=.86-.36*ruts+.12*edge+.046*Math.sin(x*3+i*.62);
+    const shade=.91-.20*ruts+.09*edge+.038*Math.sin(x*3+i*.62);
     return [x,ALPINE_ROAD_EDGE_HEIGHT*edge,x/width,shade];
-  },road).name='racing-surface';
+  },road);
+  roadMesh.name='racing-surface';
+  const iceMask=new Float32Array((track.N+1)*49);
+  for(let j=0;j<=track.N;j++)for(let a=0;a<=48;a++){
+    const x=(a/48*2-1)*width;
+    iceMask[j*49+a]=alpineRoadSurface(j%track.N,x,width)==='ice'?1:0;
+  }
+  roadMesh.geometry.setAttribute('iceMask',new T.BufferAttribute(iceMask,1));
   for(const side of [-1,1]){
     ribbon(scene,track,12,(i,u)=>{
       const t=side===1?u:1-u;
@@ -131,7 +139,7 @@ export function buildAlpine(scene,track,light,sun,lights,low,conditions,grid){
   parts.flush();
   addRoadFurniture(scene,track,width,false);
   const wave=raceCrews(scene,track,width,'alpine',low,texture('alpine/spectators.webp'));
-  const fall=conditions.weather==='rain'?null:snowfall(scene,low);
+  const fall=conditions.weather==='snow'?snowfall(scene,low):null;
   let reflect;
   return {
     terrainGrid,

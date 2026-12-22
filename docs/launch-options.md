@@ -24,7 +24,7 @@ Repository file previews do not run the game.
 | `mode` | `sport` | `fun`, `sport`, `pro`, `simulation`. Fun uses Arcade even when Simcade was requested; the other modes apply only to supported combinations. |
 | `setup` | `auto` | `auto`, `tarmac`, `gravel`, `snow`. Puma Simcade only. Auto recommends a setup for the selected course. |
 | `time` | `day` | `day`, `dusk`, `night`. |
-| `weather` | `clear` | `clear`, `rain`. |
+| `weather` | `clear` | `clear`, `rain`, `snow`. Precipitation is snow on Alpine Pass and rain elsewhere; old `track=alpine&weather=rain` URLs still work. |
 | `laps` | `3` | `1`, `2`, `3`, `4`, `5`, `8`, `10`. |
 | `difficulty` | `Normal` | `Easy`, `Normal`, `Hard`, `Expert` (case-sensitive). Affects rivals. |
 | `items` | `1` where eligible | `0` disables items for everyone. No items in solo or a Simcade-driven player race, regardless of this flag. |
@@ -45,3 +45,10 @@ The parser lives in [launch-options.mjs](../src/race/launch-options.mjs),
 with app-level garage and engine eligibility checks. Internal flags are
 `physicsDebug=1` (physical road and driver diagnostics for Simcade),
 `resume=garage` (return flow) and `reel=1` (embedded camera reels only).
+
+On Alpine Pass, selecting Snow uses medium-to-heavy GPU-particle snowfall and
+a cooler overcast sky. Clear leaves the packed-snow road intact without
+falling snow. The racing line remains packed snow; only short, narrow edge
+strips on the bridge and gallery are ice. Snow-compound grip is improved
+on packed and loose snow, not on exposed ice. The Sport rally assist is
+retuned to retain controlled drift on the revised grip.

@@ -8,15 +8,15 @@ export function ridge(scene,texture,{time,weather}){
     map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
     return {value:map};
   }
-  const rain=weather==='rain',night=time==='night',dusk=time==='dusk';
-  const tint=night?[.023,.047,.106]:rain?[.47,.56,.69]:dusk?[1.1,.61,.43]:[1,1.02,1.04];
+  const snow=weather==='snow',night=time==='night',dusk=time==='dusk';
+  const tint=night?[.023,.047,.106]:snow?[.70,.77,.86]:dusk?[1.1,.61,.43]:[1,1.02,1.04];
   const mat=new T.ShaderMaterial({
     side:T.BackSide,transparent:true,depthWrite:false,
     uniforms:{
       valley:panel('valley'),range:panel('vista'),glacier:panel('glacier'),
       tint:{value:new T.Vector3(...tint)},
-      mist:{value:scene.fog.color},haze:{value:rain?.85:night?.32:dusk?.17:.018},
-      skyFade:{value:night||rain||dusk?.65:.87}
+      mist:{value:scene.fog.color},haze:{value:snow?.54:night?.32:dusk?.17:.018},
+      skyFade:{value:night||snow||dusk?.65:.87}
     },
     vertexShader:`
       varying vec3 direction;

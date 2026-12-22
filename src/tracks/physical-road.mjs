@@ -44,7 +44,7 @@ export function buildPhysicalRoad(track, { courseKey, halfWidth, surfaceId = 'as
   const alpine = courseKey === 'alpine';
   const lakeCurbs=courseKey==='lake'&&curbs;
   const offsets = alpine
-    ? [-width, -width + 0.8, -width + 1.6, 0, width - 1.6, width - 0.8, width]
+    ? [-width, -width + 0.8, -width + 1.6, -width + 3.2, 0, width - 3.2, width - 1.6, width - 0.8, width]
     : lakeCurbs ? [-width,-7,-6.46,-6.43,0,6.43,6.46,7,width] : [-width, width];
   const curbHeight=(i,lateral)=>{
     const x=Math.abs(lateral);

@@ -93,7 +93,8 @@ test('Alpine packed snow dominates the road with local ice and loose snow should
     }
   }
   const total=Object.values(area).reduce((a,b)=>a+b,0);
-  assert.ok(area.snow_packed/total>.65 && area.ice>0 && area.snow_loose>0);
+  assert.ok(area.snow_packed/total>.72 && area.ice/total<.002 && area.ice>0 && area.snow_loose>0);
+  for(let i=0;i<track.N;i++)assert.equal(alpineRoadSurface(i,0,cfg.trackHalfWidth),'snow_packed');
   assert.ok(GAME_SURFACES.snow_packed.frictionMu>GAME_SURFACES.snow_loose.frictionMu);
   assert.ok(GAME_SURFACES.snow_loose.frictionMu>GAME_SURFACES.ice.frictionMu);
   const driver=createSimcadeDriver({presetId:'wrc_ford_puma_rally1',setupVariant:'snow',
@@ -102,8 +103,12 @@ test('Alpine packed snow dominates the road with local ice and loose snow should
   const index=1023,position=track.pos[index];
   driver.reset({position,surfacePoint:position,quaternion:new Quaternion().setFromEuler(new Euler(0,track.yaw[index],0))});
   const surfaces=driver.getTelemetry().wheels.map(w=>w.surfaceId);
-  assert.equal(surfaces.filter(id=>id==='ice').length,2);
-  assert.equal(surfaces.filter(id=>id==='snow_packed').length,2);
+  assert.equal(surfaces.filter(id=>id==='ice').length,0);
+  assert.equal(surfaces.filter(id=>id==='snow_packed').length,4);
+  const edge=position.clone().addScaledVector(track.right[index],-(cfg.trackHalfWidth-3.25));
+  driver.reset({position:edge,surfacePoint:edge,quaternion:new Quaternion().setFromEuler(new Euler(0,track.yaw[index],0))});
+  const edgeSurfaces=driver.getTelemetry().wheels.map(w=>w.surfaceId);
+  assert.ok(edgeSurfaces.includes('ice')&&edgeSurfaces.includes('snow_packed'));
 });
 
 test('Puma can return from grass through the physical shoulder onto asphalt',()=>{
