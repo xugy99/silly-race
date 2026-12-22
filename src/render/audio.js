@@ -1,3 +1,6 @@
+import { loadSampleBank } from './audio/sample-bank.mjs';
+import { ENGINE_VOICES } from './audio/engine-voice.mjs';
+import { engineState } from './audio/engine-state.mjs';
 import { simcadeAudioTargets } from './simcade-audio.mjs';
 import { clamp } from '../shared/math.js';
 import { engineRev } from '../vehicles/instruments.js';
@@ -7,16 +10,20 @@ export function createAudio(enabled) {
   return {
     ctx: null, started: false, enabled,
     osc1: null, osc2: null, filt: null, engGain: null,
-    windGain: null, master: null,
+    windGain: null, master: null, hidden: false,
+    voice: null, voiceKind: null, voiceState: null, voiceStatus: 'legacy',
 
-    start() {
-      if (this.started) return;
+    start(kind) {
+      if (this.started) {
+        this.ctx.resume?.().catch(() => {});
+        return;
+      }
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
         this.ctx = new AC();
         const t = this.ctx.currentTime;
         this.master = this.ctx.createGain();
-        this.master.gain.value = 0.8;
+        this.master.gain.value = this.enabled && !this.hidden ? .8 : 0;
         this.master.connect(this.ctx.destination);
 
         this.filt = this.ctx.createBiquadFilter();
@@ -68,13 +75,85 @@ export function createAudio(enabled) {
         }
         src.start(t);
         this.started = true;
+        this.ctx.resume?.().catch(() => {});
+        if (ENGINE_VOICES[kind]) this.loadVoice(kind);
       } catch (e) { /* audio unavailable: keep playing silently */ }
+    },
+
+    async loadVoice(kind) {
+      this.voiceKind = kind;
+      if (!this.ctx.audioWorklet || typeof AudioWorkletNode !== 'function') {
+        this.voiceStatus = 'fallback';
+        return;
+      }
+      this.voiceStatus = 'loading';
+      try {
+        await this.ctx.audioWorklet.addModule(new URL('./audio/engine-processor.mjs', import.meta.url));
+        const node = new AudioWorkletNode(this.ctx, 'octane-engine', {
+          numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1],
+          processorOptions: {kind}
+        });
+        const gain = this.ctx.createGain();
+        gain.gain.value = .36;
+        node.connect(gain); gain.connect(this.master);
+        this.voice = {node, gain};
+        node.onprocessorerror = () => {
+          node.disconnect(); gain.disconnect();
+          this.voice = null;
+          this.voiceStatus = 'fallback';
+        };
+        this.voiceStatus = 'worklet';
+        node.port.onmessage = event => {
+          if (this.voice?.node !== node) return;
+          if (event.data?.type === 'sample-ready') this.voiceStatus = 'sampled';
+          else if (event.data?.type === 'sample-error') this.voiceStatus = 'worklet';
+        };
+        try {
+          const bank = await loadSampleBank(this.ctx,kind);
+          if (this.voice?.node === node) node.port.postMessage({type:'sample-bank',bank},bank.map(row=>row.samples.buffer));
+        } catch {
+          // The existing procedural worklet remains active if a file fails.
+        }
+      } catch {
+        this.voiceStatus = 'fallback';
+      }
+    },
+
+    updateVoice(on, vehicle, speed, throttle, telemetry, time) {
+      if (!this.voiceKind) return false;
+      const state = engineState(this.voiceKind, vehicle, speed, throttle, telemetry, this.voiceState, time);
+      this.voiceState = state;
+      if (!this.voice) return false;
+      const {node} = this.voice;
+      for (const [name, value] of Object.entries({
+        rpm: state.rpm, load: state.load, speed: state.speed, shifting: Number(state.shifting),
+        active: Number(on)
+      })) {
+        if (Number.isFinite(value)) node.parameters.get(name).setValueAtTime(value, time);
+      }
+      return true;
+    },
+
+    setHidden(hidden) {
+      this.hidden = hidden;
+      this.syncMaster();
+    },
+
+    syncMaster() {
+      if (!this.master || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(t);
+      this.master.gain.setTargetAtTime(this.enabled && !this.hidden ? .8 : 0, t, .012);
+      if ((!this.enabled || this.hidden) && this.voice) {
+        this.voice.node.parameters.get('active').setValueAtTime(0, t);
+      }
     },
 
     update(speed, throttle, racing, vehicle, drift, telemetry = null) {
       if (!this.started || !this.ctx) return;
-      const on = this.enabled && racing;
+      const on = this.enabled && racing && !this.hidden;
       const t = this.ctx.currentTime;
+      const usingVoice = this.updateVoice(on, vehicle, speed, throttle, telemetry, t);
       const targets = telemetry ? simcadeAudioTargets(telemetry, vehicle.top) : null;
       this.sdkTargets = targets ? { ...targets, audible: on } : null;
       this.gravelGain.gain.setTargetAtTime(on && targets ? targets.gravel : 0,t,.07);
@@ -83,7 +162,7 @@ export function createAudio(enabled) {
         this.osc1.frequency.setTargetAtTime(targets.frequency,t,.025);
         this.osc2.frequency.setTargetAtTime(targets.frequency*1.98,t,.025);
         this.filt.frequency.setTargetAtTime(targets.filter,t,.05);
-        this.engGain.gain.setTargetAtTime(on ? targets.engineGain : 0,t,.055);
+        this.engGain.gain.setTargetAtTime(on && !usingVoice ? targets.engineGain : 0,t,.055);
         this.windGain.gain.setTargetAtTime(on ? targets.wind : 0,t,.1);
         this.scrub.frequency.setTargetAtTime(targets.scrubFrequency,t,.055);
         this.scrubGain.gain.setTargetAtTime(on ? targets.scrub : 0,t,.07);
@@ -95,7 +174,7 @@ export function createAudio(enabled) {
       this.osc1.frequency.setTargetAtTime(f, t, 0.03);
       this.osc2.frequency.setTargetAtTime(f * 1.98, t, 0.03);
       this.filt.frequency.setTargetAtTime(700 + vr * 2400 + throttle * 500, t, 0.05);
-      this.engGain.gain.setTargetAtTime(on ? 0.05 + throttle * 0.035 + vr * 0.02 : 0, t, 0.08);
+      this.engGain.gain.setTargetAtTime(on && !usingVoice ? 0.05 + throttle * 0.035 + vr * 0.02 : 0, t, 0.08);
       this.windGain.gain.setTargetAtTime(on ? vr * vr * 0.05 : 0, t, 0.1);
       const slip=Math.abs(drift)/DRIFT_MAX_ANGLE;
       this.scrub.frequency.setTargetAtTime(630+vr*1450,t,.055);
@@ -103,7 +182,7 @@ export function createAudio(enabled) {
     },
 
     beep(freq, dur, gain) {
-      if (!this.started || !this.ctx || !this.enabled) return;
+      if (!this.started || !this.ctx || !this.enabled || this.hidden) return;
       const t = this.ctx.currentTime;
       const o = this.ctx.createOscillator();
       o.type = 'square';
@@ -117,6 +196,8 @@ export function createAudio(enabled) {
 
     toggle() {
       this.enabled = !this.enabled;
+      this.syncMaster();
+      if (this.enabled) this.ctx?.resume?.().catch(() => {});
       return this.enabled;
     },
   };

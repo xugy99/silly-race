@@ -312,6 +312,7 @@ const ais = [];
 const carGarage = new Map();
 
 const AudioSys = createAudio(!launch.mute);
+AudioSys.setHidden(document.hidden);
 
 /* ================= Input ================= */
 const keys = {};
@@ -319,6 +320,7 @@ const controls = createDrivingControls(keys, () => navigator.getGamepads?.() ?? 
 window.addEventListener('blur', () => controls.setActive(false));
 window.addEventListener('focus', () => controls.setActive(!document.hidden));
 document.addEventListener('visibilitychange', () => {
+  AudioSys.setHidden(document.hidden);
   controls.setActive(!document.hidden && document.hasFocus());
   lastNow = performance.now();
   fixedClock.discardRemainder();
@@ -671,7 +673,7 @@ async function startRace() {
     loading.report(value,label);
   };
   try{
-    if(!filming)AudioSys.start();
+    if(!filming)AudioSys.start(selKind);
     if(first){
       phase='Building '+COURSES[courseKey].name;
       loading.begin(phase);
@@ -1072,6 +1074,9 @@ async function boot() {
     get settings(){return {...conditions,items:itemsEnabled,laps:CFG.laps,difficulty:document.getElementById('difficulty').value};},
     get course(){return courseKey;},
     get soundEnabled(){return AudioSys.enabled;},
+    get engineAudio(){return {kind:AudioSys.voiceKind,status:AudioSys.voiceStatus,context:AudioSys.ctx?.state,
+      active:AudioSys.voice?.node.parameters.get('active').value??null,
+      state:AudioSys.voiceState?{...AudioSys.voiceState}:null};},
     get playerTelemetry(){return playerTelemetry.status;},
     get sdkFx(){return simulation?.sdkFx?{...simulation.sdkFx,tires:tireMarks.sdkStats}:null;},
     get sdkAudioTargets(){return AudioSys.sdkTargets?{...AudioSys.sdkTargets}:null;},
