@@ -114,11 +114,10 @@ export function raceCrews(scene,track,width,key,low,spectators){
 export function rallyEdges(scene,track,width,key,low){
   const random=seeded(914),desert=key==='mesa',snow=key==='alpine';
   const chips=[],tufts=[],poles=[],markers=[],boards=[],flowers=[];
-  const brush=paintTexture(128,(c,n)=>{
+  const brush=desert?null:paintTexture(128,(c,n)=>{
     for(let i=0;i<83;i++){
       const x=random()*n,y=12+random()*74+Math.abs(x-64)*.42;
-      c.fillStyle=desert?['#e5bf76','#835228','#dbc384','#beb358'][i%4]:
-        snow?['#e9f6f9','#46555e','#94b095'][i%3]:['#f1d580','#9ea33b','#596e31'][i%3];
+      c.fillStyle=snow?['#e9f6f9','#46555e','#94b095'][i%3]:['#f1d580','#9ea33b','#596e31'][i%3];
       c.beginPath();c.moveTo(48+random()*32,128);c.lineTo(x,y);
       c.lineTo(55+random()*38,128);c.fill();
     }
@@ -128,10 +127,10 @@ export function rallyEdges(scene,track,width,key,low){
       const sideOffset=random()**2*1.66-.76;
       const y=sideOffset>0?bankHeight(track,i,sideOffset/16,side):0;
       const r=.022+random()**2*.113;
-      const c=desert?[0x883623,0xc97338,0xf49353]:[0x514636,0xb79a7c,0x8b725c];
+      const c=desert?[0x694937,0x967252,0xb88e6a]:[0x514636,0xb79a7c,0x8b725c];
       chips.push(at(track,i,side*(width+sideOffset),y,(random()-.5)*track.ds,r,.53*r,1.3*r,c[k%3],random()*6));
     }
-    if(random()<.62){
+    if(!desert&&random()<.62){
       const d=.04+random()*.26,h=.25+random()*.76;
       const y=bankHeight(track,i,d,side);
       const x=side*(width+16*d);
@@ -167,7 +166,7 @@ export function rallyEdges(scene,track,width,key,low){
   }
   scatter(scene,new T.DodecahedronGeometry(1),matte(),chips,false);
   scatter(scene,new T.OctahedronGeometry(1),matte(),flowers,false);
-  scatter(scene,new T.PlaneGeometry(),new T.MeshStandardMaterial({side:T.DoubleSide,map:brush,alphaTest:.42}),tufts,false);
+  if(brush)scatter(scene,new T.PlaneGeometry(),new T.MeshStandardMaterial({side:T.DoubleSide,map:brush,alphaTest:.42}),tufts,false);
   scatter(scene,cube,matte(),poles);
   scatter(scene,cube,lit(),markers,false);
   scatter(scene,new T.PlaneGeometry(),new T.MeshBasicMaterial({map:jump,toneMapped:false}),boards,false);

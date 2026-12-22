@@ -33,10 +33,10 @@ export const tour={
     shot('rally','wheel',null,.55,1.25,[],'','impact')
   ],
   mesa:[
-    shot('golf','overhead',73,.85,1.17,['comet','manta']),
-    shot('golf','cockpit',null,.60,1.15),
-    shot('golf','jump',212,1.12,1.15,['comet'],'','slow'),
-    shot('comet','reverse',null,.68,1.23)
+    shot('puma','overhead',31,.95,1.17,['rally','golf']),
+    shot('puma','cockpit',null,.55,1.15),
+    shot('puma','jump',88,1.10,1.15,['rally'],'','slow'),
+    shot('rally','reverse',null,.65,1.23)
   ],
   city:[
     shot('van','reverse',35,.75,1.20,['truck','comet']),

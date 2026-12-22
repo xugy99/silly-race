@@ -251,7 +251,9 @@ export function makeReel(camera,track,field,place,items,key,course){
         case 'pursuit':
           x=-2.65+4.2*u;y=2.3+2.25*u;z=-7.8;look=4;fov=51;break;
         case 'overhead':
-          x=2.3+4*t;y=27-11*u;z=-2-9*u;look=4;fov=46;bank=.17*(1-t);break;
+          // Drop from above the brush into the first canyon bend.
+          x=lerp(-5.2,1.9,u);y=lerp(6.4,1.85,u);z=lerp(-16,-7.4,u);
+          look=lerp(9.5,1.8,u);fov=lerp(50,43,u);bank=.072*(1-t);break;
         case 'bridge':
           x=-3.85+3.4*u;y=7.5-5.95*u;z=-17+9*u;look=12-8*u;fov=52;break;
         case 'guard':

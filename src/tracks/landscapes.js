@@ -1,3 +1,4 @@
+import { buildMesa } from './mesa/mesa.js';
 import { ribbon } from './road-geometry.js';
 import {bankHeight} from './event-detail.js';
 import {addLodges,addMetro} from './trackside.js';
@@ -19,11 +20,9 @@ function texture(path,color=true){
   if(color)t.colorSpace=T.SRGBColorSpace;
   return t;
 }
-export function buildGravel(scene,track,width,low,clear,key){
-  const desert=key==='mesa';
-  const random=seeded(324);
+function woodlandSurface(scene,track,width){
   const gravel=new T.MeshStandardMaterial({map:texture('gravel-diff'),normalMap:texture('gravel-normal',false),
-    normalScale:new T.Vector2().setScalar(.55),roughness:1,vertexColors:true,color:desert?0xe89065:0xe4bd91});
+    normalScale:new T.Vector2().setScalar(.55),roughness:1,vertexColors:true,color:0xe4bd91});
   ribbon(scene,track,48,(i,u)=>{
     const x=(u*2-1)*width;
     const line=Math.sin(12*Math.PI*i/track.N)*.4 + Math.tanh(track.kSmooth[i]*75)*2;
@@ -31,18 +30,27 @@ export function buildGravel(scene,track,width,low,clear,key){
     const verge=T.MathUtils.smoothstep(Math.abs(x),width-1.1,width);
     return [x,0,u*2.35,(1-.39*wear-.3*verge)*(.92+.06*Math.sin(i*.47+x))];
   },gravel).name='racing-surface';
-  const ground=desert?'gravel':'grass';
+  const ground='grass';
   const verge=new T.MeshStandardMaterial({map:texture(ground+'-diff'),normalMap:texture(ground+'-normal',false),
-    vertexColors:true,roughness:1,color:desert?0xe29e68:0xa2ad71});
+    vertexColors:true,roughness:1,color:0xa2ad71});
+  for(const sign of [-1,1]){
+    ribbon(scene,track,18,(i,u)=>{
+      const d=sign>0?u:1-u;
+      return [sign*(width+d*16),bankHeight(track,i,d,sign),u*3.5,.48+.45*d+.11*Math.sin(i*1.7+d*5)];
+    },verge);
+  }
+}
+
+export function buildGravel(scene,track,width,low,clear,key){
+  const desert=key==='mesa';
+  const random=seeded(324);
+  if(desert)buildMesa(scene,track,width,low);
+  else woodlandSurface(scene,track,width);
   const posts=[],tape=[],rocks=[],bales=[],logs=[],ends=[],stakes=[];
   const bank=(i,d,sign)=>bankHeight(track,i,d,sign);
   const nearSign=i=>track.jumps.some(([crest])=>Math.abs(i-(crest-Math.round(65/track.ds)))<=1);
   const nearCabin=desert?null:addLodges(scene,track,bank,width,clear);
   for(const sign of [-1,1]){
-    ribbon(scene,track,18,(i,u)=>{
-      const d=sign>0?u:1-u;
-      return [sign*(width+d*16),bank(i,d,sign),u*3.5,.48+.45*d+.11*Math.sin(i*1.7+d*5)];
-    },verge);
     for(let i=0;i<track.N;i++){
       if(i%4===0){
         posts.push(at(track,i,sign*(width+.23),.53,.105,1.09,.11,0xf3eeda));
@@ -69,23 +77,25 @@ export function buildGravel(scene,track,width,low,clear,key){
           }
         }
       }
-      if(random()<.69){
+      if(!desert&&random()<.69){
         const d=.09+random()*.6,scale=.26+random()*1.5;
-        if(!nearSign(i)||d>.27)rocks.push(at(track,i,sign*(width+d*16),bank(i,d,sign),scale,scale*.72,scale*1.29,desert?0xb56138:random()<.4?0x766c58:0x575248,random()*5));
+        if(!nearSign(i)||d>.27)rocks.push(at(track,i,sign*(width+d*16),bank(i,d,sign),scale,scale*.72,scale*1.29,random()<.4?0x766c58:0x575248,random()*5));
       }
     }
   }
   scatter(scene,cube,solid(),[...stakes,...posts,...tape]);
-  const rock=new T.DodecahedronGeometry(1,1);
-  const rockPos=rock.attributes.position;
-  for(let i=0;i<rockPos.count;i++){
-    const x=rockPos.getX(i),y=rockPos.getY(i),z=rockPos.getZ(i);
-    const stretch=1+.11*Math.cos(7*x+3*y)*Math.sin(z*8-y*6);
-    rockPos.setXYZ(i,x*stretch,y*stretch,z*stretch);
+  if(!desert){
+    const rock=new T.DodecahedronGeometry(1,1);
+    const rockPos=rock.attributes.position;
+    for(let i=0;i<rockPos.count;i++){
+      const x=rockPos.getX(i),y=rockPos.getY(i),z=rockPos.getZ(i);
+      const stretch=1+.11*Math.cos(7*x+3*y)*Math.sin(z*8-y*6);
+      rockPos.setXYZ(i,x*stretch,y*stretch,z*stretch);
+    }
+    rock.computeVertexNormals();
+    const rockMap=texture('concrete-diff');rockMap.repeat.set(2,1);
+    scatter(scene,rock,new T.MeshStandardMaterial({map:rockMap,roughness:1,color:new T.Color(1.6,1.6,1.6)}),rocks);
   }
-  rock.computeVertexNormals();
-  const rockMap=texture('concrete-diff');rockMap.repeat.set(2,1);
-  scatter(scene,rock,new T.MeshStandardMaterial({map:rockMap,roughness:1,color:new T.Color(1.6,1.6,1.6)}),rocks);
   scatter(scene,new T.CylinderGeometry(1,1,1,12).rotateX(Math.PI/2),solid(),[...logs,...ends]);
   const straw=paintTexture(256,(c,n)=>{
     c.fillStyle='#dfb56a';c.fillRect(0,0,n,n);
@@ -96,7 +106,7 @@ export function buildGravel(scene,track,width,low,clear,key){
     c.fillStyle='#765037';for(const x of [55,188])c.fillRect(x,0,5,n);
   });
   scatter(scene,cube,new T.MeshStandardMaterial({map:straw,roughness:1}),bales);
-  if(desert){sandstone(scene,track,width,bank,clear);return;}
+  if(desert)return;
   // Crossed cutouts follow each bank, with a solid trunk and a second
   // layer of brush at ground level. Shadows use the same alpha mask.
   const trunks=[],crowns=[],clumps=[];
@@ -355,76 +365,6 @@ export function addRoadFurniture(scene,track,width,night){
     scatter(scene,cube,new T.MeshBasicMaterial({map}),signs,false);
   }
   scatter(scene,cube,solid(),mounts);
-}
-
-// Narrow ledges and alternating sandstone beds run all the way around
-// each erosion column. Keep the widest foot away from other road sections.
-function sandstone(scene,track,width,bank,clear){
-  const random=seeded(511);
-  const rock=paintTexture(512,(c,n)=>{
-    for(let y=0;y<n;y++){
-      const tone=.78+random()*.18+.08*Math.sin(y*.091);
-      c.fillStyle='rgb('+[239,173,122].map(v=>v*tone).join(',')+')';
-      c.fillRect(0,y,n,1);
-    }
-    for(let i=0;i<5300;i++){
-      c.fillStyle=random()<.5?'#703e201c':'#ffefcb17';
-      c.fillRect(random()*n,random()*n,1+random()*8,random()*18);
-    }
-  });
-  const geo=new T.CylinderGeometry(1,1,1,40,36);
-  const pos=geo.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),z=pos.getZ(i),y=pos.getY(i)+.5;
-    const angle=Math.atan2(z,x);
-    const r=(1-.29*Math.min(1,y*3)+.018*Math.sin(y*28)+.023*Math.sin(y*71)+.05*Math.max(0,y-.85)*6)*
-      (1+.089*Math.sin(angle*5+y)+.052*Math.cos(angle*9)+.065*Math.sin(17*angle+y*1.2));
-    pos.setXYZ(i,x*r,y-.5+y*.024*Math.sin(5*angle)*Math.hypot(x,z),z*r);
-  }
-  geo.computeVertexNormals();
-  const cliffs=[],arms=[],stems=[],caps=[],rubble=[];
-  for(const side of [-1,1])for(let i=0;i<track.N;i+=3){
-    if(i%9===0){
-      const size=9+random()*22,h=12+random()*49;
-      const p=at(track,i,side*(size*1.3+16+random()*52),0,1,1,1);
-      if(clear(p[0],p[2],size*1.28+10)){
-        for(let j=0;j<18;j++){
-          const phase=j*2.4,r=size*(.74+random()*.31);
-          const x=p[0]+Math.sin(phase)*r,z=p[2]+Math.cos(phase)*r,w=size*(.11+.3*random());
-          if(clear(x,z,10+w))rubble.push([x,0,z,w,w*(.51+random()),w,phase,0xc5794f]);
-        }
-        cliffs.push([p[0],h*.5-2,p[2],size,h,size*.78,random()*6,random()<.45?0xdb8754:0xc06c43]);
-      }
-    }
-    if(random()>.56||track.jumps.some(([crest])=>Math.abs(crest-i-65/track.ds)<2))continue;
-    const d=random()*.54+.1,h=1.2+random()*3.4,x=side*(width+16*d);
-    const base=bank(i,d,side);
-    const color=random()>.5?0x557342:0x617446;
-    const cactus=(a,y,r,t)=>at(track,i,x+a,base+y,r,t,r,color);
-    stems.push(cactus(0,.45*h,.064*h,1.1*h));
-    caps.push(cactus(0,h,.064*h,.074*h));
-    for(const sign of [-1,1]){
-      const y=h*(.34+random()*.33),len=h*(.16+random()*.11);
-      arms.push(at(track,i,x+sign*h*.09,base+y,h*.22,h*.071,h*.073,color));
-      stems.push(cactus(sign*h*.18,y+len*.5,.045*h,len+.041*h));
-      caps.push(cactus(sign*h*.18,y+len,.045*h,.06*h));
-    }
-  }
-  // Smaller scree slopes break up the open flats between large outcrops.
-  for(let i=0;i<track.N;i+=4)for(const sign of [-1,1]){
-    const p=at(track,i,sign*(24+random()*40),0,1,1,1);
-    if(!clear(p[0],p[2],26))continue;
-    for(let k=0;k<13;k++){
-      const w=.3+random()**3*5.3;
-      rubble.push([p[0]+random()*19-9,-.1,p[2]+random()*19-9,w,w*(.43+random()*.4),w*1.42,random()*6,0xe88d56]);
-    }
-  }
-  const sandstoneMat=new T.MeshStandardMaterial({map:rock,roughness:1});
-  scatter(scene,geo,sandstoneMat,cliffs);
-  scatter(scene,new T.DodecahedronGeometry(1,0),sandstoneMat,rubble);
-  scatter(scene,new T.CylinderGeometry(.88,1,1,9),solid(),stems);
-  scatter(scene,new T.SphereGeometry(1,8,6),solid(),caps);
-  scatter(scene,cube,solid(),arms);
 }
 
 function lightTunnels(scene,track){
