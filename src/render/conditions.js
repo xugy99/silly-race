@@ -1,3 +1,4 @@
+import { mesaSky } from '../tracks/mesa/sky.js';
 import * as T from 'three';
 import { scatter, seeded, paintTexture } from '../shared/art.js';
 
@@ -7,7 +8,10 @@ export function setConditions({scene,track,renderer,conditions,courseKey,night:c
   const {time,weather}=conditions;
   const rain=weather==='rain',snow=weather==='snow',night=time==='night';
   const originalTime=courseKey==='lake'||courseKey==='mesa'?'dusk':'day';
-  if(rain||snow||night||cityCourse||courseKey==='alpine'||time!==originalTime){
+  if(courseKey==='mesa'&&!night&&!rain){
+    if(sunSprite)sunSprite.visible=false;
+    mesaSky(scene,dirLight,sun,time==='dusk',LOWFX);
+  }else if(rain||snow||night||cityCourse||courseKey==='alpine'||time!==originalTime){
     if(sunSprite)sunSprite.visible=false;
     replaceSky(scene,renderer,dirLight,sun,time,weather,LOWFX,courseKey);
   }
