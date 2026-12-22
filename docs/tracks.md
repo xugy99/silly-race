@@ -7,7 +7,7 @@ Lakeside GP and Alpine Pass are in the solo garage. The links below open the ful
 | [Cape Zephyr](../index.html?full=1&track=cape&car=comet&view=track) | 3.68 km of coastal asphalt. Watch the lava beast and the stone ape spar beyond the first right turn. |
 | [Blossom Pass](../index.html?full=1&track=blossom&car=duck&view=track) | 3.64 km of gravel with four jumps, red gates, drifting petals and balloons. |
 | [Orbital Run](../index.html?full=1&track=orbit&car=manta&view=track) | 4.08 km of spaceport asphalt. Look for the launch pads, flying saucer and ringed planet. |
-| [Red Mesa Rally](../index.html?full=1&track=mesa&car=rally) | 3.56 km of wide gravel turns through sandstone towers. |
+| [Red Mesa Rally](../index.html?full=1&track=mesa&car=rally) | A 3.56 km gravel loop with five jumps, sandstone towers and dry washes. [Drive the Puma at dusk](../index.html?full=1&track=mesa&car=puma&time=dusk&mute=1&demo=0). |
 | [Alpine Pass](../index.html?full=1&track=alpine&car=rally) | 7.69 km on packed snow. The Kestrel R5 has extra grip on this surface. |
 | [Neon Loop](../index.html?full=1&track=neon&car=ferrari) | 3.06 km of city streets with three lit tunnels. Brake before the end of the long straight. |
 | [Pine Ridge Rally](../index.html?full=1&track=forest&car=rally) | A gravel race with ten rivals. Watch for dust, log piles, hay bales and sharp turns through the pines. |
