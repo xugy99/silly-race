@@ -1,0 +1,44 @@
+{
+  "kind": "puma",
+  "source": "P\u00f3l / Freesound publicly offered compressed previews",
+  "license": "CC0-1.0",
+  "estimatedRpm": true,
+  "samples": [
+    {
+      "file": "idle.wav",
+      "rpm": 2200,
+      "nativeRpm": 2200,
+      "load": 0,
+      "gain": 0.28,
+      "source": "https://freesound.org/s/385929/",
+      "sha256": "058f56b3a9301c63a0626f84322012bf496f784b26a6006457d55e65aba97aa6"
+    },
+    {
+      "file": "low.wav",
+      "rpm": 2200,
+      "nativeRpm": 2200,
+      "load": 0.5,
+      "gain": 0.48,
+      "source": "https://freesound.org/s/385930/",
+      "sha256": "0a99b0ff3f79b69413e9aaa5d1ec65c3b56f77bd3e4b2ade282961d5ac37255f"
+    },
+    {
+      "file": "medium.wav",
+      "rpm": 2200,
+      "nativeRpm": 2200,
+      "load": 1,
+      "gain": 0.65,
+      "source": "https://freesound.org/s/385931/",
+      "sha256": "bf972c78340e99f0f634d7383becdccd2161d2e032d6d2a70f7c8fa60d89e566"
+    },
+    {
+      "file": "high.wav",
+      "rpm": 6600,
+      "nativeRpm": 6600,
+      "load": 1,
+      "gain": 0.85,
+      "source": "https://freesound.org/s/385932/",
+      "sha256": "bbf101d841f18cf8734b55c8ac88ce159d2e8086d506b54151f3f23c7d98e9fb"
+    }
+  ]
+}
