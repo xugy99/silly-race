@@ -59,11 +59,13 @@ action, bounds the playback duration, and verifies skip/garage restoration:
 OCTANE_DEBUG_PORT=9337 OCTANE_URL='http://127.0.0.1:8124/index.html?full=1&mute=1&demo=0' node test/cinema-browser.mjs
 ```
 
-For the default-launch path, use the unparameterized index URL and `OCTANE_FILM_DEFAULT=1`.
+The live renderer is available only to the capture harness through the internal `cinemaCapture=1` flag. For the default-launch capture path, use the unparameterized index URL and `OCTANE_FILM_DEFAULT=1`.
 Set `OCTANE_FILM_RECORD=1` and `OCTANE_SHOT_DIR` to capture the browser's real,
-silent frames and timing metadata for an offline video preview. Demo worlds
-are isolated and only the next chapter is preloaded; no garage or live race
-state is changed.
+silent frames and timing metadata for the 30-second encoded trailer. Rebuild `assets/cinema/demo.mp4` from the actual shot captures whenever vehicles, tracks or the screenplay change. The normal player path downloads the entire video before playback and shows progress; it never loads additional WebGL race worlds. Validate playback separately:
+
+```sh
+OCTANE_VIDEO_URL='http://127.0.0.1:8124/?mute=1' node test/cinema-video-browser.mjs
+```
 
 ## Static package and publishing
 
