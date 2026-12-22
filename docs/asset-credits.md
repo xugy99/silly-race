@@ -93,3 +93,17 @@ modified and redistributed, including for commercial use.
   of the freely accessible previews, not full-quality masters.
 
 Each bank manifest records its source, licence, per-sample metadata and hash.
+
+## Red Mesa Rally
+
+The following [Poly Haven assets are CC0](https://polyhaven.com/license).
+They come from the artists' published source files. All runtime copies
+are local WebP files in `assets/mesa/`.
+
+| Source and artists | Use and changes |
+| --- | --- |
+| [Evening Road 01 (Pure Sky)](https://polyhaven.com/a/evening_road_01_puresky) by Sergej Majboroda and Jarod Guest | Cropped the upper half of the HDR panorama and tone mapped it for the clear sky. |
+| [Rock Boulder Cracked](https://polyhaven.com/a/rock_boulder_cracked) by Dimitrios Savva and Dario Barresi | Compressed the color and OpenGL normal maps for sandstone walls. |
+| [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and Rico Cilliers | Compressed color and normal maps for broken stone and scree. |
+| [Gravel Road](https://polyhaven.com/a/gravel_road) by Amal Kumar and [Rocky Gravel](https://polyhaven.com/a/rocky_gravel) by Dimitrios Savva and Dario Barresi | Blended the color and normal maps across the wheel paths, road and banks. |
+| [Wild Rooibos Bush](https://polyhaven.com/a/wild_rooibos_bush) by James Ray Cock and Jenelle van Heerden | Rendered three plants from the 3D model with its color and opacity maps. Packed grayscale views with original grass in one atlas and tinted the instances in the game. |
