@@ -16,7 +16,7 @@ function stop(k,speed) {
   return +d.toFixed(2);
 }
 test('each selectable car has a finite, positive physical profile',()=>{
-  assert.equal(Object.keys(DATA).length,13);
+  assert.equal(Object.keys(DATA).length,14);
   for(const [name,v] of Object.entries(DATA)){
     assert.ok(v.mass>0 && v.kw>0 && v.base>0,name);
     for(const input of [0,5,15,25,v.top]) {
@@ -38,7 +38,7 @@ test('measurable class differences and realistic taper',()=>{
 test('aero, wheelbase and combined braking/turning are not global constants',()=>{
   assert.ok(limits(DATA.f1,70).lateral>limits(DATA.f1,25).lateral*1.4);
   assert.equal(limits(DATA.van,70).lateral,limits(DATA.van,30).lateral);
-  assert.ok(steerYaw(DATA.rally,5)>steerYaw(DATA.truck,5));
+  assert.ok(steerYaw(DATA.skoda,5)>steerYaw(DATA.truck,5));
   let v=DATA.ferrari;
   assert.ok(accelerate(v,25,0,1,h,.95)>accelerate(v,25,0,1,h,0));
 });
@@ -55,12 +55,12 @@ test('duck matches F1 dynamics on both surfaces',()=>{
   }
 });
 test('rally tires have an advantage on gravel',()=>{
-  const r=onSurface('rally',true);
+  const r=onSurface('skoda',true);
   for(const k of Object.keys(DATA)){
     const loose=onSurface(k,true);
     assert.ok(loose.mu<DATA[k].mu);
-    if(k==='puma')assert.deepEqual(limits(loose,40),limits(r,40));
-    else if(k!=='rally')assert.ok(r.mu>loose.mu && r.brakeMu>loose.brakeMu);
+    if(k==='puma'||k==='polo')assert.ok(loose.mu===r.mu && loose.brakeMu===r.brakeMu);
+    else if(k!=='skoda')assert.ok(r.mu>loose.mu && r.brakeMu>loose.brakeMu);
   }
 });
 test('a loaded truck can restart on a 15 percent gravel climb at Easy throttle',()=>{

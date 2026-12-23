@@ -19,7 +19,8 @@ track preview, for the tall Pelican rider. The garage has no size labels.
 | Family Van | [2021 Honda Odyssey EX](https://hondanews.com/en-US/honda-automobiles/releases/release-fe66e016dfbb4b20cd0267afd104156c-2021-odyssey-specifications-features) |
 | Puma Rally1 | [Ford wheelbase](https://www.fordpresse.be/content/documents/news/2022/2022_01_15_m_sport_ford_puma_hybrid_rally1_en.pdf#page=3) and [Rally1 width limit](https://www.fordrstteam.com/rallye/histoire-de-ford-en-rallye/ford-puma-rally1-hybrid/). Length and height come from the supplied model. |
 | McLaren F1 Concept and F1 Prototype | Both use the [2025 FIA width and wheelbase limits, section 3.4](https://www.fia.com/sites/default/files/documents/fia_2025_formula_1_technical_regulations_-_issue_03_-_2025-04-07.pdf#page=15). Each body has its own length. Height follows the concept model. [McLaren's specification](https://www.mclaren.com/racing/formula-1/2025/mcl39-technical-specification/) does not give full body dimensions. |
-| Kestrel R5 | Original hatchback with the [Škoda Fabia R5 class width](https://www.skoda-motorsport.com/en/skoda-fabia-rally2-a-rally2-evo/). Length and spoiler height follow the game body. |
+| Polo WRC Edition | [2015–16 Polo R WRC reference and custom body](rally.md). The road wheels share straight rear geometry with separate pivots. |
+| Fabia R5 | [2015 R5 dimensions and measured wheel positions](rally.md). Height excludes the aerial. |
 | Haul Truck | The [Volvo FH 6×2 rigid drawing](https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fh62rt3a_prt_prt.pdf#page=1) gives the cab height, front overhang, wheelbase and rear axle spacing. The game uses its own cargo box and a short rear overhang within the range in the drawing. |
 | Comet 36, Manta 82, Duck Kart and Pelican Sprint | Original vehicles. The scale comes from their wheels, axles and bodies, including the riders. The Duck retains its short kart wheelbase and F1 handling. |
 
@@ -38,3 +39,21 @@ The preview files ship with the game. To rebuild them offline, run
 ## Imported vehicles
 
 The separate race and garage GLBs are in [assets/vehicle-previews](../assets/vehicle-previews/). The McLaren F1 Concept and the procedural F1 Prototype are distinct garage choices. See [launch options](launch-options.md) for their IDs.
+
+### Rebuild the Polo and Fabia
+
+Use the same offline package versions listed above and the original GLBs
+from [asset credits](asset-credits.md). The script creates the player and
+garage files together. Keep the downloads outside the game.
+
+```sh
+node scripts/prepare-rally.mjs polo /path/to/volkswagen_polo_wrc_edition_2022.glb
+node scripts/prepare-rally.mjs skoda /path/to/skoda_fabia_r5_rally_car.glb
+```
+
+The source coordinates, component names and cuts apply to those two
+downloads. The script bakes transforms and generates a separate UV panel
+for each side so both numbers read correctly. It reduces tread and fine
+hardware while keeping the player body mesh. Its last pass makes the
+lighter garage and AI files. JPEG textures work with the shipped loader.
+The procedural cabin and live controls are added by the game at load time.

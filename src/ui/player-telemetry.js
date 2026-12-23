@@ -130,6 +130,8 @@ export function createPlayerTelemetry(history) {
     set('frontLoad',(frontLoad/1000).toFixed(2)+' kN');
     set('rearLoad',(rearLoad/1000).toFixed(2)+' kN');
     const f1=t.vehicleId==='f1_2026';
+    panel.dataset.vehicleId=t.vehicleId;
+    // All AWD cars use the same hatchback silhouette.
     panel.dataset.car=f1?'f1':'puma';
     if(f1){
       set('aero',aerodynamics.activeMode==='X_MODE'?'X':'Z');

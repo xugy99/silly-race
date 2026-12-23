@@ -74,7 +74,7 @@ try{
           const old=state.seen[take.index];
           const uses=actor?.special?.uses||actor?.uses||actor?.item?.uses||0;
           if(!old)state.seen[take.index]={track:take.track,car:take.car,rig:take.rig,start:Date.now(),
-             art:g.vehicle.kind===take.car?g.vehicleArt:'procedural',last:Date.now(),used:false,maxSpeed:0,minRate:99,maxRate:0,beat:take.beat};
+             art:g.vehicle.kind===take.car?g.vehicleArt:actor?.art||'procedural',last:Date.now(),used:false,maxSpeed:0,minRate:99,maxRate:0,beat:take.beat};
           const row=state.seen[take.index];
           row.last=Date.now();row.used=row.used||!!(take.fired&&uses);
           row.maxSpeed=Math.max(row.maxSpeed,actor?.speed||0);row.minRate=Math.min(row.minRate,take.rate);row.maxRate=Math.max(row.maxRate,take.rate);
@@ -89,6 +89,13 @@ try{
     requestAnimationFrame(sample);
     if(!${automatic})document.getElementById('watchDemo').click();
   })()`);
+  if(process.env.OCTANE_FILM_STILLS==='1'){
+    for(const car of ['skoda','polo']){
+      await wait(`window.__filmTest && Object.values(__filmTest.seen).some(s=>s.car==='${car}')`,90000);
+      const frame=await send('Page.captureScreenshot',{format:'png'});
+      writeFileSync(join(output,car+'.png'),Buffer.from(frame.data,'base64'));
+    }
+  }
   await wait('window.__filmTest?.finish||window.__filmTest?.timeout',170000);
   if(record)await send('Page.stopScreencast');
   const report=await evalJs('window.__filmTest');
@@ -102,7 +109,7 @@ try{
     const v=report.seen[i];
     assert.ok(v,'Missing shot '+i);
     assert.deepEqual([v.track,v.car,v.rig,v.used],[s.key,s.car,s.rig,!!s.action],'Shot '+i);
-    if(['mclaren','puma'].includes(s.car))assert.equal(v.art,s.car,'Imported hero rendered');
+    if(['mclaren','puma','skoda','polo'].includes(s.car))assert.equal(v.art,s.car,'Imported hero rendered');
     if(s.beat==='impact'){assert.equal(v.minRate,0,'Impact freeze not rendered');assert.ok(v.maxRate>s.rate);}
     if(s.beat==='slow')assert.ok(v.minRate<s.rate*.35,'Slow-motion ramp not rendered');
   }

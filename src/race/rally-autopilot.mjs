@@ -3,7 +3,7 @@ const angle=(n)=>Math.atan2(Math.sin(n),Math.cos(n));
 
 // A drift is an intentional, short maneuver, not a new vehicle physics mode.
 // The normal driver remains responsible for the forces, wheel slip and pose.
-export function createRallyAutopilot({track,halfWidth,snow,maxSpeed,lateralAccel,brakingAccel,steerFor,arcade=false,wrc=false}){
+export function createRallyAutopilot({track,halfWidth,snow,maxSpeed,lateralAccel,brakingAccel,steerFor,arcade=false,wrc=false,driftEntryPeak=.014}){
   let phase='grip',elapsed=0,side=0,lastEntry=null,lastExit=null;
   const ahead=(a,b)=>(b-a+track.length*1.5)%track.length-track.length*.5;
   function reset(){phase='grip';elapsed=0;side=0;lastEntry=lastExit=null;}
@@ -79,7 +79,7 @@ export function createRallyAutopilot({track,halfWidth,snow,maxSpeed,lateralAccel
     const entrySpeed=arcade?Math.sqrt(lateralAccel/Math.max(.001,candidate.peak))+.8:target+(aggressive?2.8:1.4);
     const entry=phase==='grip'&&spacing>38&&(lastExit===null||ahead(lastExit,player.s)>-3)&&
       !unsafe&&!mismatchedSnow&&edge<halfWidth-3.5&&
-      peak>=(snow?(aggressive?.014:.016):.014)&&Math.abs(here)>.009&&Math.sign(here)===Math.sign(bend)&&
+      peak>=(snow?(aggressive?driftEntryPeak:.016):.014)&&Math.abs(here)>.009&&Math.sign(here)===Math.sign(bend)&&
       candidate.distance>18&&candidate.turn>(aggressive?.24:.22)&&speed>(arcade?11:9.5)&&speed<entrySpeed&&speed<(aggressive?24:21)&&Math.abs(beta)<(aggressive?.12:.10)&&direction*steering>.035;
     if(entry){
       phase='entry';elapsed=0;side=direction;lastEntry=player.s;

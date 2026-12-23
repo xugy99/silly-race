@@ -41,6 +41,8 @@ test('embedded reels keep their legacy F1 and course time unless a car is suppli
   assert.equal(readLaunchOptions('?reel=1&car=puma',{embedded:true}).car,'puma');
 });
 
+test('legacy rally URL selects the new Škoda without changing other settings',()=>{assert.equal(readLaunchOptions('?car=rally&track=alpine').car,'skoda');});
+
 test('live demo capture is explicit and normal players get buffered movie playback',()=>{
   assert.equal(readLaunchOptions('').captureDemo,false);
   assert.equal(readLaunchOptions('?cinemaCapture=1').captureDemo,true);

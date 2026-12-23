@@ -2,12 +2,12 @@
 
 ## Supported play
 
-Simcade Sport is the default for McLaren and Puma on Lakeside GP and Alpine
-Pass. Fun uses Arcade; Pro and Simulation keep their respective physical
+Simcade Sport is the default for McLaren, Puma, Polo and Fabia on
+Lakeside GP and Alpine Pass. Fun uses Arcade; Pro and Simulation keep their respective physical
 profiles. Other car/course combinations and AI use Arcade. Do not widen
 the Simcade scope without approval.
 
-The garage selects the engine/mode and, on the Puma, the road setup.
+The garage selects the engine/mode and, on the rally cars, the road setup.
 Setup is locked once racing; physical driving profiles and individual
 assists can change while paused. The fresh launch uses explicit URL
 choices or defaults, not old race/assist preferences. See
@@ -30,13 +30,17 @@ choices or defaults, not old race/assist preferences. See
   to the last legal position without advancing progress. Rescue wait counts
   against the race clock. Keep existing score categories.
 - Autopilot supplies normal driving controls. Preserve keyboard and standard
-  gamepad input, physical Puma drift and McLaren X/Z aero. Player Simcade
+  gamepad input, physical rally drift and McLaren X/Z aero. Player Simcade
   disables items for the whole grid; eligible Arcade races keep theirs.
 - Effects, camera and telemetry use real driver data. Player telemetry is
   off by default; compact/detail views and the 30-second history are
   separate from developer debugging. Camera settings do not change physics.
 
 ## Release acceptance
+
+The original M9 checklist below covers McLaren and Puma. The
+[Polo and Fabia checks](../rally.md) are separate and leave the human
+and release decisions open.
 
 M8 engineering checks were recorded as passed. Formal human immersion
 acceptance is still open; the launch-default decision does not close it

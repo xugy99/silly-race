@@ -11,6 +11,9 @@ directory with Python 3 installed:
 
 Open [the local garage](http://127.0.0.1:8123/) in a WebGL browser and
 press **Enter** to start. Add [`?full=1`](http://127.0.0.1:8123/?full=1)
-for all cars and tracks. Press **Ctrl+C** in the terminal to stop the server.
+for all cars and tracks. Start directly with the
+[Volkswagen Polo](http://127.0.0.1:8123/?car=polo&demo=0) or
+[Škoda Fabia](http://127.0.0.1:8123/?car=skoda&demo=0).
+Press **Ctrl+C** in the terminal to stop the server.
 
 [Launch options](docs/launch-options.md) · [Documentation](docs/README.md)

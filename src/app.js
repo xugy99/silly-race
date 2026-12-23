@@ -11,7 +11,7 @@ import { makeCar as buildCar } from './vehicles/car-factory.js';
 import { createSimulation, resetDrift } from './race/simulation.js';
 import { createDrivingControls } from './race/driving-controls.mjs';
 import { createSimcadePreferences } from './race/simcade-preferences.mjs';
-import { selectPhysicsEngine, supportsDrivingModes } from './race/engine-selection.mjs';
+import { isRallyCar, presetIds, selectPhysicsEngine, supportsDrivingModes } from './race/engine-selection.mjs';
 import { createTelemetryHistory } from './race/telemetry-history.mjs';
 import { createFixedClock, FIXED_STEP } from './race/simulation-clock.mjs';
 import { buildPhysicalRoad, buildPhysicalShoulders } from './tracks/physical-road.mjs';
@@ -53,20 +53,25 @@ const fixedClock=createFixedClock();
 let sdkRaceTicks=0,finishedRecordEligible=true;
 let engine='arcade';
 const simcadePreferences=createSimcadePreferences();
-for(const kind of ['mclaren','puma'])simcadePreferences.setAssists(kind,launch.mode,{});
-if(launch.setup!=='auto')simcadePreferences.setPumaSetup(launch.setup);
+for(const kind of Object.keys(presetIds)){
+  simcadePreferences.setAssists(kind,launch.mode,{});
+  if(launch.setup!=='auto'&&isRallyCar(kind))simcadePreferences.setRallySetup(kind,launch.setup);
+}
 
 const CFG = createRaceConfig();
 let level=LEVELS.Normal,itemsRequested=true,itemsEnabled=true,itemSystem;
 const colors={};
 
 const VEHICLES = createVehicleCatalog();
+async function loadRally(){return (await import('./vehicles/rally-art.js')).fitRally;}
 const importedCars = {
   mclaren: async () => (await import('./vehicles/mclaren-art.js')).fitMcLaren,
   puma: async () => (await import('./vehicles/puma-art.js')).fitPuma,
+  skoda: loadRally,
+  polo: loadRally,
 };
 const soloCars=Object.keys(importedCars);
-const VEHICLE_ORDER = solo ? soloCars : ['f1',...soloCars,...BASE_VEHICLE_ORDER.slice(1)];
+const VEHICLE_ORDER = solo ? soloCars : ['f1',...soloCars,...BASE_VEHICLE_ORDER.slice(1).filter(kind=>!soloCars.includes(kind))];
 const GRID_SIZE=solo?1:DRIVERS.length+1;
 let playerV = VEHICLES.f1;
 const gridSlot=i=>({s:10+(GRID_SIZE-1-i)*8.1,lat:i%2===0?-2.4:2.4});
@@ -103,18 +108,22 @@ function refreshItemOption(){
   document.getElementById('itemsToggle').dataset.sdk=String(sdk);
   document.getElementById('itemsLabel').textContent=sdk?'Race items disabled in Simcade':'Race items';
 }
-function refreshPumaSetup(){
-  const visible=selKind==='puma'&&selectedEngine()==='simcade';
+function refreshRallySetup(){
+  const visible=isRallyCar(selKind)&&selectedEngine()==='simcade';
   const option=document.getElementById('pumaSetupOption');
   const select=document.getElementById('pumaSetup');
   option.classList.toggle('hidden',!visible);
   select.disabled=worldReady;
-  if(visible)select.value=simcadePreferences.pumaSetup(COURSES[courseKey]);
+  if(visible){
+    select.value=simcadePreferences.rallySetup(selKind,COURSES[courseKey]);
+    const names={puma:'Puma',polo:'Polo',skoda:'Fabia'};
+    document.getElementById('rallySetupLabel').textContent=names[selKind]+' setup';
+  }
 }
 function setSdkSetup(value){
-  if(G.mode!=='menu'||worldReady||loading.active||selKind!=='puma'||
+  if(G.mode!=='menu'||worldReady||loading.active||!isRallyCar(selKind)||
     selectedEngine()!=='simcade')return false;
-  return simcadePreferences.setPumaSetup(value);
+  return simcadePreferences.setRallySetup(selKind,value);
 }
 const assistFields={tc:'softTcStrength',abs:'softAbsStrength',stability:'yawStabilityAssist',countersteer:'counterSteerAssist'};
 function refreshDrivingHint(){
@@ -159,7 +168,7 @@ function changeSdkAssists(mode,overrides){
   if(G.mode==='paused')simulation.playerDriver.setAssistProfile(settings.mode,settings.overrides);
   refreshSdkAssistControls();
   refreshItemOption();
-  refreshPumaSetup();
+  refreshRallySetup();
   refreshDrivingHint();
 }
 function setupRaceOptions(){
@@ -182,7 +191,7 @@ function setupRaceOptions(){
   }
   document.getElementById('resetSdkAssists').onclick=()=>changeSdkAssists(assistMode.value,{});
   const setup=document.getElementById('pumaSetup');
-  setup.onchange=()=>{setSdkSetup(setup.value);refreshPumaSetup();setup.blur();};
+  setup.onchange=()=>{setSdkSetup(setup.value);refreshRallySetup();setup.blur();};
   const laps=document.getElementById('lapCount'),difficulty=document.getElementById('difficulty');
   const paint=document.getElementById('paintColor'),items=document.getElementById('useItems');
   let saved={};
@@ -403,6 +412,12 @@ async function showGarageCar(){
   }
   carStage.removeAttribute('aria-busy');
   ui.menu.dataset.vehicleArt=car.group.userData.vehicleArt||'procedural';
+  const credit=document.getElementById('modelCredit');
+  const author={puma:'kevin',polo:'NDesigns',skoda:'SenturyUK'}[kind];
+  if(author){
+    credit.href='./assets/vehicle-previews/'+kind+'-credit.txt';
+    credit.textContent='Model by '+author+' · CC BY 4.0';
+  }
   showroom.show(car);
   for(const [key,cached] of carGarage){
     if(carGarage.size<=3)break;
@@ -423,7 +438,7 @@ let selKind = VEHICLE_ORDER.includes(launch.car)?launch.car:VEHICLE_ORDER[0];
 function applyCarSel() {
   const V = VEHICLES[selKind];
   refreshItemOption();
-  refreshPumaSetup();
+  refreshRallySetup();
   refreshSdkAssistControls();
   refreshDrivingHint();
   showSpecs(V,gravel,VEHICLE_ORDER.indexOf(selKind),VEHICLE_ORDER.length);
@@ -622,7 +637,7 @@ function prepareWorld(){
   engine=selectedEngine();
   refreshItemOption();
   buildGrid();
-  refreshPumaSetup();
+  refreshRallySetup();
   ui.hint.textContent=ui.hint.textContent.replace(/  Backspace rescue/g,'')
     .replace(/Space (?:drift|aero)/,engine==='simcade'&&selKind==='mclaren'?'Space aero':'Space drift')
     +(engine==='simcade'?'  Backspace rescue  T telemetry':'');
@@ -641,7 +656,7 @@ function prepareWorld(){
   simulation = createSimulation({ G, player, ais, track, CFG, playerV, level, controls, gravel, snow:COURSES[courseKey].snow,weather:conditions.weather,
     itemSystem, tireMarks, particles, AudioSys, mapPts:minimap.points, finishRace, showToast, engine, groundQuery, barriers, physicsDebug:debugEnabled,
     assistMode:assistSettings.mode,assistOverrides:assistSettings.overrides,
-    pumaSetup:engine==='simcade'&&selKind==='puma'?simcadePreferences.pumaSetup(COURSES[courseKey]):undefined,
+    rallySetup:engine==='simcade'&&isRallyCar(selKind)?simcadePreferences.rallySetup(selKind,COURSES[courseKey]):undefined,
     canRecordBest:()=>engine!=='simcade'||fixedClock.eligible });
 }
 
@@ -714,6 +729,13 @@ async function startRace() {
       phase='Loading course';
       await loadCourse(THREE.DefaultLoadingManager,prepareWorld,report);
       if(!loading.active)return;
+      report(92,'Preparing imported rivals');
+      for(const ai of ais){
+        if(!importedCars[ai.car.kind])continue;
+        const fit=await importedCars[ai.car.kind]();
+        await fit(ai.car,renderer.capabilities.getMaxAnisotropy(),undefined,true);
+        if(cityRoad)ai.car.group.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.layers.enable(2);});
+      }
       report(94,'Preparing the grid');
       await nextPaint();
       if(!loading.active)return;
@@ -1146,7 +1168,7 @@ async function boot() {
     get driverState() { return simulation?.playerDriver.getState(); },
     get renderedDriverState() { return simulation?.renderedState??null; },
     get driverTelemetry() { return simulation?.playerDriver.getTelemetry(); },
-    setSdkSetup(value) { const changed=setSdkSetup(value);refreshPumaSetup();return changed; },
+    setSdkSetup(value) { const changed=setSdkSetup(value);refreshRallySetup();return changed; },
     setSdkAssists(mode, overrides) { return simulation?.playerDriver.setAssistProfile?.(mode, overrides)??null; },
     get player() {
       return {
@@ -1161,7 +1183,7 @@ async function boot() {
     },
     get ai() {
       return ais.map(a => ({
-        name: a.name, kind: a.car.kind,color:a.colorHex,skill:a.skill, s: a.s, lap: a.lap, speed: a.speed, lat: a.lat, finished: a.finished,
+        name: a.name, kind: a.car.kind,art:a.car.group.userData.vehicleArt,color:a.colorHex,skill:a.skill, s: a.s, lap: a.lap, speed: a.speed, lat: a.lat, finished: a.finished,
         special:{...a.special},uses:a.item.uses,itemHits:a.item.hits,px:a.pos.x,pz:a.pos.z,air:a.motion.air,jumps:a.motion.jumps,hits:a.motion.hits,
       }));
     },

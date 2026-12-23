@@ -7,6 +7,8 @@ drive assist off, over three laps. The solo garage has no rivals or items.
 
 Only add parameters for settings you want to change. For example:
 
+- [Polo WRC Edition in Sport](../index.html?car=polo&mode=sport&demo=0)
+- [Fabia R5 in Simulation](../index.html?car=skoda&track=alpine&mode=simulation&demo=0)
 - [Puma on Alpine Pass](../index.html?car=puma&track=alpine)
 - [A muted evening lap](../index.html?time=dusk&mute=1&laps=1)
 - [The original F1 in the full garage](../index.html?full=1&car=f1)
@@ -18,11 +20,11 @@ Repository file previews do not run the game.
 | Parameter | Default | Accepted values and behavior |
 | --- | --- | --- |
 | `full` | `0` | `1` opens the full garage and rival grid. |
-| `car` | `mclaren` | Solo: `mclaren`, `puma`. Full also accepts `f1`, `ferrari`, `mazda6`, `golf`, `van`, `truck`, `rally`, `comet`, `manta`, `duck`, `pelican`. |
+| `car` | `mclaren` | Solo accepts `mclaren`, `puma`, `skoda`, `polo`. Old `car=rally` links select `skoda`. Full also accepts `f1`, `ferrari`, `mazda6`, `golf`, `van`, `truck`, `comet`, `manta`, `duck`, `pelican`. |
 | `track` | `lake` | Solo: `lake`, `alpine`. Full also accepts `cape`, `blossom`, `orbit`, `forest`, `city`, `mesa`, `neon`. See [track names](tracks.md). |
-| `engine` | `simcade` | `arcade` or `simcade`. Simcade modes apply only to McLaren/Puma on Lakeside/Alpine; other combinations use Arcade. |
+| `engine` | `simcade` | `arcade` or `simcade`. Simcade modes apply only to the four solo cars on Lakeside/Alpine; other combinations use Arcade. |
 | `mode` | `sport` | `fun`, `sport`, `pro`, `simulation`. Fun uses Arcade even when Simcade was requested; the other modes apply only to supported combinations. |
-| `setup` | `auto` | `auto`, `tarmac`, `gravel`, `snow`. Puma Simcade only. Auto recommends a setup for the selected course. |
+| `setup` | `auto` | `auto`, `tarmac`, `gravel`, `snow`. Puma, Fabia and Polo in Simcade. Auto recommends a setup for the selected course. |
 | `time` | `day` | `day`, `dusk`, `night`. |
 | `weather` | `clear` | `clear`, `rain`, `snow`. Precipitation is snow on Alpine Pass and rain elsewhere; old `track=alpine&weather=rain` URLs still work. |
 | `laps` | `3` | `1`, `2`, `3`, `4`, `5`, `8`, `10`. |

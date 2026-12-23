@@ -25,11 +25,11 @@ for(const course of Object.values(COURSES).filter(c=>c.gravel)){
     }
   });
 }
-const car=(x,z,speed=12,kind='rally',mass=1260)=>({
+const car=(x,z,speed=12,kind='skoda',mass=1260)=>({
   pos:{x,y:0,z},yaw:0,speed,car:{kind,v:{mass}},motion:dynamics()
 });
 test('impact points distinguish front, rear, side, offset, mass and airborne clearance',()=>{
-  const a=car(0,0,31),b=car(.85,-4,13);
+  const a=car(0,0,31),b=car(.85,-3.82,13);
   const c=contact(a,b);
   assert.ok(c.a.along>.85 && c.b.along<-.85 && c.a.across>0);
   assert.equal(c.closing,18);

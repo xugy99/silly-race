@@ -5,8 +5,9 @@
 
 ## First race
 
-The solo garage has two cars: **McLaren F1 Concept** and **Ford Puma Rally1**.
-Both can race at **Lakeside GP** or **Alpine Pass**. Use **A / D** to pick a
+Choose **McLaren F1 Concept**, **Ford Puma Rally1**, **Škoda Fabia R5**
+or **Volkswagen Polo WRC Edition** in the solo garage.
+All four can race at **Lakeside GP** or **Alpine Pass**. Use **A / D** to pick a
 car, **Q / E** to change tracks, and **Enter** to start. Drag the car to
 inspect it or choose **Track + car** to preview the route. Restarts reuse the
 track; the first race loads the full selected car and circuit.
@@ -17,8 +18,8 @@ track; the first race loads the full selected car and circuit.
 | --- | --- |
 | A / D or Left / Right | Steer; select a car in the garage. |
 | W / S or Up / Down | Accelerate / brake. Hold brake at low speed to reverse. |
-| Space | Arcade: handbrake/drift. Simcade Puma: rear handbrake. Simcade McLaren: X/Z aero toggle. |
-| C | Cycle Cockpit, Chase and Close; Close is for McLaren and Puma. |
+| Space | Arcade: handbrake/drift. Simcade rally cars use the rear handbrake. Simcade McLaren: X/Z aero toggle. |
+| C | Cycle Cockpit, Chase and Close; Close works on the four solo cars. |
 | V | Toggle the live rear/side mirrors while racing. |
 | B | Toggle drive assist. Off at a fresh start. |
 | T / Y | Simcade only: toggle telemetry / switch its visible detail level. |
@@ -38,21 +39,26 @@ the keyboard for menu and race shortcuts.
 - **Sport** uses tuned Simcade handling and is the default for supported cars and tracks.
 - **Pro** and **Simulation** retain their physical driving profiles.
 
-The supported combinations are McLaren/Puma on Lakeside/Alpine. The other
+The supported combinations are the four solo cars on Lakeside/Alpine. The other
 combinations use Arcade. Switch between Fun and physical modes in the
 garage. Switch among Sport, Pro and Simulation or adjust individual
 assists while paused.
 
-Puma's **Asphalt**, **Gravel** and **Ice / snow** setups change physical
+The rally cars’ **Asphalt**, **Gravel** and **Ice / snow** setups change physical
 handling, not the road. Auto follows the selected track until you pick a
 setup; it stays locked during the race. Rain affects Simcade grip, not
 Arcade grip. Alpine has packed snow with looser edges and local ice.
+
+The **Polo** has six gears and the driver shifts with paddles. The
+**Fabia** has five gears. Its driver reaches for the silver sequential
+lever to shift. Both shift automatically in play. Pull the red handbrake
+with **Space**. See [how the cars differ](rally.md).
 
 ### Drift and drive assist
 
 For an Arcade drift, turn above roughly 36 km/h, tap **Space**, then use
 throttle and steering to hold the slide. Lift or countersteer to recover.
-On the Puma in Simcade, **Space** operates the physical handbrake; use a
+On all three rally cars in Simcade, **Space** operates the physical handbrake; use a
 short pull to initiate a slide, not a prolonged pull that bleeds off speed.
 On the Simcade McLaren, **Space** switches between low-drag **X** and
 high-downforce **Z**; braking or a hard turn returns it to **Z**.
@@ -90,8 +96,8 @@ For lower rendering cost, use [`lowfx=1`](launch-options.md); add
 
 ## Full garage
 
-Use [`?full=1`](launch-options.md) for 13 selectable cars, nine courses and
-ten AI rivals. The imported cars are player choices; the original F1
+Use [`?full=1`](launch-options.md) for 14 selectable cars, nine courses and
+ten AI rivals. Polo and Fabia can also appear as rivals. The original F1
 Prototype remains separate. Choose a lap count and rival difficulty in the
 garage. Restart keeps the grid; going back to the garage starts a new draw.
 Paint choices for eligible cars can persist locally.

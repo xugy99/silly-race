@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { selectPhysicsEngine,supportsDrivingModes } from '../src/race/engine-selection.mjs';
 
-test('developer switch selects both SDK cars and keeps normal races on Arcade', () => {
-  for (const kind of ['mclaren', 'puma']) {
+test('developer switch selects four SDK cars and keeps normal races on Arcade', () => {
+  for (const kind of ['mclaren', 'puma', 'skoda', 'polo']) {
     assert.equal(selectPhysicsEngine(null, kind, 'lake'), 'arcade');
     assert.equal(selectPhysicsEngine('arcade', kind, 'lake'), 'arcade');
     assert.equal(selectPhysicsEngine('simcade', kind, 'lake'), 'simcade');
@@ -14,7 +14,7 @@ test('developer switch selects both SDK cars and keeps normal races on Arcade', 
 });
 
 test('Fun selects the original Arcade driver; other modes use Simcade only within the developer gate',()=>{
-  for(const car of ['puma','mclaren'])for(const course of ['lake','alpine']){
+  for(const car of ['puma','mclaren','skoda','polo'])for(const course of ['lake','alpine']){
     assert.equal(supportsDrivingModes('simcade',car,course),true);
     assert.equal(selectPhysicsEngine('simcade',car,course,'fun'),'arcade');
     for(const mode of ['sport','pro','simulation']){

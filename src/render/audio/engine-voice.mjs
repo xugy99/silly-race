@@ -4,6 +4,10 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const ENGINE_VOICES = Object.freeze({
   mclaren: Object.freeze({ cylinders: 6, idle: 3500, redline: 12200, referenceTorque: 405, exhaust: 370, intake: 1280,
     pulseWidth: .035, mechanical: .10, turbine: .035, gearWhine: .045, roughness: .045 }),
+  polo: Object.freeze({ cylinders:4, idle:1450, redline:7500, referenceTorque:430, exhaust:252, intake:925,
+    pulseWidth:.043, mechanical:.115, turbine:.093, gearWhine:.119, roughness:.075 }),
+  skoda: Object.freeze({ cylinders:4, idle:1250, redline:6900, referenceTorque:420, exhaust:184, intake:682,
+    pulseWidth:.064, mechanical:.156, turbine:.058, gearWhine:.082, roughness:.136 }),
   puma: Object.freeze({ cylinders: 4, idle: 1800, redline: 7500, referenceTorque: 445, exhaust: 210, intake: 760,
     pulseWidth: .055, mechanical: .14, turbine: .070, gearWhine: .10, roughness: .10 })
 });
