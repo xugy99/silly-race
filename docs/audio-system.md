@@ -10,7 +10,10 @@ recorded lap or a recording of a real MCL39/Puma. The owner approved the
 initial synthesized character for runtime integration, then approved the
 external sample auditions. McLaren and Puma now use locally bundled
 sample banks as their primary audio; the procedural worklet is the fallback
-while loading or if decoding fails. Other cars and unsupported browsers retain
+while loading or if decoding fails. Polo and Fabia each use a separate
+synthetic four-cylinder profile. They skip the sample bank request.
+Their exhaust, intake, turbo, gearbox and RPM ranges differ. These voices
+are modeled estimates. Other cars and unsupported browsers retain
 the legacy oscillator graph.
 
 Simcade uses measured crank RPM, ICE torque (relative to each game's peak

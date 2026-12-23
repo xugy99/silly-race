@@ -87,9 +87,6 @@ function mark(k) {
     c.fillStyle='#197a44';c.fillRect(-32,-47,22,5);c.fillStyle='#faf7ea';c.fillRect(-10,-47,21,5);c.fillStyle='#be202d';c.fillRect(11,-47,21,5);
     c.fillStyle='#111117';shape(()=>poly([[-19,28],[-8,10],[-16,-5],[-29,-11],[-22,-20],[-2,-9],[3,-22],[15,-33],[27,-28],[27,-18],[17,-16],[14,-7],[25,5],[17,10],[8,3],[6,17],[21,30],[14,34],[1,25],[-2,14],[-13,31]]),true);
     c.strokeStyle='#131318';c.lineWidth=5;shape(()=>{c.moveTo(-6,8);c.quadraticCurveTo(-36,7,-30,-17);},false,true);
-  } else if(k==='rally'){
-    c.fillStyle='#0c1d38';shape(()=>poly([[-59,-48],[59,-48],[43,34],[0,59],[-43,34]]),true,true);
-    c.font='italic 900 71px sans-serif';c.fillStyle='#ff6c20';c.textAlign='center';c.fillText('K',-3,24);
   } else if(k==='golf'){
     shape(()=>c.arc(0,0,49,0,Math.PI*2),true,true);
     shape(()=>{c.moveTo(-22,-30);c.lineTo(0,-4);c.lineTo(22,-30);c.moveTo(-37,-7);c.lineTo(-20,27);c.lineTo(0,1);c.lineTo(20,27);c.lineTo(37,-7);},false,true);
@@ -393,12 +390,12 @@ export function coachwork(g,k,m,box) {
   }
 }
 
-const trim={comet:0x4a2731,manta:0x242450,rally:0x191d25,f1:0x171a1e,ferrari:0x242429,mazda6:0x252629,golf:0x22252a,van:0x373630,truck:0x343435,duck:0xf0a42c};
+const trim={comet:0x4a2731,manta:0x242450,f1:0x171a1e,ferrari:0x242429,mazda6:0x252629,golf:0x22252a,van:0x373630,truck:0x343435,duck:0xf0a42c};
 export function instrumentCluster(g,k,v,box) {
   const trimMat=new T.MeshStandardMaterial({color:trim[k],roughness:.66});
   const dashFront=v.wheelC[1]-(k==='duck'?.13:.24), eye=v.cock[0], x=v.seatX||0;
-  const wide={comet:.85,manta:.94,rally:1.54,f1:.40,ferrari:1.35,mazda6:1.52,golf:1.48,van:1.74,truck:2.04,duck:.54}[k];
-  const dy={comet:.267,manta:.267,rally:.215,f1:.25,ferrari:.21,mazda6:.21,golf:.22,van:.26,truck:.29,duck:.34}[k];
+  const wide={comet:.85,manta:.94,f1:.40,ferrari:1.35,mazda6:1.52,golf:1.48,van:1.74,truck:2.04,duck:.54}[k];
+  const dy={comet:.267,manta:.267,f1:.25,ferrari:.21,mazda6:.21,golf:.22,van:.26,truck:.29,duck:.34}[k];
   const height=eye-dy-.04;
   // Rounded padded dash, instrument binnacle, door trim and stitched edges.
   const dashboard=loft(interpolateRows([[dashFront-.32,wide*.46,height-.08,height-.025],[dashFront-.19,wide*.50,height-.10,height+.036],[dashFront+.055,wide*.49,height-.09,height+.057],[dashFront+.12,wide*.46,height-.09,height+.01]],.025),trimMat);
@@ -409,7 +406,7 @@ export function instrumentCluster(g,k,v,box) {
     // Close the gap below the windscreen all the way out to the A-pillars.
     box(wide*1.08,.31,.46,trimMat,0,height-.151,dashFront-.254);
     box(wide*.998,.012,.024,interiorMat,0,height-.038,dashFront+.144);
-    const consoleDrop=k==='rally'?.36:.248;
+    const consoleDrop=.248;
     box(.36,.36,.62,trimMat,0,height-consoleDrop,dashFront+.18);
     const width=wide*.51;
     for(const sign of [-1,1]){
@@ -421,14 +418,14 @@ export function instrumentCluster(g,k,v,box) {
   let drawRoute=()=>{};
   const brushed=new T.MeshStandardMaterial({color:0x626973,metalness:.69,roughness:.38});
   const rubber=new T.MeshStandardMaterial({color:0x101117,roughness:.71});
-  const edge=k==='rally'?0xff6620:k==='ferrari'||k==='golf'?0xe52823:0xb6bcc2;
+  const edge=k==='ferrari'||k==='golf'?0xe52823:0xb6bcc2;
   const accent=new T.MeshStandardMaterial({color:edge,roughness:.39});
   const canvas=document.createElement('canvas');canvas.width=512; canvas.height=192;
   const c=canvas.getContext('2d'), tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
   const screen=new T.Mesh(new T.PlaneGeometry(k==='f1'?.32:k==='duck'?.24:.40,.128),new T.MeshBasicMaterial({map:tex}));
   screen.position.set(x,eye-dy-.04+.057,dashFront+.135);screen.rotation.x=-.11;g.add(screen);
-  if(['mazda6','golf','van','truck','ferrari','rally'].includes(k)){
-    const consoles={rally:[.32,.17],ferrari:[.13,.19],mazda6:[.31,.135],golf:[.35,.18],van:[.39,.20],truck:[.35,.24]};
+  if(['mazda6','golf','van','truck','ferrari'].includes(k)){
+    const consoles={ferrari:[.13,.19],mazda6:[.31,.135],golf:[.35,.18],van:[.39,.20],truck:[.35,.24]};
     const [w,h]=consoles[k], cx=x+.46;
     box(w,h,.038,trimMat,cx,height+.015,dashFront+.126);
     const info=document.createElement('canvas');
@@ -478,22 +475,6 @@ export function instrumentCluster(g,k,v,box) {
       box(.022,.027,.018,rubber,bx,by,dashFront+.154);
       box(.014,.005,.009,j===0?accent:brushed,bx,by+.004,dashFront+.165);
     }
-    if(k==='rally'){
-      // Roll cage hugs the roof pillars, outside the forward sightline.
-      for(const sign of [-1,1]){
-        bar(g,[sign*.753,.84,-.831],[sign*.625,1.394,-.137],.026,accent);
-        bar(g,[sign*.625,1.39,-.137],[sign*.625,1.38,1.1],.029,accent);
-        bar(g,[sign*.753,.84,-.831],[sign*.716,.72,.62],.029,accent);
-      }
-      bar(g,[-.625,1.39,-.137],[.625,1.39,-.137],.03,rubber);
-      // Raised mounting plate, rubber boot and sequential lever.
-      box(.163,.021,.173,brushed,.025,.808,-.348);
-      box(.126,.019,.137,rubber,.025,.828,-.348);
-      bar(g,[.025,.82,-.35],[.025,.855,-.358],.038,rubber);
-      bar(g,[.025,.6,-.32],[.025,.939,-.371],.014,brushed);
-      bar(g,[.025,.903,-.366],[.025,.935,-.37],.026,accent);
-      bar(g,[.025,.934,-.37],[.025,1.026,-.383],.029,rubber);
-    }
     const glass = new T.MeshBasicMaterial({map:infoTex});
     const infoScreen=new T.Mesh(new T.PlaneGeometry(w*.85,h*.74),glass);infoScreen.position.set(cx,height+.022,dashFront+.15);g.add(infoScreen);
     const ventMat=new T.MeshStandardMaterial({color:0x17191a,roughness:.75});
@@ -512,7 +493,7 @@ export function instrumentCluster(g,k,v,box) {
     if(last===key)return;last=key;
     c.fillStyle='#070b12';c.fillRect(0,0,512,192);
     c.strokeStyle='#465364';c.lineWidth=4;c.strokeRect(3,3,506,186);
-    const digital=['comet','manta','f1','ferrari','golf','duck','rally'].includes(k);
+    const digital=['comet','manta','f1','ferrari','golf','duck'].includes(k);
     // Shift lights advance in the same gear as the HUD and engine sound.
     for(let i=0;i<20;i++){
       c.fillStyle=i<tick?(i<11?'#48f5a1':i<16?'#ffce36':'#ff2e1a'):'#1c3040';

@@ -18,11 +18,6 @@ const bodies = {
     cabin:[-1.04,-.12,.66,1.93,1.455,.827,.675],doors:[-.966,.19,1.18],sill:.168,round:.31,
     pillars:[.46,.82],mirror:-.68,lip:.23
   },
-  rally: {
-    stations:[[-2.065,.84,.765,.756],[-1.83,.926,.821,.884],[-1.3,.966,.863,.947],[-.82,.907,.921,.964],[-.05,.894,.972,1.01],[.61,.916,.99,1.031],[1.25,.97,1.015,1.08],[1.72,.947,1.043,1.054],[2.06,.866,1.009,.98]],
-    cabin:[-1.09,-.244,1.091,1.983,1.482,.811,.664],doors:[-.848,.524],sill:.202,round:.255,
-    pillars:[.557],mirror:-.69
-  },
   golf: {
     stations:[[-2.137,.836,.752,.768],[-1.72,.886,.826,.846],[-1.34,.907,.875,.889],[-.89,.897,.938,.924],[.2,.891,.964,.959],[1.31,.91,.987,.999],[1.78,.892,.999,1.008],[2.14,.841,.961,.932]],
     cabin:[-1.12,-.32,1.21,2.05,1.458,.82,.693],doors:[-.949,.17,1.09],sill:.151,round:.216,
@@ -117,15 +112,13 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
   const {paint,metal,white,red}=m;
   const [front,fw]=stations[0], [rear,rw]=stations.at(-1);
   const [baseF,roofF,roofR,baseR,roof,windowW,roofW]=cabin;
-  const coupe=k==='ferrari', sedan=k==='mazda6', rally=k==='rally', hatch=k==='golf'||rally, van=k==='van';
+  const coupe=k==='ferrari', sedan=k==='mazda6', hatch=k==='golf', van=k==='van';
   const trim=new T.MeshStandardMaterial({color:0x090c10,roughness:.47,metalness:.18,side:T.DoubleSide});
   const satin=new T.MeshStandardMaterial({color:0x42474e,roughness:.29,metalness:.74,side:T.DoubleSide});
   const chrome=metal.clone();chrome.side=T.DoubleSide;
   const enamel=paint.clone();enamel.side=T.DoubleSide;
   const lens=new T.MeshPhysicalMaterial({color:0x340207,clearcoat:1,roughness:.24,side:T.DoubleSide});
   grille.side=T.DoubleSide;
-  const orange=rally?new T.MeshStandardMaterial({color:0xff5111,roughness:.32,side:T.DoubleSide}):null;
-  const navy=rally?new T.MeshStandardMaterial({color:0x102751,roughness:.38,side:T.DoubleSide}):null;
   const axles=[vehicle.wheelFZ,vehicle.wheelRZ].map(z=>z/vehicle.shellScale[2]);
   function endZ(dir,t) {
     // Roll the last part of each bumper into the fender.
@@ -198,14 +191,7 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
       const tire=vehicle.tires[index],r=tire+.032;
       const arc=(u,offset)=>sidePoint(sign,z+r*cos(PI*u),tire+r*sin(PI*u),offset);
       surface(group,trim,52,2,(u,v)=>arc(u,-.25*v));
-      seam(group,rally?trim:enamel,rally?.026:.012,38,u=>arc(u,.003));
-      if(rally){
-        surface(group,enamel,46,6,(u,v)=>{
-          const a=PI*u,rr=r+.087*v;
-          return sidePoint(sign,z+rr*cos(a),tire+rr*sin(a),.016+.027*sin(PI*v));
-        });
-        box(.254,.272,.026,orange,sign*.81,.206,z+.397).rotation.x=-.14;
-      }
+      seam(group,enamel,.012,38,u=>arc(u,.003));
       oval(group,trim,[sign*.685,tire,z],[.055,tire,tire+.012]);
     }
     const lowerStart=axles[0]+vehicle.tires[0]+.071,lowerEnd=axles[1]-vehicle.tires[1]-.071;
@@ -228,38 +214,6 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
       seam(group,satin,.006,14,v=>port(.94,v));
       const crest=putBadge(group,k,sign*.963,.674,-.821,.106);
       crest.rotation.y=sign*PI/2;
-    }
-    if(rally){
-      const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=384;
-      const c=canvas.getContext('2d');
-      const stripe=(color,x0,x1,shift)=>{
-        c.fillStyle=color;c.beginPath();c.moveTo(x0,0);c.lineTo(x1,0);
-        c.lineTo(x1+shift,384);c.lineTo(x0+shift,384);c.fill();
-      };
-      stripe('#102144',690,1400,-462);stripe('#ff5516',584,660,-462);stripe('#ff5516',985,1060,-462);
-      c.fillStyle='#122036';c.fillRect(37,56,225,225);
-      c.fillStyle='#ff6520';c.fillRect(37,56,225,46);
-      if(sign===1){c.translate(299,0);c.scale(-1,1);}
-      c.textAlign='center';c.fillStyle='#ffffff';c.font='bold 32px sans-serif';c.fillText('RALLY',150,91);
-      c.font='italic 900 165px sans-serif';c.fillText(String(m.raceNumber).padStart(2,'0'),144,251);
-      const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
-      const graphic=new T.MeshStandardMaterial({map,alphaTest:.25,side:T.DoubleSide,roughness:.36});
-      surface(group,graphic,64,18,(u,v)=>{
-        const z=lerp(-.823,.815,u);
-        return sidePoint(sign,z,lerp(.241,top(z,1)[1]-.011,v),.007);
-      });
-      box(.095,.081,1.73,navy,sign*.862,.221,0);
-      seam(group,orange,.016,32,u=>sidePoint(sign,lerp(-.86,.86,u),.253,.041));
-      // Two broad bonnet bands and separate louvres above each front wheel.
-      for(const [mat,x,w] of [[navy,.291,.154],[orange,.452,.047]]){
-        surface(group,mat,9,38,(u,v)=>{
-          const p=top(lerp(front+.02,baseF+.03,v),sign*(x+w*u-.082*v));
-          p[1]+=.006;return p;
-        });
-      }
-      for(let n=0;n<5;n++)seam(group,trim,.014,12,u=>{
-        const p=top(-1.5+n*.05,sign*(.43+.188*u));p[1]+=.013;return p;
-      });
     }
     if(van)seam(group,trim,.014,36,u=>sidePoint(sign,.16+1.91*u,.928-.066*smoothstep(u,.1,.36),.005));
   }
@@ -315,8 +269,8 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
         oval(group,trim,[p[0],p[1]+.026,p[2]],[.042,.048,.125]);
       }
     }
-    if(rally||coupe){
-      for(let j=0;j<(rally?5:3);j++){
+    if(coupe){
+      for(let j=0;j<3;j++){
         const z=front+.42+j*.083;
         surface(group,trim,10,2,(u,v)=>{
           const p=top(z+v*.055,sign*(.21+.209*u));p[1]+=.009+.015*v;return p;
@@ -421,22 +375,6 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
     seam(group,trim,.009,40,u=>top(2.163,1.6*u-.8));
     seam(group,red,.009,20,u=>top(2.18,.48*u-.24));
   }
-  if(rally){
-    // Roof scoop, antenna, double-plane spoiler and mud guards.
-    oval(group,navy,[0,1.488,.061],[.239,.079,.36]);
-    oval(group,trim,[0,1.51,-.211],[.167,.046,.072]);
-    seam(group,trim,.008,9,t=>[0,1.46+.367*t,.58+.18*t]).name='Antenna';
-    for(const sign of sides){
-      box(.056,.271,.342,trim,sign*.588,1.427,1.511).rotation.x=.39;
-      box(.038,.182,.467,navy,sign*.776,1.536,1.689);
-      box(.04,.047,.462,orange,sign*.777,1.604,1.688);
-    }
-    box(1.562,.047,.34,navy,0,1.553,1.641).rotation.x=-.105;
-    box(1.55,.036,.118,orange,0,1.602,1.843).rotation.x=-.25;
-    box(.602,.036,.045,red,0,1.38,1.46);
-    // Tailgate, belt line and lower bumper.
-    box(1.37,.07,.082,trim,0,.259,1.977);
-  }
   if(hatch||van){
     surface(group,enamel,30,8,(u,v)=>{
       const p=roofPoint(1,2*u-1);p[2]+=v*(van?.31:.39);p[1]-=.103*v*v;return p;
@@ -499,20 +437,6 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
         const fins=pair(trim,[[.494,.31,.338],[.632,.309,.363],[.743,.303,.398],[.769,.318,.349]]);
         for(const fin of fins)seam(group,chrome,.007,18,t=>fin(t,.22));
         for(const sign of sides)seam(group,chrome,.011,20,u=>point(sign*(.47+.31*u),.64+.052*u,.026));
-      }else if(rally){
-        strip(grille,[[-.675,.289,.455],[-.49,.256,.573],[0,.253,.582],[.49,.256,.573],[.675,.289,.455]]);
-        strip(trim,[[-.65,.624,.694],[0,.588,.696],[.65,.624,.694]]);
-        light([[.31,.638,.695],[.516,.601,.722],[.733,.637,.742],[.814,.69,.723]]);
-        pair(trim,[[.675,.303,.48],[.771,.311,.526],[.811,.341,.455]]);
-        seam(group,orange,.024,40,u=>point(1.56*u-.78,.235,.027));
-        for(const sign of sides){
-          for(const x of [.143,.364]){
-            const p=point(sign*x,.717,.047);
-            oval(group,navy,p,[.116,.112,.101]);
-            oval(group,chrome,[p[0],p[1],p[2]-.069],[.097,.095,.052]);
-            oval(group,white,[p[0],p[1],p[2]-.101],[.078,.078,.029]);
-          }
-        }
       }else if(hatch){
         strip(grille,[[-.79,.318,.45],[-.683,.204,.516],[0,.198,.531],[.683,.204,.516],[.79,.318,.45]]);
         strip(trim,[[-.76,.6,.695],[0,.592,.699],[.76,.6,.695]]);
@@ -564,12 +488,7 @@ export function roadBody(group,k,m,box,vehicle,putBadge,grille) {
       putBadge(group,k,0,height,z+.031,.116);
       const plateY=coupe?.443:van?.584:.511;
       lettering(group,'OCTANE',.455,.114,plateY,z+.025,true);
-      if(rally){
-        strip(navy,[[-.835,.714,.897],[0,.716,.925],[.835,.714,.897]],.012);
-        seam(group,orange,.013,38,u=>point(1.6*u-.8,.699,.024));
-        lettering(group,'KESTREL   R5',.474,.082,.758,z+.04);
-      }
-      if(!coupe&&!rally)lettering(group,sedan?'MAZDA 6':hatch?'G T I':'ODYSSEY',.199,.048,.692,z+.017);
+      if(!coupe)lettering(group,sedan?'MAZDA 6':hatch?'G T I':'ODYSSEY',.199,.048,.692,z+.017);
       for(const sign of sides){
         if(coupe){
           for(const n of [1,2,3]){

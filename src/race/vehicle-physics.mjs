@@ -1,3 +1,5 @@
+import {isRallyCar} from './engine-selection.mjs';
+
 const g = 9.80665;
 const rho = 1.225;
 
@@ -12,12 +14,14 @@ export const DATA = {
   golf:    { mass: 1430,  kw: 180, top: 69.4, mu: 1.03, launch: .61, brakeMu: 1.08, cda: .69, aero: 0, base: 2.63, angle: .57, steer: 5.8, roll: .012, tires: [.325, .325], gears: 7 },
   van:     { mass: 2080,  kw: 209, top: 58, mu: .81, launch: .42, brakeMu: .87, cda: .89, aero: 0, base: 3.00, angle: .52, steer: 3.8, roll: .014, tires: [.36, .36], gears: 10 },
   truck:   { mass: 18000, kw: 368, top: 25, mu: .61, launch: .22, brakeMu: .57, cda: 6.2, aero: 0, base: 4.60, angle: .46, steer: 2.3, roll: .008, tires: [.50, .51], gears: 12 },
-  rally:   { mass: 1260, kw: 235, top: 59, mu: 1.1, launch:.94, brakeMu:1.19, cda:.85, aero:.16, base:2.56, angle:.53, steer:7.6, roll:.016, tires:[.348,.348], gears:5 },
+
+  polo:    { mass:1280, kw:234, top:200/3.6, mu:1.14, launch:.97, brakeMu:1.22, cda:.82, aero:.16, base:2.48, angle:.58, steer:8.3, roll:.015, tires:[.303,.303], gears:6 },
+  skoda:   { mass:1310, kw:210, top:198/3.6, mu:1.12, launch:.9, brakeMu:1.18, cda:.85, aero:.13, base:2.47, angle:.55, steer:7.3, roll:.017, tires:[.322,.322], gears:5 },
 };
 
 DATA.mclaren={...DATA.f1,tires:[...DATA.f1.tires]};
 // Rally tuning with the Puma model's axle spacing and rolling radius.
-DATA.puma={...DATA.rally,base:2.6,tires:[.323,.323]};
+DATA.puma={mass:1260,kw:235,top:59,mu:1.1,launch:.94,brakeMu:1.19,cda:.85,aero:.16,base:2.6,angle:.53,steer:7.6,roll:.016,tires:[.323,.323],gears:5};
 // The Duck uses F1 handling but keeps its own wheel size and spin rate.
 DATA.duck={...DATA.f1,tires:[.15,.17]};
 
@@ -27,7 +31,7 @@ DATA.pelican={...DATA.ferrari,mass:157,kw:61,cda:.074,base:1.58,tires:[.41,.41]}
 export function onSurface(kind, gravel, snow=false){
   const v=DATA[kind];
   if(!gravel)return v;
-  const prepared=kind==='rally'||kind==='puma';
+  const prepared=isRallyCar(kind);
   if(snow)return {...v,gravel:true,mu:prepared?.78:Math.min(.57,v.mu*.58),
     brakeMu:prepared?.82:Math.min(.61,v.brakeMu*.59),
     launch:prepared?.72:Math.min(.5,v.launch*.61),aero:v.aero*.21,roll:v.roll+.034};

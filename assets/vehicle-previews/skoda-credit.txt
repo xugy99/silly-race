@@ -1,0 +1,6 @@
+Skoda Fabia R5 Rally Car by SenturyUK
+https://sketchfab.com/3d-models/skoda-fabia-r5-rally-car-fe062f0fd05e43a6a32a88a1aa39ef14
+Source and adapted model under Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Octane GP changes include mesh reduction, wheel separation, materials, new UVs,
+original No. 17 paint, cockpit trim, instruments and animated controls.

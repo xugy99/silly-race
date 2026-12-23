@@ -63,13 +63,13 @@ export function pumaPhysicsOverrides(vehicle, setupVariant) {
   };
 }
 
-export function pumaSetupForCourse(course) {
+export function rallySetupForCourse(course) {
   return course.snow ? 'snow' : course.gravel ? 'gravel' : 'tarmac';
 }
 
 // The SDK multiplies tire grip by surface grip. A snow compound trades some
 // dry grip for extra traction on snow, without changing the world material ID.
-export function pumaSurfacesForSetup(setupVariant, surfaces) {
+export function rallySurfacesForSetup(setupVariant, surfaces) {
   if (setupVariant !== 'snow') return surfaces;
   const result = { ...surfaces };
   for (const id of ['snow_ice', 'snow_packed', 'snow_loose', 'ice']) {
@@ -97,7 +97,11 @@ export function surfacesForAssistMode(surfaces, mode) {
   return adjusted;
 }
 
-export function pumaArtAlignment(vehicle){
+export const pumaSetupForCourse=rallySetupForCourse;
+export const pumaSurfacesForSetup=rallySurfacesForSetup;
+export const pumaArtAlignment=rallyArtAlignment;
+
+export function rallyArtAlignment(vehicle){
   return {axleMidpointZ:(vehicle.wheelFZ+vehicle.wheelRZ)/2,referenceClearanceM:.11};
 }
 

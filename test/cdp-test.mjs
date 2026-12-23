@@ -190,7 +190,7 @@ if(solo){
   const first=expected.get('track')==='alpine'?'alpine':'lake';
   const other=first==='lake'?'alpine':'lake';
   if(!await evalJs(`__game.course==='${first}' && __game.vehicle.kind==='${soloCar}'
-    && !__game.settings.items && __game.vehicleOptions.join() === 'mclaren,puma'
+    && !__game.settings.items && __game.vehicleOptions.join() === 'mclaren,puma,skoda,polo'
     && !__game.select('f1') && !__game.selectCourse('cape')`))throw Error('Solo selection changed');
   if(!await evalJs(`['trackPrev','trackNext','carPrev','carNext'].every(id=>document.getElementById(id).offsetWidth>0)`))
     throw Error('Missing car or track controls in solo');
@@ -203,7 +203,7 @@ if(solo){
     __game.pressKey('KeyD');
     return ${loaded};
   })()`))throw Error('Car switch blocked the garage');
-  await waitJs(loaded+` && __game.vehicleArt==='${puma?'mclaren':'puma'}'`,55000,'switch solo car');
+  await waitJs(loaded+` && __game.vehicleArt==='${puma?'skoda':'puma'}'`,55000,'switch solo car');
   await evalJs("__game.pressKey('KeyA')");
   await waitJs(loaded+` && __game.vehicleArt==='${soloCar}'`,5000,'return to selected car');
   for(const name of [other,first]){
@@ -280,7 +280,7 @@ if(process.env.OCTANE_SDK_ITEMS&&!solo){
   await evalJs("__game.select('"+selection[1]+"')");
   await waitJs(loaded+"&&__game.vehicleArt==='"+selection[1]+"'&&document.getElementById('useItems').disabled&&!document.getElementById('useItems').checked",15000,'SDK item lock restored');
 }
-let sdkMode=(expected.get('engine')??'simcade')==='simcade'&&expected.get('mode')!=='fun'&&['mclaren','puma'].includes(selection[1])&&['lake','alpine'].includes(selection[0]);
+let sdkMode=(expected.get('engine')??'simcade')==='simcade'&&expected.get('mode')!=='fun'&&['mclaren','puma','skoda','polo'].includes(selection[1])&&['lake','alpine'].includes(selection[0]);
 if(process.env.OCTANE_SDK_SETUP){
   const setup="document.getElementById('pumaSetup')";
   const recommended=COURSES[selection[0]].snow?'snow':'tarmac';
@@ -313,7 +313,7 @@ if(process.env.OCTANE_SDK_ASSIST_UI){
   await sleep(1000);
   await waitJs("window.__game?.ready && "+loaded+" && __game.vehicleArt==='"+selection[1]+"'",55000,'reload assist settings');
   if(!await evalJs(`${mode}.value==='sport'`))throw Error('Previous assist choice leaked into a fresh launch');
-  await evalJs("__game.select('"+(puma?'mclaren':'puma')+"')");
+  await evalJs("__game.select('"+(puma?'skoda':'puma')+"')");
   if(await evalJs(mode+'.value')!=='sport')throw Error('Assists shared across cars');
   await evalJs("__game.select('"+selection[1]+"')");
   await waitJs(loaded+" && __game.vehicleArt==='"+selection[1]+"'",55000,'restore original car assists');
@@ -1734,7 +1734,7 @@ for (const visible of [!mirrorDefault, mirrorDefault]) {
   await key('keyDown', 'v', 'KeyV', 86);
   await key('keyUp', 'v', 'KeyV', 86);
   await waitJs('__game.mirror===' + visible, 3000, 'toggle rear-view mirror');
-  if(await evalJs("['mclaren','puma'].includes(__game.vehicleArt)")){
+  if(await evalJs("['mclaren','puma','skoda','polo'].includes(__game.vehicleArt)")){
     await waitJs(`(()=>{
       let live=false;
       __game.vehicleGroup.traverse(o=>{if(o.material?.map?.isRenderTargetTexture)live=true;});

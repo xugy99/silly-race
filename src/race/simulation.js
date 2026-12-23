@@ -12,7 +12,8 @@ import { GAME_SURFACES } from '../tracks/physical-surfaces.mjs';
 import { SURFACES } from '../simcade/index.js';
 import { createBodyContactProxy } from './body-contact.mjs';
 import { createBarrierContactProxy } from './barrier-contact.mjs';
-import { pumaPhysicsOverrides,pumaArtAlignment,pumaSetupForCourse,pumaSurfacesForSetup,mclarenPhysicsGeometry,mclarenPhysicsOverrides,mclarenArtAlignment,surfacesForAssistMode } from './simcade-presets.mjs';
+import {presetIds,isRallyCar} from './engine-selection.mjs';
+import { pumaPhysicsOverrides,rallyArtAlignment,rallySetupForCourse,rallySurfacesForSetup,mclarenPhysicsGeometry,mclarenPhysicsOverrides,mclarenArtAlignment,surfacesForAssistMode } from './simcade-presets.mjs';
 import { createSimcadePhysicsVisuals } from '../vehicles/simcade-art.js';
 import { createSimcadeInputFilter } from './driving-controls.mjs';
 import { resolveVehiclePair } from './obb-contact.mjs';
@@ -28,23 +29,24 @@ const LOW_GRIP_SURFACES = new Set(['grass','gravel_loose','dirt_mud','snow_ice',
 export function createSimulation({
   G, player, ais, track, CFG, playerV, level, controls, gravel, snow = false, weather = 'clear',
   itemSystem, tireMarks, particles, AudioSys, mapPts, finishRace, showToast, engine = 'arcade', groundQuery, barriers,
-  physicsDebug = false, pumaSetup, assistMode, assistOverrides, canRecordBest = () => true
+  physicsDebug = false, rallySetup, assistMode, assistOverrides, canRecordBest = () => true
 }) {
   const { locateIdx, sToIdx, trackPose } = track;
   const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
   const sdkMode = engine === 'simcade';
   const interpolator = sdkMode ? createSnapshotInterpolator() : null;
-  const setupVariant=player.car.kind==='puma'?(pumaSetup??pumaSetupForCourse({gravel,snow})):gravel?'gravel':'tarmac';
+  const rally=isRallyCar(player.car.kind);
+  const setupVariant=rally?(rallySetup??rallySetupForCourse({gravel,snow})):gravel?'gravel':'tarmac';
   const mclarenAxles=sdkMode&&player.car.kind==='mclaren'?mclarenPhysicsGeometry(player.car):null;
   const playerDriver = sdkMode ? createSimcadeDriver({
-    presetId: player.car.kind === 'mclaren' ? 'f1_2026' : 'wrc_ford_puma_rally1',
+    presetId: presetIds[player.car.kind],
     setupVariant, assistMode, assistOverrides, raycast: groundQuery,
-    customSurfaces:player.car.kind==='puma'?pumaSurfacesForSetup(setupVariant,GAME_SURFACES):GAME_SURFACES,
-    tuningOverrides:player.car.kind==='puma'?pumaPhysicsOverrides(playerV,setupVariant):mclarenPhysicsOverrides(playerV,mclarenAxles),
+    customSurfaces:rally?rallySurfacesForSetup(setupVariant,GAME_SURFACES):GAME_SURFACES,
+    tuningOverrides:player.car.kind==='puma'?pumaPhysicsOverrides(playerV,setupVariant):mclarenAxles?mclarenPhysicsOverrides(playerV,mclarenAxles):undefined,
     onAnomaly: message => console.warn(message),debug:physicsDebug
   }) : createArcadeDriver(player, stepPlayerMotion);
-  const pumaAlignment=sdkMode&&player.car.kind==='puma'?pumaArtAlignment(playerV):null;
-  const alignment=pumaAlignment??(mclarenAxles?mclarenArtAlignment(mclarenAxles):null);
+  const rallyAlignment=sdkMode&&rally?rallyArtAlignment(playerV):null;
+  const alignment=rallyAlignment??(mclarenAxles?mclarenArtAlignment(mclarenAxles):null);
   const bodyDimensions=sdkMode?{length:playerV.length,width:playerV.width,
     height:playerV.height-alignment.referenceClearanceM}:null;
   const bodyContact=sdkMode?createBodyContactProxy({...bodyDimensions,raycast:groundQuery}):null;
@@ -52,7 +54,7 @@ export function createSimulation({
   const physicsVisuals=alignment?createSimcadePhysicsVisuals(player.car,alignment):null;
   const inputFilter=sdkMode?createSimcadeInputFilter(player.car.kind):null;
   let lowGrip=false, inputTelemetry=null;
-  const inputSurfaces={...SURFACES,...(player.car.kind==='puma'?pumaSurfacesForSetup(setupVariant,GAME_SURFACES):GAME_SURFACES)};
+  const inputSurfaces={...SURFACES,...(rally?rallySurfacesForSetup(setupVariant,GAME_SURFACES):GAME_SURFACES)};
   const sportInputSurfaces=surfacesForAssistMode(inputSurfaces,'sport');
   let aeroRequest=false,aeroMode='Z_MODE';
   const playerContact=sdkMode?{racer:player,driver:playerDriver,dimensions:bodyDimensions}:null;
@@ -62,7 +64,7 @@ export function createSimulation({
   const sdkProgress=sdkMode?createSdkRaceProgress({length:track.length,sectors:CFG.sectors,sampleSpacing:track.ds}):null;
   const sdkAutopilot=sdkMode?createSimcadeAutopilot({track,kind:player.car.kind,
     wheelbase:playerDriver.getTelemetry().rigidBody.dimensions.wheelbaseM,halfWidth:CFG.trackHalfWidth,snow,gravel,weather}):null;
-  const arcadeRally=!sdkMode&&gravel&&['puma','rally'].includes(player.car.kind)?createRallyAutopilot({
+  const arcadeRally=!sdkMode&&gravel&&rally?createRallyAutopilot({
     track,halfWidth:CFG.trackHalfWidth,snow,arcade:true,maxSpeed:snow?39:46,
     lateralAccel:snow?5.8:7.1,brakingAccel:snow?5.5:6,
     steerFor(p,error,distance){
@@ -226,6 +228,7 @@ export function createSimulation({
     return t;
   }
 
+  const displayShift={shift:0,shiftTime:0,gear:0};
   function drawSimcade(alpha=1,dt=0) {
     const state=interpolator.sample(alpha);
     if(!state)return;
@@ -234,12 +237,14 @@ export function createSimulation({
     physicsVisuals.update(state);
     const t=playerDriver.getTelemetry();
     car.setBrakeLights(t.input.brake>.05 || t.input.handbrake>.05);
-    const steer=clamp(t.assists.effectiveSteerDeg/(pumaAlignment?34:22),-1,1);
-    car.turnWheel(-1.65*steer,0,t.input.handbrake>0,dt);
+    const steer=clamp(t.assists.effectiveSteerDeg/(rallyAlignment?34:22),-1,1);
+    if(car.kind==='polo'||car.kind==='skoda')updateShift(displayShift,player.gear,dt);
+    car.turnWheel(-1.65*steer,displayShift.shift,t.input.handbrake>0,dt);
     car.paintInstruments?.(t.chassis.speedMps,player.rev,player.gear,mapPts,player.idx,gravel?nextNote(track,player.s):null,t.drivetrain.rpm);
   }
 
   function resetPlayer(spawn) {
+    displayShift.gear=displayShift.shiftTime=displayShift.shift=0;
     aeroRequest=false;
     aeroMode='Z_MODE';
     sdkAutopilot?.reset();arcadeRally?.reset();

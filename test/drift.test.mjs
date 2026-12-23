@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {driftStep,DRIFT_MAX_ANGLE,DRIFT_MIN_SPEED,onSurface} from '../src/race/vehicle-physics.mjs';
 
-const rally=onSurface('rally',true);
+const rally=onSurface('skoda',true);
 function drive(initial,input,throttle,handbrake,time,rate=100,vehicle=rally){
   let state={rate:0,lock:0,...initial},arc=0;
   for(let i=0;i<Math.round(time*rate);i++){

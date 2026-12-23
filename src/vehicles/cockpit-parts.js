@@ -92,8 +92,9 @@ function thumb(hand,m,mat){
   geometry.setAttribute('color',new T.Float32BufferAttribute(color,3));
   geometry.computeVertexNormals();
   mat.vertexColors=true;
-  part(hand,geometry,mat);
-  tube(hand,[[-18,-7,48],[-33,12,40],[-45,32,31],[-51,47,23],[-50,54,17]],.8,m.trim);
+  const pad=part(hand,geometry,mat);
+  const seam=tube(hand,[[-18,-7,48],[-33,12,40],[-45,32,31],[-51,47,23],[-50,54,17]],.8,m.trim);
+  return [pad,seam];
 }
 
 export function glove(parent,side,m,back,thumbMaterial){
@@ -110,7 +111,7 @@ export function glove(parent,side,m,back,thumbMaterial){
     finger.position.set(21,y-6,22);
     fingers.push(finger);
   }
-  thumb(hand,m,thumbMaterial);
+  const thumbParts=thumb(hand,m,thumbMaterial);
   tube(hand,[[43,-13,24],[46,1,13],[42,15,8],[37,32,6]],6,m.trim);
   const binding=part(hand,new T.CylinderGeometry(43,44,9,44),m.trim,39,-80,71);
   binding.rotation.set(-.51,0,.34);
@@ -125,5 +126,5 @@ export function glove(parent,side,m,back,thumbMaterial){
   }
   seam.computeVertexNormals();
   const sleeve=part(parent,seam,m.cloth);
-  return {grip,sleeve,fingers,skin,wrist:new T.Vector3(side*39,-79,70)};
+  return {grip,sleeve,fingers,skin,thumbParts,wrist:new T.Vector3(side*39,-79,70)};
 }

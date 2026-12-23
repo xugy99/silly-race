@@ -1,7 +1,12 @@
+export const presetIds=Object.freeze({
+  mclaren:'f1_2026',puma:'wrc_ford_puma_rally1',polo:'vw_polo_r_wrc',skoda:'skoda_fabia_r5'
+});
+export const isRallyCar=kind=>kind!=='mclaren'&&Object.hasOwn(presetIds,kind);
+
 /** The developer switch enables driving modes on the supported SDK cars and courses. */
 export function supportsDrivingModes(request, kind, courseKey) {
   const supportedCourse=courseKey==='lake'||courseKey==='alpine';
-  return request==='simcade'&&supportedCourse&&(kind==='mclaren'||kind==='puma');
+  return request==='simcade'&&supportedCourse&&Object.hasOwn(presetIds,kind);
 }
 export function selectPhysicsEngine(request, kind, courseKey, mode='sport') {
   return supportsDrivingModes(request,kind,courseKey)&&mode!=='fun'?'simcade':'arcade';

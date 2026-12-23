@@ -9,10 +9,10 @@ export const tour={
     shot('ferrari','reverse',null,.85,1.24)
   ],
   alpine:[
-    shot('puma','glide',290,.75,1.1,['rally','manta','golf']),
+    shot('puma','glide',290,.75,1.1,['polo','manta','golf']),
     shot('puma','cockpit',null,.48,1.25),
-    shot('puma','jump',316,1.18,1.13,['rally'],'','slow'),
-    shot('manta','pursuit',1430,.90,1.12,['puma','rally'],'ice')
+    shot('puma','jump',316,1.18,1.13,['skoda'],'','slow'),
+    shot('manta','pursuit',1430,.90,1.12,['puma','polo'],'ice')
   ],
   cape:[
     shot('f1','crane',12,.88,1.04,['ferrari','mazda6','golf','comet','van']),
@@ -27,16 +27,16 @@ export const tour={
     shot('comet','pursuit',null,.72,1.25)
   ],
   forest:[
-    shot('truck','low',24,.84,1.12,['van','rally']),
-    shot('van','trackside',92,.74,1.21,['truck','golf','rally']),
-    shot('rally','sweep',187,.82,1.2,['golf','mazda6']),
-    shot('rally','wheel',null,.55,1.25,[],'','impact')
+    shot('truck','low',24,.84,1.12,['van','skoda']),
+    shot('van','trackside',92,.74,1.21,['truck','golf','skoda']),
+    shot('skoda','sweep',187,.82,1.2,['polo','mazda6']),
+    shot('polo','wheel',187,.55,1.25,[],'','impact')
   ],
   mesa:[
-    shot('puma','overhead',31,.95,1.17,['rally','golf']),
+    shot('puma','overhead',31,.95,1.17,['skoda','golf']),
     shot('puma','cockpit',null,.55,1.15),
-    shot('puma','jump',88,1.10,1.15,['rally'],'','slow'),
-    shot('rally','reverse',null,.65,1.23)
+    shot('puma','jump',88,1.10,1.15,['skoda'],'','slow'),
+    shot('skoda','reverse',null,.65,1.23)
   ],
   city:[
     shot('van','reverse',35,.75,1.20,['truck','comet']),

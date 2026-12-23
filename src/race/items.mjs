@@ -5,7 +5,7 @@ export const ITEMS={
   comet:  {name:'Solar flare',reload:8,seconds:1.7,power:9,reach:8,color:0xff5120},
   manta:  {name:'Plasma jets',reload:8,seconds:2.2,power:7,reach:6,color:0x00cfff},
   f1:     {name:'Afterburner',reload:8,seconds:1.6,power:10,reach:5,color:0xff8421},
-  rally:  {name:'Gravel torch',reload:7,seconds:1.7,power:6,reach:7,color:0xff5210},
+  skoda:  {name:'Gravel torch',reload:7,seconds:1.7,power:6,reach:7,color:0xff5210},
   ferrari:{name:'Twin flame',reload:8,seconds:2,power:8,reach:6,color:0xff3058},
   golf:   {name:'Hot hatch',reload:6,seconds:1.4,power:8,reach:6,color:0xf267ff},
   mazda6: {name:'Blue jet',reload:7,seconds:1.8,power:7,reach:6,color:0x228aff},
@@ -13,7 +13,7 @@ export const ITEMS={
   van:    {name:'Rocket bus',reload:8,seconds:2.3,power:6,reach:7,color:0xff9a00}
 };
 ITEMS.mclaren=ITEMS.f1;
-ITEMS.puma=ITEMS.rally;
+ITEMS.polo=ITEMS.puma=ITEMS.skoda;
 export function itemState(wait=0){
   return {wait,active:0,uses:0,stun:0,hits:0,targets:new Set()};
 }
