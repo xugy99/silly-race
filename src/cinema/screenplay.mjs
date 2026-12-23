@@ -39,10 +39,10 @@ export const tour={
     shot('skoda','reverse',null,.65,1.23)
   ],
   city:[
-    shot('van','reverse',35,.75,1.20,['truck','comet']),
-    shot('van','cockpit',null,.55,1.14),
+    shot('mazda6','reverse',35,.75,1.20,['van','truck','comet']),
+    shot('mazda6','cockpit',null,.55,1.14),
     shot('truck','guard',134,1.06,1.12,['comet'],'shield','ramp'),
-    shot('mazda6','trackside',283,.75,1.28,['van','golf'])
+    shot('van','trackside',283,.75,1.28,['mazda6','golf'])
   ],
   neon:[
     shot('ferrari','cockpit',54,.49,1.15,['golf','mazda6']),

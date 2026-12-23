@@ -1,5 +1,7 @@
+import {mazda6} from '../simcade/presets/mazda6.js';
 import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
 
+const gg=mazda6.chassis.dimensions;
 export const BASE_VEHICLE_ORDER = ['f1', 'skoda', 'polo', 'comet', 'manta', 'ferrari', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
 
 // Length, body width (without mirrors) and height in metres. The last
@@ -11,7 +13,7 @@ export const DIMENSIONS = {
   mclaren: [5.498,2,1.133],
   puma:    [4.289,1.875,1.430],
   ferrari: [4.565,1.958,1.187,       4.665,2.038,1.202],
-  mazda6:  [4.895,1.840,1.450,       4.942,1.902,1.455],
+  mazda6:  [gg.lengthM,gg.widthM,gg.heightM],
   golf:    [4.287,1.789,1.463,       4.306,1.870,1.458],
   van:     [5.212,1.994,1.768,       5.149,2.072,1.851],
   truck:   [8.547,2.550,3.511,       8.547,2.649,3.133],
@@ -44,10 +46,10 @@ const ART = {
     cock: [0.955,-0.13], wheelC: [0.72,-0.48], seatX: -0.32,
   },
   mazda6: {
-    label: 'Mazda 6 Sport', tint: 0xab2036,
-    smoke: 9, smokeCol: [0.45,0.45,0.47], exhaust: [0.621,0.24,2.46],
-    wheelX: .79, wheelFZ: -1.4, wheelRZ: 1.43,
-    cock: [1.245,-0.02], wheelC: [0.99,-0.56], seatX: -0.36,
+    label: '2008 Mazda6', displayName:'Mazda6\n2.3 5AT', tint: 0xa6aaad, fixedPaint:true,
+    smoke: 4, smokeCol: [0.45,0.45,0.47], exhaust: [0.621,0.24,2.266],
+    wheelX: gg.trackFrontM/2, wheelFZ: -1.39, wheelRZ: gg.wheelbaseM-1.39,
+    eyeX:-.105, cock: [1.15,-.075], wheelC: [.87,-.449], seatX: -.364,
   },
   golf: {
     label: 'Golf GTI', tint: 0xd7dde2,

@@ -3,6 +3,7 @@
  * plus a `createVehicleFromPreset()` factory supporting setup variants (e.g. WRC Gravel vs Tarmac).
  */
 
+import {mazda6} from './mazda6.js';
 import {rallyPreset} from './rally.js';
 import { SimcadeVehicle } from '../core/SimcadeVehicle.js';
 
@@ -650,6 +651,7 @@ export const WRC_FORD_PUMA_RALLY1_PRESET = {
 };
 
 export const VEHICLE_PRESETS = {
+  [mazda6.id]: mazda6,
   vw_polo_r_wrc: rallyPreset('polo'),
   skoda_fabia_r5: rallyPreset('skoda'),
   f1_2026: F1_2026_PRESET,
@@ -675,7 +677,7 @@ function deepMerge(target, source) {
 /**
  * Factory helper to instantiate a ready-to-step `SimcadeVehicle` from a preset ID.
  *
- * @param {'f1_2026' | 'wrc_ford_puma_rally1' | 'vw_polo_r_wrc' | 'skoda_fabia_r5'} presetId
+ * @param {'f1_2026' | 'wrc_ford_puma_rally1' | 'vw_polo_r_wrc' | 'skoda_fabia_r5' | 'mazda6_gg_23'} presetId
  * @param {object} [options]
  * @param {string} [options.setupVariant] - Optional variant key inside `preset.setupVariants` (e.g. `'gravel'`, `'tarmac'`, `'hybrid_2024'`)
  * @param {'pure_sim' | 'simcade_pro' | 'simcade_accessible' | 'arcade_hero' | object} [options.assistPreset='simcade_pro']

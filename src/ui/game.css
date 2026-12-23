@@ -384,7 +384,7 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 .note {position:absolute;right:48px;top:499px;gap:8px;color:#d2dae4;font-size:14px;text-shadow:0 1px 6px black}
 #menu .note svg {width:26px}
 #modelCredit {display:none;color:inherit;text-underline-offset:3px;margin-right:16px}
-#menu[data-vehicle-art="puma"] #modelCredit,#menu[data-vehicle-art="skoda"] #modelCredit,#menu[data-vehicle-art="polo"] #modelCredit {display:inline}
+#menu[data-vehicle-art="mazda6"] #modelCredit,#menu[data-vehicle-art="puma"] #modelCredit,#menu[data-vehicle-art="skoda"] #modelCredit,#menu[data-vehicle-art="polo"] #modelCredit {display:inline}
 #modelCredit:hover {color:var(--orange)}
 #menu #backToCar, #trackStage {display:none}
 #menu.trackView {background:linear-gradient(0deg,#080b11 10%,transparent 28%)}

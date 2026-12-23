@@ -21,6 +21,7 @@ export class DrivetrainSystem {
   updateConfig(vehicleCfg) {
     this.dtCfg = vehicleCfg.drivetrain;
     this.brakeCfg = vehicleCfg.brakes;
+    this.frontDriveRadius = this.dtCfg.layout === 'FWD' ? vehicleCfg.tires.front.radiusM : 0;
   }
 
   reset() {
@@ -332,6 +333,14 @@ export class DrivetrainSystem {
       this.gear > 1 &&
       this.rpm <= (this.dtCfg.shiftDownRpm || this.dtCfg.maxRpm * 0.62)
     ) {
+      // A locked front axle can read idle while the car is still at highway speed.
+      // Check rolling RPM before re-engaging a lower gear on the road car.
+      if (this.frontDriveRadius) {
+        const gb = this.dtCfg.gearbox;
+        const rollingRpm = Math.abs(forwardSpeedMps) * gb.finalDrive * gb.gearRatios[this.gear - 1]
+          * 30 / (Math.PI * this.frontDriveRadius);
+        if (rollingRpm > this.dtCfg.shiftDownRpm) return;
+      }
       this.shiftDown();
     }
   }
