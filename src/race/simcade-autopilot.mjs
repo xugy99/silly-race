@@ -1,3 +1,4 @@
+import {isRallyCar} from './engine-selection.mjs';
 import {createRallyAutopilot} from './rally-autopilot.mjs';
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
@@ -11,8 +12,9 @@ export function createSimcadeAutopilot({track,kind,wheelbase,halfWidth,snow,grav
   const steeringGain=snow?(f1?1.8:2):f1?1.3:1.35;
   const maxSteer=(f1?22:34)*Math.PI/180;
 
-  const rally=kind==='puma'&&(gravel||snow)?createRallyAutopilot({track,halfWidth,snow,wrc:snow,
-    maxSpeed:snow?38:36,lateralAccel:snow?2.85:4.3,brakingAccel:snow?3.2:3.8,
+  const rally=isRallyCar(kind)&&(gravel||snow)?createRallyAutopilot({track,halfWidth,snow,wrc:snow,
+    maxSpeed:snow?38:36,lateralAccel:snow?(kind==='polo'?2.8:kind==='skoda'?2.91:2.85):4.3,
+    brakingAccel:snow?(kind==='polo'?3.05:3.2):3.8,driftEntryPeak:kind==='puma'?.014:.013,
     steerFor(player,error,distance){return Math.abs(error)>Math.PI/2?-Math.sign(error):
       clamp(-Math.atan(2*wheelbase*Math.sin(error)/Math.max(3,distance))/maxSteer*steeringGain*(snow?1.05:1),-1,1);}
   }):null;

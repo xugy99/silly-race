@@ -23,7 +23,7 @@ test -s "$output/three.module.js"
 # Ship only the approved vehicle files. A local garage may have other art.
 cars=assets/vehicle-previews
 mkdir -p "$output/$cars"
-for file in mclaren-mcl39{,-garage}.glb ford-puma-rally1{,-garage}.glb puma-credit.txt; do
+for file in mclaren-mcl39{,-garage}.glb ford-puma-rally1{,-garage}.glb {puma,polo,skoda}-credit.txt {polo,skoda}{,-garage}.glb; do
   test -s "$cars/$file"
   cp "$cars/$file" "$output/$cars/$file"
 done

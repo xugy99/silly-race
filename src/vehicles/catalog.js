@@ -1,6 +1,6 @@
 import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
 
-export const BASE_VEHICLE_ORDER = ['f1', 'rally', 'comet', 'manta', 'ferrari', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
+export const BASE_VEHICLE_ORDER = ['f1', 'skoda', 'polo', 'comet', 'manta', 'ferrari', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
 
 // Length, body width (without mirrors) and height in metres. The last
 // three values, when present, are the original shell measurements. Only
@@ -15,7 +15,8 @@ export const DIMENSIONS = {
   golf:    [4.287,1.789,1.463,       4.306,1.870,1.458],
   van:     [5.212,1.994,1.768,       5.149,2.072,1.851],
   truck:   [8.547,2.550,3.511,       8.547,2.649,3.133],
-  rally:   [4.311,1.820,1.634,       4.311,2.029,1.634],
+  polo:    [3.976,1.820,1.356],
+  skoda:   [3.994,1.820,1.430],
   comet:   [3.261,2.052,1.770],
   manta:   [3.582,2.120,1.770],
   duck:    [2.222,1.260,1.737],
@@ -72,11 +73,17 @@ const ART = {
     wheelX: .813, wheelFZ: -1.305, wheelRZ: 1.295,
     cock: [1.074,.033], wheelC: [.824,-.405], seatX: -.319,
   },
-  rally: {
-    label: 'Kestrel R5 Rally', tint: 0xe7ebef,
-    smoke: 6, smokeCol: [0.78,0.76,0.72], exhaust: [0.621,0.24,2.07],
-    wheelX: .78, wheelFZ: -1.29, wheelRZ: 1.27,
-    cock: [1.235,-0.12], wheelC: [0.994,-0.516], seatX: -0.345,
+  polo: {
+    label: 'Volkswagen Polo WRC Edition', displayName: 'Volkswagen\nPolo WRC Edition', tint: 0x168ddc,
+    smoke: 3, smokeCol: [.71,.71,.72], exhaust: [.48,.38,1.93],
+    wheelX: .805, wheelFZ: -1.10, wheelRZ: 1.38,
+    cock: [1.115,-.055], wheelC: [.85,-.342], seatX: -.319,
+  },
+  skoda: {
+    label: 'Škoda Fabia R5', tint: 0x53be31,
+    smoke: 3, smokeCol: [.71,.71,.72], exhaust: [.47,.28,1.94],
+    wheelX: .786, wheelFZ: -1.143, wheelRZ: 1.327,
+    cock: [1.119,-.12], wheelC: [.862,-.277], seatX: -.319,
   },
   comet: {
     label: 'Comet 36', tint: 0xdf4825,

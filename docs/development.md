@@ -46,6 +46,33 @@ actually finished one. For visual changes, match car, course, view,
 weather, time and resolution. For FPS, record hardware, browser and
 graphics settings along with frame-time percentiles and test segment.
 
+### Polo and Fabia
+
+The [rally checks](rally.md) run against a local server or a staged
+Pages build. The browser runner starts muted Chrome with an isolated
+profile, selects the car from the URL, presses Enter, checks the active
+engine and captures the three cameras. Set `OCTANE_RALLY_DETAIL=1` for
+shifts, Space, steering, release and telemetry on Simcade tracks.
+
+```sh
+OCTANE_URL=http://127.0.0.1:8124/index.html OCTANE_DEBUG_PORT=9338 \
+OCTANE_SHOT_DIR="$(mktemp -d)" OCTANE_RALLY_DETAIL=1 \
+OCTANE_RALLY_CASES=polo:lake:sport,skoda:lake:sport,polo:alpine:sport,skoda:alpine:sport,polo:lake:simulation,skoda:lake:simulation,polo:alpine:simulation,skoda:alpine:simulation \
+node test/rally-browser.mjs
+```
+
+Each case writes PNGs and a JSON report. The timing sample covers two
+seconds in the cockpit. Use `OCTANE_RALLY_QUICK=1` for a faster visual
+pass without timing, for example on `skoda:forest:fun,polo:city:fun`.
+
+Use `OCTANE_RALLY_INPUT=1` with the default two Sport cases to check
+the old Fabia link, the other side of each car, simulated gamepad
+input, disconnect, restart and silent offline worklet output.
+Set `OCTANE_RALLY_UNLOCKED=1` without quick mode for a five-second
+sample with Chrome's frame limiter and GPU vsync disabled. For live demo
+stills use `OCTANE_FILM_DEFAULT=1 OCTANE_FILM_STILLS=1` with
+`test/cinema-browser.mjs` and a bare local index URL.
+
 ### Cinematic trailer
 
 The reel is defined in `src/cinema/screenplay.mjs`. Preserve all nine courses
@@ -68,7 +95,7 @@ state is changed.
 ## Static package and publishing
 
 The build script stages the browser entry point, runtime source and
-allowed runtime assets, including the Three.js notice and Puma credit.
+allowed runtime assets, including the Three.js notice and the Puma, Polo and Fabia credits.
 It does not include repository documentation, screenshots, gallery, tools
 or local attachments. The [Pages workflow](../.github/workflows/pages.yml)
 runs game tests and packages the site; deployment is only from `main`,

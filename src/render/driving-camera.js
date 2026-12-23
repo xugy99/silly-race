@@ -1,3 +1,4 @@
+import {isRallyCar} from '../race/engine-selection.mjs';
 import { cameraFeedback, stabilizedCameraAngles, stabilizedCameraBlend } from './simcade-camera.mjs';
 import * as THREE from 'three';
 import { WORLD_UP, clamp } from '../shared/math.js';
@@ -18,7 +19,7 @@ export function createDrivingCamera(camera, G, player) {
   }
 
   function setCamera(mode) {
-    const allowed=mode==='chase'||(mode==='close'&&(player.car.kind==='mclaren'||player.car.kind==='puma'));
+    const allowed=mode==='chase'||(mode==='close'&&(player.car.kind==='mclaren'||isRallyCar(player.car.kind)));
     G.camMode=allowed?mode:'cockpit';
     reset();
   }
@@ -42,7 +43,7 @@ export function createDrivingCamera(camera, G, player) {
     for(const part of P.car.interior)part.visible=G.camMode==='cockpit';
     for(const part of P.car.driverParts)part.visible=G.camMode!=='cockpit';
     P.car.helmet.visible=(P.car.kind==='f1'||P.car.kind==='mclaren')&&G.camMode!=='cockpit';
-    const puma=P.car.kind==='puma';
+    const rally=isRallyCar(P.car.kind);
     const sdkPose=Boolean(telemetry&&P.car.group.userData.simcadePose);
     const feedback=sdkPose?cameraFeedback(telemetry.chassis,settings,dt,G.shake,G.time):null;
     const stableAngles=sdkPose?stabilizedCameraAngles(chassisAngles.setFromQuaternion(P.car.group.quaternion,'YXZ'),
@@ -88,21 +89,21 @@ export function createDrivingCamera(camera, G, player) {
         eye.z+=Math.sin(P.yaw)*Math.sin(lean)*playerV.cock[0];
         eye.y-=(1-Math.cos(lean))*playerV.cock[0];
       }
-      eye.y+=P.motion.compression*(mclaren||puma?1:.74);
-      eye.y += Math.sin(G.time * 13.7) * (mclaren||puma?.002:.009) * vr;
+      eye.y+=P.motion.compression*(mclaren||rally?1:.74);
+      eye.y += Math.sin(G.time * 13.7) * (mclaren||rally?.002:.009) * vr;
       if(gravel)eye.y+=.007*vr*(Math.sin(P.s*1.7)+Math.sin(P.s*2.13));
       eye.x += (Math.random() - 0.5) * G.shake * 0.22;
       eye.y += (Math.random() - 0.5) * G.shake * 0.22;
-      const slopePitch=mclaren?P.motion.pitch+P.car.chassis.rotation.x-.189:puma?P.motion.pitch+P.car.chassis.rotation.x-.153:P.motion.pitch*.85;
+      const slopePitch=mclaren?P.motion.pitch+P.car.chassis.rotation.x-.189:rally?P.motion.pitch+P.car.chassis.rotation.x-.153:P.motion.pitch*.85;
       // Look partway along the slide to keep the exit in view.
-      if(P.drift)fwd.applyAxisAngle(WORLD_UP,P.drift*(puma?.16:.34));
+      if(P.drift)fwd.applyAxisAngle(WORLD_UP,P.drift*(rally?.16:.34));
       _m.lookAt(eye, tmpV3.copy(eye).add(fwd), WORLD_UP);
       _q1.setFromRotationMatrix(_m);
       const rollExtra = (P.car.pose?.lean||0)*.34-P.steer * vr * 0.05 + P.car.chassis.rotation.z*.55 + (Math.random() - 0.5) * G.shake * 0.03;
       _q2.setFromEuler(_euler.set(slopePitch, 0, rollExtra, 'XYZ'));
       camera.quaternion.copy(_q1).multiply(_q2);
       camera.position.copy(eye);
-      setDrivingFov(mclaren?50+4*vr:puma?68+6*vr:72+16*vr,mclaren);
+      setDrivingFov(mclaren?50+4*vr:rally?68+6*vr:72+16*vr,mclaren);
     } else {
       // Dampen the camera's angle relative to the car instead of lagging
       // behind its world position, which made the car shrink at high speed.

@@ -44,7 +44,7 @@ export class SimcadeAssistController {
 
   updateVehicleConfig(vehicleCfg) {
     this.steerCfg = vehicleCfg.steering;
-    this.rallyCar = vehicleCfg.category === 'WRC_RALLY1';
+    this.rallyCar = ['WRC_RALLY1','WRC','R5'].includes(vehicleCfg.category);
     this.frontTireCfg = vehicleCfg.tires.front;
     this.wheelbaseM = vehicleCfg.chassis.dimensions.wheelbaseM;
     this.naturalDriftWindowRad = (vehicleCfg.naturalDriftWindowDeg || 15.0) * DEG2RAD;

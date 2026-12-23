@@ -10,7 +10,8 @@ import {createVehicleCatalog} from '../src/vehicles/catalog.js';
 import {createSimcadeDriver} from '../src/race/simcade-driver.mjs';
 import {createSimcadeAutopilot} from '../src/race/simcade-autopilot.mjs';
 import {createRallyAutopilot} from '../src/race/rally-autopilot.mjs';
-import {pumaPhysicsOverrides,pumaSurfacesForSetup} from '../src/race/simcade-presets.mjs';
+import {presetIds} from '../src/race/engine-selection.mjs';
+import {pumaPhysicsOverrides,rallySurfacesForSetup} from '../src/race/simcade-presets.mjs';
 import {GAME_SURFACES,roadSurface} from '../src/tracks/physical-surfaces.mjs';
 
 const bendTrack={N:100,ds:4,length:400,kSmooth:Array(100).fill(.020),
@@ -59,14 +60,14 @@ test('rally driver does not request drift beside barriers, traffic, in the air, 
   assert.equal(drive({...player,lat:4.6},[],false,{telemetry}).handbrake,0);
 });
 
-test('Sport rally autopilot completes the physical Alpine circuit with actual controlled slips',()=>{
+for(const kind of ['puma','skoda','polo'])test(kind+' Sport rally autopilot completes the physical Alpine circuit with actual controlled slips',()=>{
   const course=COURSES.alpine,cfg=createRaceConfig();configureCourse(cfg,course);
   const track=buildTrackData(course,cfg),raycast=createPhysicalRoadRaycast(buildPhysicalRoad(track,{
     courseKey:'alpine',halfWidth:cfg.trackHalfWidth,surfaceId:roadSurface(course,'clear'),curbs:true}));
-  const driver=createSimcadeDriver({presetId:'wrc_ford_puma_rally1',raycast,setupVariant:'snow',
-    customSurfaces:pumaSurfacesForSetup('snow',GAME_SURFACES),
-    tuningOverrides:pumaPhysicsOverrides(createVehicleCatalog().puma,'snow'),assistMode:'sport'});
-  const drive=createSimcadeAutopilot({track,kind:'puma',wheelbase:2.6,halfWidth:cfg.trackHalfWidth,snow:true,gravel:true,weather:'clear'});
+  const driver=createSimcadeDriver({presetId:presetIds[kind],raycast,setupVariant:'snow',
+    customSurfaces:rallySurfacesForSetup('snow',GAME_SURFACES),
+    tuningOverrides:kind==='puma'?pumaPhysicsOverrides(createVehicleCatalog().puma,'snow'):undefined,assistMode:'sport'});
+  const drive=createSimcadeAutopilot({track,kind,wheelbase:createVehicleCatalog()[kind].base,halfWidth:cfg.trackHalfWidth,snow:true,gravel:true,weather:'clear'});
   let idx=track.sToIdx(10),distance=0,prev=10,driftSeconds=0,contiguous=0,longest=0,grabs=0,maxLat=0,peak=0,seconds=0,slipPeak=0,entries=[],lastGrab=false;
   const pos=new Vector3(),rot=new Quaternion(),delta=new Vector3(),euler=new Euler();
   track.trackPose(10,-2.4,pos);
@@ -95,6 +96,7 @@ test('Sport rally autopilot completes the physical Alpine circuit with actual co
     assert.ok(maxLat<cfg.wallLimit,JSON.stringify({idx,distance,maxLat}));
   }
   const averageEntry=entries.reduce((sum,speed)=>sum+speed,0)/entries.length;
+  console.log(kind,{distance,seconds,maxLat,grabs,driftSeconds,longest,peak,slipPeak,averageEntry});
   assert.ok(distance>=track.length&&seconds<370&&maxLat<4.2&&grabs>1&&driftSeconds>28&&longest>6&&peak>125&&slipPeak>25&&entries.length>=5&&averageEntry>55,
     JSON.stringify({distance,seconds,maxLat,grabs,driftSeconds,longest,peak,slipPeak,averageEntry,entries}));
 });

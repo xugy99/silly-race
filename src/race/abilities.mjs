@@ -4,7 +4,7 @@ export const SPECIALS={
   comet:   {type:'missile',name:'Comet missile', range:105,count:1,reload:10,flight:.78},
   ferrari: {type:'missile',name:'Longshot',      range:150,count:1,reload:12,flight:.94},
   manta:   {type:'ice',    name:'Ice wave',      range:32,count:3,reload:14,duration:1.8},
-  rally:   {type:'ice',    name:'Deep freeze',   range:23,count:2,reload:12,duration:2.2},
+  skoda:   {type:'ice',    name:'Deep freeze',   range:23,count:2,reload:12,duration:2.2},
   f1:      {type:'bolt',   name:'Arc flash',     range:75,count:2,reload:12,duration:1.15},
   golf:    {type:'bolt',   name:'Chain bolt',    range:46,count:3,reload:11,duration:1},
   mazda6:  {type:'bolt',   name:'Power cut',     range:58,count:2,reload:12,duration:1.5},
@@ -13,7 +13,7 @@ export const SPECIALS={
   truck:   {type:'shield', name:'Fortress',      reload:14,duration:5}
 };
 SPECIALS.mclaren=SPECIALS.f1;
-SPECIALS.puma=SPECIALS.rally;
+SPECIALS.polo=SPECIALS.puma=SPECIALS.skoda;
 
 export function power(p){
   const a=p.special;

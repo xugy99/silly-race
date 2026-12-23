@@ -4,7 +4,7 @@ import { paintTexture } from '../shared/art.js';
 const markings={
   truck:['HAUL  •  HD','315 / 80   R22.5'],van:['TOURING','LX   •   235 / 55'],
   golf:['SPORT  GT','225 / 40   R18'],mazda6:['ROAD SPORT','225 / 45   R19'],
-  ferrari:['CORSA','GT   •   ZR20'],rally:['ALL TERRAIN','R5   •   15'],
+  ferrari:['CORSA','GT   •   ZR20'],
   duck:['QUACK','07   •   KART'],comet:['COMET','36   •   SPRINT'],manta:['MANTA','82   •   JET']
 };
 const labels=new Map();
@@ -13,7 +13,7 @@ export function tireLabel(kind,wheel,radius,face,sign){
   if(!labels.has(kind)){
     const ink=paintTexture(512,c=>{
       c.translate(256,256);c.textAlign='center';c.font='italic 900 22px Arial';
-      const color={comet:'#ffc545',duck:'#ffc545',manta:'#69faff',rally:'#f6f2e8',ferrari:'#ffdb80'}[kind];
+      const color={comet:'#ffc545',duck:'#ffc545',manta:'#69faff',ferrari:'#ffdb80'}[kind];
       for(let i=0;i<2;i++){
         c.save();const word=markings[kind][i];
         c.rotate(i*Math.PI-(word.length-1)*.043);
