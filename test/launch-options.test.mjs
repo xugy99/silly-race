@@ -5,7 +5,7 @@ import {selectPhysicsEngine} from '../src/race/engine-selection.mjs';
 
 test('blank URLs launch the approved sunny full-quality Sport profile',()=>{
   const o=readLaunchOptions('');
-  assert.deepEqual(o,{...STARTUP_DEFAULTS,reel:false,returning:false,physicsDebug:false});
+  assert.deepEqual(o,{...STARTUP_DEFAULTS,reel:false,captureDemo:false,returning:false,physicsDebug:false});
   assert.equal(o.engine,'simcade');
   assert.equal(o.time,'day');
   assert.equal(o.weather,'clear');
@@ -28,7 +28,7 @@ test('URL flags are explicit and do not accidentally turn on when set to zero',(
 
 test('valid overrides affect only named parameters and invalid overrides fall back',()=>{
   const o=readLaunchOptions('?engine=arcade&time=night&weather=rain&laps=8&difficulty=Hard&car=puma&track=alpine&mode=pro&setup=snow&view=track&full=1&demo=on&mute=1&lowfx=1&blur=off');
-  assert.deepEqual(o,{...STARTUP_DEFAULTS,engine:'arcade',time:'night',weather:'rain',laps:8,difficulty:'Hard',car:'puma',track:'alpine',mode:'pro',setup:'snow',view:'track',full:true,demo:true,mute:true,lowfx:true,blur:false,reel:false,returning:false,physicsDebug:false});
+  assert.deepEqual(o,{...STARTUP_DEFAULTS,engine:'arcade',time:'night',weather:'rain',laps:8,difficulty:'Hard',car:'puma',track:'alpine',mode:'pro',setup:'snow',view:'track',full:true,demo:true,mute:true,lowfx:true,blur:false,reel:false,captureDemo:false,returning:false,physicsDebug:false});
   assert.deepEqual(readLaunchOptions('?engine=foo&time=invalid&laps=999&blur=what&mute=florp'),readLaunchOptions(''));
   assert.equal(selectPhysicsEngine('simcade','mclaren','cape'),'arcade');
   assert.equal(selectPhysicsEngine('simcade','puma','lake','fun'),'arcade');
@@ -42,3 +42,8 @@ test('embedded reels keep their legacy F1 and course time unless a car is suppli
 });
 
 test('legacy rally URL selects the new Škoda without changing other settings',()=>{assert.equal(readLaunchOptions('?car=rally&track=alpine').car,'skoda');});
+
+test('live demo capture is explicit and normal players get buffered movie playback',()=>{
+  assert.equal(readLaunchOptions('').captureDemo,false);
+  assert.equal(readLaunchOptions('?cinemaCapture=1').captureDemo,true);
+});
