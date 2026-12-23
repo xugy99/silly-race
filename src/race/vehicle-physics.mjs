@@ -1,3 +1,4 @@
+import {mazda6} from '../simcade/presets/mazda6.js';
 import {isRallyCar} from './engine-selection.mjs';
 
 const g = 9.80665;
@@ -10,7 +11,9 @@ export const DATA = {
   manta:   { mass: 810, kw: 410, top: 88, mu: 1.17, launch:1.06, brakeMu:1.29, cda:.69, aero:.65, base:2.06, angle:.41, steer:7.8, roll:.013, tires:[.28,.32], gears:7 },
   f1:      { mass: 798,   kw: 735, top: 96, mu: 1.65, launch: 1.16, brakeMu: 1.85, cda: 1.05, aero: 1.36, base: 3.6, angle: .31, steer: 8.5, roll: .007, tires: [0.36, .36], gears: 8 },
   ferrari: { mass: 1570,  kw: 610, top: 92, mu: 1.14, launch: 1.06, brakeMu: 1.27, cda: .74, aero: .12, base: 2.6, angle: .49, steer: 6.5, roll: .012, tires: [.35, .36], gears: 8 },
-  mazda6:  { mass: 1630,  kw: 186, top: 66, mu: .96, launch: .53, brakeMu: 1.00, cda: .65, aero: 0, base: 2.83, angle: .54, steer: 4.7, roll: .013, tires: [.335, .335], gears: 6 },
+  mazda6:  { mass: mazda6.chassis.massKg, kw: 120, top: 201/3.6, mu: .96, launch: .53, brakeMu: 1.00, cda: .65, aero: 0, base: mazda6.chassis.dimensions.wheelbaseM,
+    angle: mazda6.steering.maxSteerAngleDeg*Math.PI/180, steer: 4.7, roll: .013,
+    tires: [mazda6.tires.front.radiusM, mazda6.tires.rear.radiusM], gears: 5 },
   golf:    { mass: 1430,  kw: 180, top: 69.4, mu: 1.03, launch: .61, brakeMu: 1.08, cda: .69, aero: 0, base: 2.63, angle: .57, steer: 5.8, roll: .012, tires: [.325, .325], gears: 7 },
   van:     { mass: 2080,  kw: 209, top: 58, mu: .81, launch: .42, brakeMu: .87, cda: .89, aero: 0, base: 3.00, angle: .52, steer: 3.8, roll: .014, tires: [.36, .36], gears: 10 },
   truck:   { mass: 18000, kw: 368, top: 25, mu: .61, launch: .22, brakeMu: .57, cda: 6.2, aero: 0, base: 4.60, angle: .46, steer: 2.3, roll: .008, tires: [.50, .51], gears: 12 },

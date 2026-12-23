@@ -34,7 +34,7 @@ export function createCourseWorld(options) {
     terrainGrid: scenic?.terrainGrid,
     cityRoad: classic?.cityRoad,
     setStartLights,
-    start(car) { scenic?.start(renderer, car); },
+    start(car) { car.setCabinLight?.(conditions);scenic?.start(renderer, car); },
     frame(subject, player, time, camera, weatherTime) {
       const covered=scenic?.covered?.(subject.idx)??false;
       atmosphere(subject,weatherTime,covered);

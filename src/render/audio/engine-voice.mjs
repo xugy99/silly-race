@@ -2,6 +2,8 @@ const TAU = Math.PI * 2;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export const ENGINE_VOICES = Object.freeze({
+  mazda6: Object.freeze({ cylinders:4, idle:750, redline:6500, referenceTorque:204, exhaust:148, intake:525,
+    pulseWidth:.14, mechanical:.06, turbine:0, gearWhine:.009, roughness:.022 }),
   mclaren: Object.freeze({ cylinders: 6, idle: 3500, redline: 12200, referenceTorque: 405, exhaust: 370, intake: 1280,
     pulseWidth: .035, mechanical: .10, turbine: .035, gearWhine: .045, roughness: .045 }),
   polo: Object.freeze({ cylinders:4, idle:1450, redline:7500, referenceTorque:430, exhaust:252, intake:925,

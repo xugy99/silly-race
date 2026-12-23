@@ -108,7 +108,7 @@ export function createAudio(enabled) {
           if (event.data?.type === 'sample-ready') this.voiceStatus = 'sampled';
           else if (event.data?.type === 'sample-error') this.voiceStatus = 'worklet';
         };
-        if (kind==='polo'||kind==='skoda') return;
+        if (kind==='polo'||kind==='skoda'||kind==='mazda6') return;
         try {
           const bank = await loadSampleBank(this.ctx,kind);
           if (this.voice?.node === node) node.port.postMessage({type:'sample-bank',bank},bank.map(row=>row.samples.buffer));
@@ -171,7 +171,7 @@ export function createAudio(enabled) {
       }
       const vr = clamp(Math.abs(speed) / vehicle.top, 0, 1);
       const rpmFrac = engineRev(vehicle,speed);
-      const f = 52 + rpmFrac * 145 + throttle * 22 + Math.sin(t * 31) * 2.5;
+      const f = this.voiceKind==='mazda6' ? this.voiceState.rpm/30 : 52 + rpmFrac * 145 + throttle * 22 + Math.sin(t * 31) * 2.5;
       this.osc1.frequency.setTargetAtTime(f, t, 0.03);
       this.osc2.frequency.setTargetAtTime(f * 1.98, t, 0.03);
       this.filt.frequency.setTargetAtTime(700 + vr * 2400 + throttle * 500, t, 0.05);

@@ -155,11 +155,15 @@ for (const kind of ['pelican','comet','manta','f1','ferrari','mazda6','golf','va
   await send('Page.navigate',{url:url.href});
   await waitJs("window.__game?.ready && __game.mode==='menu'",25000,'garage');
   if(!await evalJs(`__game.select('${kind}')`))throw Error('Selection failed: '+kind);
+  await waitJs("!document.querySelector('#carStage').hasAttribute('aria-busy')",25000,'preview '+kind);
   const current=await evalJs('__game.vehicle.color');
-  paintChoices[kind]=(current+0x487115)&0xffffff;
+  if(kind==='mazda6' && (current!==0xa6aaad || !await evalJs('document.querySelector("#paintColor").disabled')))
+    throw Error('Expected fixed Cloud Silver Metallic');
+  const requested=(current+0x487115)&0xffffff;
+  paintChoices[kind]=kind==='mazda6'?current:requested;
   await evalJs(`(()=>{
     const input=document.getElementById('paintColor');
-    input.value='#${paintChoices[kind].toString(16).padStart(6,'0')}';
+    input.value='#${requested.toString(16).padStart(6,'0')}';
     input.dispatchEvent(new Event('input'));
     input.dispatchEvent(new Event('change'));
   })()`);
@@ -179,6 +183,78 @@ for (const kind of ['pelican','comet','manta','f1','ferrari','mazda6','golf','va
   })()`);
   if(blocked>0)throw Error('Driving sightline blocked: '+kind+' '+blocked);
   console.log(kind,v, 'center-view obstruction samples:',blocked);
+  if(kind==='mazda6'){
+    const gaps=await evalJs('('+checkMazdaGrips.toString()+')()');
+    if(!Array.isArray(gaps)||gaps.length!==2)throw Error('Mazda6 control check failed '+JSON.stringify(exceptions));
+    console.log('Mazda6 glove clearance in mm (rim, brake)',gaps);
+  }
 }
 console.log('errors',exceptions,consoleErrs);
 process.exit(exceptions.length+consoleErrs.length ? 1 : 0);
+
+// Run the player rig separately so these poses cannot change the race.
+async function checkMazdaGrips(){
+  const {createVehicleCatalog}=await import('./src/vehicles/catalog.js');
+  const {makeCar}=await import('./src/vehicles/car-factory.js');
+  const car=makeCar(null,createVehicleCatalog(),0,'mazda6',{player:true});
+  const {fitMazda}=await import('./src/vehicles/mazda-art.js');
+  await fitMazda(car,1);
+  const find=name=>car.group.getObjectByName('Mazda6 '+name);
+  const tach=find('tachometer needle'),speed=find('speedometer needle');
+  if(!tach||!speed)throw Error('Missing Mazda6 moving instruments');
+  for(const [rpm,kph] of [[850,0],[6000,95],[4200,110],[1200,20]]){
+    car.paintInstruments(kph/3.6,0,2,[],0,null,rpm);
+    const expectedRpm=-(Math.PI*.75+1.5*Math.PI*rpm/8000);
+    const expectedSpeed=-(Math.PI*.75+1.5*Math.PI*kph/240);
+    if(Math.abs(tach.rotation.z-expectedRpm)>.00001||Math.abs(speed.rotation.z-expectedSpeed)>.00001)
+      throw Error('Mazda6 needle did not track RPM/speed');
+  }
+  const hand=find('right grip'),wheel=find('steering wheel');
+  const stick=find('5AT selector'),brake=find('parking brake');
+  if(!wheel.getObjectByName('SteeringBlack')||!wheel.getObjectByName('SteeringChrome'))
+    throw Error('Imported wheel must move with the driver');
+  const point=hand.position.clone(),matrix=hand.matrix.clone();
+  const closest=[Infinity,Infinity];
+  // Signed distances to the rim, knob envelope and rounded brake handle.
+  function sample(){
+    car.group.updateMatrixWorld(true);
+    const inverse=[wheel,brake].map(part=>part.matrixWorld.clone().invert());
+    hand.traverse(mesh=>{
+      if(!mesh.isMesh)return;
+      for(let j=0;j<2;j++){
+        matrix.multiplyMatrices(inverse[j],mesh.matrixWorld);
+        for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+          const {x,y,z}=mesh.getVertexPosition(i,point).applyMatrix4(matrix);
+          const d=j===0?Math.hypot(Math.hypot(x,y)-.173,z)-.019
+            :Math.hypot(Math.max(0,Math.abs(x)-.0005),Math.max(0,Math.abs(y)-.0025),
+              Math.max(0,Math.abs(z+.232)-.0605))-.019;
+          closest[j]=Math.min(closest[j],d);
+        }
+      }
+    });
+  }
+  for(const angle of [-7.98,0,7.98]){
+    car.resetHands();
+    for(let frame=0;frame<66;frame++){
+      car.turnWheel(angle,0,frame>0&&frame<32,1/120,{gear:1});
+      sample();
+      if(frame===30&&brake.rotation.x<.59)throw Error('Parking brake did not lift');
+    }
+    if(brake.rotation.x>.22)throw Error('Parking brake did not release');
+    car.turnWheel(angle,0,false,1/120,{gear:1});
+    const drive=stick.position.z;
+    for(const gear of [2,3,4,5,1]){
+      car.turnWheel(angle,0,false,1/120,{gear,isShifting:true,pendingGear:gear});
+      if(stick.position.z!==drive)throw Error('AT selector must remain in D');
+      sample();
+    }
+    car.turnWheel(angle,0,false,1/120,{gear:-1});
+    if(stick.position.z>=drive)throw Error('AT reverse not selected');
+    car.turnWheel(angle,0,false,1/120,{gear:0});
+    if(stick.position.z>=drive)throw Error('AT neutral not selected');
+    car.turnWheel(angle,0,false,1/120,{gear:1});
+    if(stick.position.z!==drive)throw Error('AT did not return to D');
+  }
+  if(!closest.every(d=>d>=0&&d<.002))throw Error('Mazda6 grip clearance in metres '+closest);
+  return closest.map(d=>d*1000);
+}

@@ -3,7 +3,7 @@ import { paintTexture } from '../shared/art.js';
 
 const markings={
   truck:['HAUL  •  HD','315 / 80   R22.5'],van:['TOURING','LX   •   235 / 55'],
-  golf:['SPORT  GT','225 / 40   R18'],mazda6:['ROAD SPORT','225 / 45   R19'],
+  golf:['SPORT  GT','225 / 40   R18'],
   ferrari:['CORSA','GT   •   ZR20'],
   duck:['QUACK','07   •   KART'],comet:['COMET','36   •   SPRINT'],manta:['MANTA','82   •   JET']
 };

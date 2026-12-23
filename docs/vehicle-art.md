@@ -14,7 +14,7 @@ track preview, for the tall Pelican rider. The garage has no size labels.
 | Vehicle | Scale reference |
 | --- | --- |
 | Ferrari GT | [Ferrari 296 GTB technical sheet, p. 15](https://cdn.ferrari.com/cms/network/media/pdf/CS_296_GTB_final_ita_update.pdf#page=15) |
-| Mazda 6 Sport | [2021 Mazda6 sedan, including the front plate](https://www.mazdausa.com/static/manuals/2021/mazda6/contents/10020101.html) |
+| [2008 FAW Mazda6 2.3 automatic](mazda6.md) | [FAW Mazda specifications](https://auto.sina.com.cn/2005-09-29/157/734.html) |
 | Golf GTI | [Volkswagen Golf Mk8 GTI, Australian specifications](https://www.volkswagen.com.au/idhub/content/dam/onehub_pkw/importers/au/pdfs/showroom-brochures-live/golf/MY24.5_Golf_Full_Brochure_pdf.pdf#page=28) |
 | Family Van | [2021 Honda Odyssey EX](https://hondanews.com/en-US/honda-automobiles/releases/release-fe66e016dfbb4b20cd0267afd104156c-2021-odyssey-specifications-features) |
 | Puma Rally1 | [Ford wheelbase](https://www.fordpresse.be/content/documents/news/2022/2022_01_15_m_sport_ford_puma_hybrid_rally1_en.pdf#page=3) and [Rally1 width limit](https://www.fordrstteam.com/rallye/histoire-de-ford-en-rallye/ford-puma-rally1-hybrid/). Length and height come from the supplied model. |
@@ -39,6 +39,24 @@ The preview files ship with the game. To rebuild them offline, run
 ## Imported vehicles
 
 The separate race and garage GLBs are in [assets/vehicle-previews](../assets/vehicle-previews/). The McLaren F1 Concept and the procedural F1 Prototype are distinct garage choices. See [launch options](launch-options.md) for their IDs.
+
+### Rebuild the Mazda6
+
+Use the [credited Atenza export](asset-credits.md) outside the project. The
+[conversion script](../scripts/prepare-mazda.py) checks its SHA-256 digest
+before using mesh numbers specific to that file. It needs Python 3 with
+NumPy 2, SciPy and Pillow. For the garage copy, use the same offline Node
+packages as above. Both outputs retain the GLB credit.
+
+```sh
+python3 scripts/prepare-mazda.py /path/to/mazda_atenza.glb assets/vehicle-previews/mazda6.glb
+node scripts/prepare-garage.mjs assets/vehicle-previews mazda6
+python3 scripts/smooth-mazda-interior.py assets/vehicle-previews/mazda6.glb assets/vehicle-previews/mazda6-garage.glb
+python3 scripts/bake-mazda-cabin-ao.py assets/vehicle-previews/mazda6.glb assets/vehicle-previews/mazda6-garage.glb
+python3 scripts/fit-mazda-china.py assets/vehicle-previews/mazda6.glb assets/vehicle-previews/mazda6-garage.glb
+python3 scripts/align-mazda-nose.py assets/vehicle-previews/mazda6.glb assets/vehicle-previews/mazda6-garage.glb
+python3 scripts/smooth-mazda-paint.py assets/vehicle-previews/mazda6.glb assets/vehicle-previews/mazda6-garage.glb
+```
 
 ### Rebuild the Polo and Fabia
 
