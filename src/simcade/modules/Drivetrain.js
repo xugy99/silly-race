@@ -137,10 +137,15 @@ export class DrivetrainSystem {
     // 2. Driven wheel average angular speed
     const frontOmega = 0.5 * (wheels[0].angularVelocityRad + wheels[1].angularVelocityRad);
     const rearOmega = 0.5 * (wheels[2].angularVelocityRad + wheels[3].angularVelocityRad);
+    const handbrake = clamp(inputs.handbrake || 0, 0, 1);
+    const rearDisconnected = handbrake > 0.12 && Boolean(this.brakeCfg.handbrakeDisconnectsRear);
     let drivenOmega = rearOmega;
     if (layout === 'FWD') drivenOmega = frontOmega;
     else if (layout === 'AWD') {
-      const splitF = this.dtCfg.centerTorqueSplitFront ?? 0.5;
+      // A locked, disconnected axle must not trigger a false downshift.
+      // Keep the original blended RPM for presets tuned with that model.
+      const splitF = rearDisconnected && this.dtCfg.frontRpmOnRearDisconnect
+        ? 1 : this.dtCfg.centerTorqueSplitFront ?? 0.5;
       drivenOmega = frontOmega * splitF + rearOmega * (1 - splitF);
     }
 
@@ -200,9 +205,6 @@ export class DrivetrainSystem {
     const totalWheelTorque = overallRatio !== 0 ? netCrankTorque * overallRatio * 0.91 : 0;
 
     // 7. Distribute drive torque across axles & 1.5-Way Limited-Slip Differentials
-    const handbrake = clamp(inputs.handbrake || 0, 0, 1);
-    const rearDisconnected = handbrake > 0.12 && Boolean(this.brakeCfg.handbrakeDisconnectsRear);
-
     const driveTorques = [0, 0, 0, 0];
     const diffs = this.dtCfg.differentials || {};
 

@@ -1,9 +1,11 @@
 import { sanitizeCameraSettings } from '../render/simcade-camera.mjs';
-import { pumaSetupForCourse, resolveSimcadeAssists } from './simcade-presets.mjs';
+import { rallySetupForCourse, resolveSimcadeAssists } from './simcade-presets.mjs';
+
+import {isRallyCar,presetIds} from './engine-selection.mjs';
 
 const key = 'octane.simcade';
 const setups = ['tarmac', 'gravel', 'snow'];
-const cars = ['puma', 'mclaren'];
+const cars = Object.keys(presetIds);
 
 export function createSimcadePreferences(storage) {
   let saved;
@@ -13,24 +15,29 @@ export function createSimcadePreferences(storage) {
     const { mode, overrides } = resolveSimcadeAssists(saved?.[kind]?.mode, saved?.[kind]?.overrides);
     preferences[kind] = { mode, overrides, camera: sanitizeCameraSettings(saved?.[kind]?.camera) };
   }
-  if (setups.includes(saved?.puma?.setup)) preferences.puma.setup = saved.puma.setup;
+  for (const kind of cars.filter(isRallyCar)) if (setups.includes(saved?.[kind]?.setup)) preferences[kind].setup = saved[kind].setup;
 
   function save() {
     try { storage?.setItem(key, JSON.stringify(preferences)); } catch {}
   }
 
-  function setPumaSetup(value) {
-    if (!setups.includes(value)) return false;
-    preferences.puma.setup = value;
+  function setRallySetup(kind, value) {
+    if (!isRallyCar(kind) || !setups.includes(value)) return false;
+    preferences[kind].setup = value;
     save();
     return true;
   }
 
+  function rallySetup(kind, course) {
+    if (!isRallyCar(kind)) return null;
+    return preferences[kind].setup??rallySetupForCourse(course);
+  }
+
   return {
-    pumaSetup(course) {
-      return preferences.puma.setup??pumaSetupForCourse(course);
-    },
-    setPumaSetup,
+    rallySetup,
+    setRallySetup,
+    pumaSetup(course) { return rallySetup('puma', course); },
+    setPumaSetup(value) { return setRallySetup('puma', value); },
     camera(kind) {
       return sanitizeCameraSettings(preferences[kind]?.camera);
     },

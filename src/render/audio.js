@@ -108,6 +108,7 @@ export function createAudio(enabled) {
           if (event.data?.type === 'sample-ready') this.voiceStatus = 'sampled';
           else if (event.data?.type === 'sample-error') this.voiceStatus = 'worklet';
         };
+        if (kind==='polo'||kind==='skoda') return;
         try {
           const bank = await loadSampleBank(this.ctx,kind);
           if (this.voice?.node === node) node.port.postMessage({type:'sample-bank',bank},bank.map(row=>row.samples.buffer));

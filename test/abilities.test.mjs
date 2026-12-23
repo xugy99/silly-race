@@ -57,7 +57,7 @@ test('no cooldown cost for invalid targets, reverse or a jump',()=>{
   assert.equal(p.special.wait,0);
 });
 test('ice affects both directions and eases off gradually',()=>{
-  const [s,p,q,r,t]=grid('rally','duck','van','f1');
+  const [s,p,q,r,t]=grid('skoda','duck','van','f1');
   q.s=994;t.s=21;
   s.use(p);assert.equal(p.special.hits,2);
   assert.ok(power(q)<.2 && steeringGrip(r)<.4 && power(t)===1);
@@ -65,7 +65,7 @@ test('ice affects both directions and eases off gradually',()=>{
   s.update(.5,true);assert.equal(steeringGrip(q),1);
 });
 test('a shield breaks a lightning chain and can block repeated impacts',()=>{
-  const [s,p,q,r,t]=grid('golf','f1','van','rally');
+  const [s,p,q,r,t]=grid('golf','f1','van','skoda');
   r.special.wait=0;s.use(r);s.use(p);
   assert.equal(power(q),0);assert.equal(power(r),1);assert.equal(power(t),1);
   assert.equal(r.special.blocks,1);assert.ok(s.block(r));
@@ -89,7 +89,7 @@ test('pelican matches GT straight line performance and contacts every vehicle',(
     assert.equal(a.top,b.top);
     for(const speed of [0,20,40,70,90])assert.ok(Math.abs(accelerate(a,speed,1,0,.05)-accelerate(b,speed,1,0,.05))<1e-9);
   }
-  assert.ok(onSurface('rally',true,true).mu<onSurface('rally',true).mu);
+  assert.ok(onSurface('skoda',true,true).mu<onSurface('skoda',true).mu);
 });
 
 import {cyclePose,pedalStep} from '../src/vehicles/bike-motion.mjs';

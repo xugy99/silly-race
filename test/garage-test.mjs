@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 const PORT = Number(process.env.OCTANE_DEBUG_PORT || 9333);
 const TARGET = process.env.OCTANE_URL || 'http://127.0.0.1:8123/index.html?lowfx=1';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const output=process.env.OCTANE_SHOT_DIR||'/tmp';
 const PROFILE = '/tmp/f1gp-cdp-profile-' + Date.now();
 
 const chrome = spawn(CHROME, [
@@ -79,8 +80,8 @@ async function evalJs(expression) {
 }
 async function shot(name) {
   const r = await send('Page.captureScreenshot', { format: 'png' });
-  writeFileSync(`/tmp/f1gp-${name}.png`, Buffer.from(r.result.data, 'base64'));
-  console.log('  screenshot -> /tmp/f1gp-' + name + '.png');
+  writeFileSync(`${output}/f1gp-${name}.png`, Buffer.from(r.result.data, 'base64'));
+  console.log('  screenshot -> '+output+'/f1gp-' + name + '.png');
 }
 async function waitJs(expr, timeoutMs, label) {
   const t0 = Date.now();
@@ -100,7 +101,7 @@ async function key(type, k, code, vk) {
 // Ignore shadows, mirrors and aerials when comparing body dimensions.
 async function measureCar(){
   const T=await import('three');
-  const group=__game.vehicleGroup,puma=__game.vehicle.kind==='puma';
+  const group=__game.vehicleGroup,puma=__game.vehicle.kind==='puma',fabia=__game.vehicle.kind==='skoda';
   group.updateWorldMatrix(true,true);
   const local=group.parent.matrixWorld.clone().invert();
   const bounds=new T.Box3(),m=new T.Matrix4(),point=new T.Vector3();
@@ -118,6 +119,8 @@ async function measureCar(){
         // The Puma's mirror housings share the livery mesh with the doors.
         if(puma && point.y>.8 && point.y<1.04 &&
            point.z>-.94 && point.z<-.65 && Math.abs(point.x)>.86)continue;
+        // The Fabia aerial is in the black trim mesh.
+        if(fabia&&mesh.material.name==='mat_9'&&point.y>1.43)continue;
         bounds.expandByPoint(point);
       }
     }
@@ -147,7 +150,7 @@ if(await evalJs("performance.getEntriesByType('resource').some(e=>e.name.endsWit
   throw Error('Race art downloaded during selection');
 
 const paintChoices={};
-for (const kind of ['pelican','comet','manta','f1','ferrari','mazda6','golf','van','truck','duck','rally']) {
+for (const kind of ['pelican','comet','manta','f1','ferrari','mazda6','golf','van','truck','duck']) {
   const url=new URL(TARGET);url.searchParams.set('demo','0');url.searchParams.set('full','1');
   await send('Page.navigate',{url:url.href});
   await waitJs("window.__game?.ready && __game.mode==='menu'",25000,'garage');

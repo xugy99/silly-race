@@ -40,3 +40,5 @@ test('embedded reels keep their legacy F1 and course time unless a car is suppli
   assert.equal(readLaunchOptions('?reel=1').reel,false);
   assert.equal(readLaunchOptions('?reel=1&car=puma',{embedded:true}).car,'puma');
 });
+
+test('legacy rally URL selects the new Škoda without changing other settings',()=>{assert.equal(readLaunchOptions('?car=rally&track=alpine').car,'skoda');});

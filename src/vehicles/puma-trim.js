@@ -119,7 +119,7 @@ function steeringWheel(wheel,m,badges){
   batchDetails(wheel);
 }
 
-function instrumentPod(root,m,badges){
+function instrumentPod(root,m,badges,kind='puma'){
   const pod=new T.Group();
   pod.position.set(-319,884,-497);pod.rotation.x=-.36;root.add(pod);
   const hood=[[0,48],[69,43],[82,37],[84,24],[80,-31],[70,-38],[-70,-38],
@@ -131,7 +131,7 @@ function instrumentPod(root,m,badges){
   for(const x of [-76,76])for(const y of [-24,24])bolt(pod,m,x,y,1,2.1);
   const {ctx,map}=canvas(720,306);
   const display=part(pod,new T.PlaneGeometry(137,58.2),new T.MeshBasicMaterial({map}),0,-3,2.5);
-  display.name='Puma instruments';
+  display.name=kind==='puma'?'Puma instruments':'Rally instruments';
   batchDetails(pod);
   function label(s,x,y,size,color='#f6f7f6'){
     ctx.font='bold '+size+'px Arial';
@@ -142,7 +142,7 @@ function instrumentPod(root,m,badges){
   let last;
   return (speed,rev,gear,mapPts,idx,note,actualRpm)=>{
     const km=Math.round(Math.abs(speed)*3.6);
-    const rpm=actualRpm===undefined?rpmFor('puma',rev):Math.round(actualRpm),light=shiftLights(rev);
+    const rpm=actualRpm===undefined?rpmFor(kind,rev):Math.round(actualRpm),light=shiftLights(rev);
     const state=[km,rpm,light,gear].join();
     if(state===last)return;
     last=state;
@@ -159,7 +159,9 @@ function instrumentPod(root,m,badges){
     label(km,113,155,102);label('km/h',113,232,34,'#d2d5db');
     label(rpm,601,155,75);label('RPM',601,232,34,'#d2d5db');
     ctx.font='italic bold 25px Arial';ctx.fillStyle='#d7d9dd';ctx.fillText('RALLY',351,284);
-    ctx.fillStyle='#ff4536';ctx.fillText('1',401,284);
+    ctx.fillStyle='#ff4536';
+    if(kind==='puma')ctx.fillText('1',401,284);
+    else ctx.fillText(kind==='polo'?'24':'17',408,284);
     map.needsUpdate=true;
   };
 }
@@ -297,6 +299,8 @@ function cage(root,m){
     part(root,new T.CylinderGeometry(12,12,10,20),m.black,x,660+i*3,-699).rotation.z=Math.PI/2;
   }
 }
+
+export {steeringWheel,dashShell,instrumentPod,switchPanel,batchDetails,bolt,panel,rect};
 
 export function fitTrim(root,wheel,brake,m){
   const badges=insignia(m);

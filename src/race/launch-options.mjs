@@ -18,7 +18,7 @@ export function readLaunchOptions(search,{embedded=false}={}){
   const p=new URLSearchParams(search),d=STARTUP_DEFAULTS;
   const reel=embedded&&boolean(p,'reel',false);
   return {
-    full:boolean(p,'full',d.full),car:p.get('car')||(reel?'f1':d.car),track:p.get('track')||d.track,
+    full:boolean(p,'full',d.full),car:p.get('car')==='rally'?'skoda':p.get('car')||(reel?'f1':d.car),track:p.get('track')||d.track,
     engine:choice(p,'engine',['arcade','simcade'],reel?'arcade':d.engine),
     time:reel?null:choice(p,'time',['day','dusk','night'],d.time),
     weather:reel?'clear':choice(p,'weather',['clear','rain','snow'],d.weather),

@@ -59,3 +59,21 @@ test('camera settings are validated and saved per car', () => {
   assert.deepEqual(loaded.camera('puma'), { smoothing:0, shake:0 });
   assert.deepEqual(loaded.camera('mclaren'), { smoothing:.55, shake:.25 });
 });
+
+test('Fabia has an independent setup, camera and assist profile; Ford preferences stay intact',()=>{
+  const storage=store();
+  const prefs=createSimcadePreferences(storage);
+  assert.equal(prefs.rallySetup('skoda',{snow:true}),'snow');
+  assert.equal(prefs.rallySetup('puma',{}),'tarmac');
+  assert.equal(prefs.setRallySetup('skoda','gravel'),true);
+  assert.equal(prefs.setRallySetup('mclaren','snow'),false);
+  assert.equal(prefs.setPumaSetup('tarmac'),true);
+  prefs.setAssists('skoda','simulation',{tc:.1});
+  prefs.setCamera('skoda',{smoothing:.9,shake:.03});
+  const loaded=createSimcadePreferences(storage);
+  assert.equal(loaded.rallySetup('skoda',{}),'gravel');
+  assert.equal(loaded.rallySetup('puma',{snow:true}),'tarmac');
+  assert.equal(loaded.assists('skoda').mode,'simulation');
+  assert.equal(loaded.assists('puma').mode,'sport');
+  assert.deepEqual(loaded.camera('skoda'),{smoothing:.9,shake:.03});
+});

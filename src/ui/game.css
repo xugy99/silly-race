@@ -350,6 +350,7 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
   letter-spacing:-.6px;text-transform:uppercase;white-space:pre-line;
   text-shadow:0 3px 20px #0006;
 }
+#menu[data-vehicle-art="polo"]:not(.trackView) #carName {font-size:41px}
 #carName::first-line {color:white}
 #carStats {width:326px}
 .specs {display:flex;align-items:center;gap:16px;margin:8px 0 19px;color:#b1bbc9;font-size:14px;font-weight:500;white-space:nowrap}
@@ -376,7 +377,7 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 .note {position:absolute;right:48px;top:499px;gap:8px;color:#d2dae4;font-size:14px;text-shadow:0 1px 6px black}
 #menu .note svg {width:26px}
 #modelCredit {display:none;color:inherit;text-underline-offset:3px;margin-right:16px}
-#menu[data-vehicle-art="puma"] #modelCredit {display:inline}
+#menu[data-vehicle-art="puma"] #modelCredit,#menu[data-vehicle-art="skoda"] #modelCredit,#menu[data-vehicle-art="polo"] #modelCredit {display:inline}
 #modelCredit:hover {color:var(--orange)}
 #menu #backToCar, #trackStage {display:none}
 #menu.trackView {background:linear-gradient(0deg,#080b11 10%,transparent 28%)}
