@@ -157,7 +157,7 @@ export function attractions(scene,track,key,width,clear,low){
   if(key==='blossom')festival(scene,track,width,clear,animations,low);
   if(key==='orbit')launchSite(scene,track,clear,animations);
   if(key==='lake'||key==='forest'||key==='alpine'||key==='blossom')balloons(scene,track,animations);
-  if(key==='city'||key==='neon'||key==='orbit'||key==='mesa')saucer(scene,track,animations);
+  if(key==='city'||key==='neon'||key==='orbit')saucer(scene,track,animations);
   return time=>{for(const animate of animations)animate(time)};
 }
 

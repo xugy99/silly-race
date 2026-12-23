@@ -1,12 +1,13 @@
 import * as T from 'three';
 import {routes,tour,shotOffset,shotMotion,titleSeconds} from './screenplay.mjs';
+import {openingLoadTimeout,waitForOpeningWarmup,excludeHiddenTime} from './startup.mjs';
 import {createDrivingCamera} from '../render/driving-camera.js';
 
 // Keep the garage untouched. Prepare one more world while the current
 // chapter is playing, render it once, then hold it until the edit.
 export function idleMovie(garage,instant,low){
   let current=null,next=null,idle=performance.now(),held=false,endAt=0,retired=null;
-  let attempts=0;
+  let attempts=0,hiddenAt=document.hidden?performance.now():null;
   const cover=document.getElementById('curtain');
   const reset=()=>{idle=performance.now();};
   const rays=cover.querySelector('.rays');
@@ -51,7 +52,17 @@ export function idleMovie(garage,instant,low){
   window.addEventListener('pointerdown',e=>{held=true;wake(e);},true);
   for(const name of ['pointerup','pointercancel','blur'])window.addEventListener(name,()=>{held=false;reset();});
   for(const name of ['pointermove','wheel','input','change','focus'])window.addEventListener(name,reset,true);
-  document.addEventListener('visibilitychange',reset);
+  document.addEventListener('visibilitychange',()=>{
+    reset();
+    const now=performance.now();
+    if(document.hidden){hiddenAt=now;return;}
+    if(hiddenAt!==null){
+      for(const slot of [current,next])if(slot)slot.started=excludeHiddenTime(slot.started,hiddenAt,now);
+      if(endAt)endAt+=now-hiddenAt;
+      if(retired)retired.until+=now-hiddenAt;
+      hiddenAt=null;
+    }
+  });
   document.getElementById('watchDemo').addEventListener('click',watch);
   if(instant)watch();
   return {
@@ -67,18 +78,15 @@ export function idleMovie(garage,instant,low){
       }
       if(retired&&now-retired.until>=0){remove(retired);retired=null;}
       if(!current.ready){
-        if(now-current.started>25000)close();
+        if(now-current.started>openingLoadTimeout)close();
         return true;
       }
       if(!current.frame.dataset.play){
-        // The two expensive imported-vehicle chapters are warmed before
-        // revealing the first frame. Avoid a five-second frozen opening take.
+        // Give the next chapter a brief head start, but never let its
+        // loading time prevent the already-rendered opening from playing.
         if(current.index===0&&routes.length>1){
           if(!next)next=load(1);
-          if(!next.ready){
-            if(now-next.started>25000){close();return false;}
-            return true;
-          }
+          if(waitForOpeningWarmup(next.ready,next.started,now))return true;
         }
         current.frame.dataset.play='1';current.frame.classList.add('playing');
         if(!retired)cover.className='lightsOut';
@@ -243,7 +251,9 @@ export function makeReel(camera,track,field,place,items,key,course){
         case 'pursuit':
           x=-2.65+4.2*u;y=2.3+2.25*u;z=-7.8;look=4;fov=51;break;
         case 'overhead':
-          x=2.3+4*t;y=27-11*u;z=-2-9*u;look=4;fov=46;bank=.17*(1-t);break;
+          // Drop from above the brush into the first canyon bend.
+          x=lerp(-5.2,1.9,u);y=lerp(6.4,1.85,u);z=lerp(-16,-7.4,u);
+          look=lerp(9.5,1.8,u);fov=lerp(50,43,u);bank=.072*(1-t);break;
         case 'bridge':
           x=-3.85+3.4*u;y=7.5-5.95*u;z=-17+9*u;look=12-8*u;fov=52;break;
         case 'guard':

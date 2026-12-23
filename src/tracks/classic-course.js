@@ -82,10 +82,8 @@ export function buildClassicCourse({
     const geo = new THREE.PlaneGeometry(9000, 9000, 1, 1);
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshStandardMaterial({ map: grass, color: 0xa9a894,roughness:1 });
-    const desert=courseKey==='mesa';
     if(courseKey==='orbit')mat.color.set(0x151834);
-    if(desert)mat.color.set(0xd69972);
-    const terrain=desert?'gravel':'grass';
+    const terrain='grass';
     const groundLoader=new THREE.TextureLoader();
     for(const [property,asset] of [['map','diff'],['normalMap','normal']])groundLoader.load('./assets/'+terrain+'-'+asset+'.jpg',tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2400,2400);tex.anisotropy=8;if(property==='map')tex.colorSpace=THREE.SRGBColorSpace;mat[property]=tex;mat.needsUpdate=true;});
     const ground = new THREE.Mesh(geo, mat);
@@ -105,7 +103,6 @@ export function buildClassicCourse({
 
   function buildMountains() {
     const center=trackBounds(track).getCenter(new THREE.Vector2());
-    const desert=courseKey==='mesa';
     const n=LOWFX?768:1536,rows=LOWFX?16:32;
     // Periodic value noise keeps the join behind the starting grid seamless.
     function noise(x,y,period){
@@ -121,8 +118,8 @@ export function buildClassicCourse({
     }
     for(let ridge=0;ridge<2;ridge++){
       const vertices=[],indices=[],colors=[];
-      const stone=new THREE.Color(desert?0x9c5137:0x444456);
-      const haze=new THREE.Color(desert?0xffbe9d:0xaf8792);
+      const stone=new THREE.Color(0x444456);
+      const haze=new THREE.Color(0xaf8792);
       for(let i=0;i<=n;i++){
         const a=i/n*2*Math.PI;
         for(let j=0;j<=rows;j++){
@@ -499,17 +496,15 @@ export function buildClassicCourse({
       scene.fog=new THREE.FogExp2(0x99c5d4,.00075);
       dirLight.color.set(0xfff2d4);dirLight.intensity=2.66;
       SUN_DIR.set(.38,.74,.32).normalize();
-    }else if(courseKey==='mesa'){
-      scene.fog=new THREE.FogExp2(0xde9573,.0029);
-      dirLight.color.set(0xffd395);dirLight.intensity=2.95;
-      SUN_DIR.set(.65,.36,-.65).normalize();
     }else if(gravel){
       scene.fog=new THREE.FogExp2(0xb6c4c1,.0048);
       dirLight.color.set(0xffe3ac);dirLight.intensity=2.55;
       SUN_DIR.set(-.48,.47,.74).normalize();
     }
-    buildTerrain();
-    if(!night)buildMountains();
+    if(courseKey!=='mesa'){
+      buildTerrain();
+      if(!night)buildMountains();
+    }
     buildGantry();
     waveFlags=raceCrews(scene,track,CFG.trackHalfWidth,courseKey,LOWFX);
     if(gravel){

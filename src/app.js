@@ -27,6 +27,7 @@ import { createMinimap } from './ui/minimap.js';
 import { clamp } from './shared/math.js';
 import { filmPass } from './render/film-pass.js';
 import { idleMovie, makeReel } from './cinema/cinema.js';
+import { videoMovie } from './cinema/video-movie.js';
 import { chapterCast } from './cinema/screenplay.mjs';
 import { SPECIALS } from './race/abilities.mjs';
 import { ITEMS } from './race/items.mjs';
@@ -1110,7 +1111,8 @@ async function boot() {
       const url=new URL(location.href);url.searchParams.delete('resume');
       history.replaceState(null,'',url.href);
     }
-    movie=idleMovie(()=>G.mode==='menu'&&!loading.active,!returning&&launch.demo,LOWFX);
+    const inGarage=()=>G.mode==='menu'&&!loading.active;
+    movie=launch.captureDemo?idleMovie(inGarage,!returning&&launch.demo,LOWFX):videoMovie(inGarage,!returning&&launch.demo);
   }
   requestAnimationFrame(frame);
 

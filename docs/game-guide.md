@@ -111,7 +111,7 @@ unavailable target does not spend a charge. Solo and Simcade player races disabl
 everyone. **Watch demo** plays the nine-course, 36-shot ultra-wide cinematic trailer
 (about 30 seconds of edited footage and closing title, plus asset loading
 on slower devices). The garage is unchanged on exit; press any key or
-click to skip. The demo opens by default in either garage; use `demo=0` to skip automatic playback.
+click to skip. The demo buffers fully with a progress display before playback, so gameplay worlds need not render concurrently. The demo opens by default in either garage; use `demo=0` to skip automatic playback.
 
 The [track guide](tracks.md) lists scenery and routes. The
 [older preview gallery](../previews/index.html) is a visual archive, not a

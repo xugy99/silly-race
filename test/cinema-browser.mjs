@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import {tour,routes,reelSeconds,titleSeconds} from '../src/cinema/screenplay.mjs';
 
 const port=Number(process.env.OCTANE_DEBUG_PORT||19488);
-const url=process.env.OCTANE_URL||'http://127.0.0.1:8123/index.html?full=1&car=f1&track=cape&mute=1&demo=0';
+const captureURL=new URL(process.env.OCTANE_URL||'http://127.0.0.1:8123/index.html?full=1&car=f1&track=cape&mute=1&demo=0');
+captureURL.searchParams.set('cinemaCapture','1');
+const url=captureURL.href;
 const output=process.env.OCTANE_SHOT_DIR||mkdtempSync(join(tmpdir(),'octane-cinematic-'));
 const profile=mkdtempSync(join(tmpdir(),'octane-cinematic-browser-'));
 mkdirSync(output,{recursive:true});
