@@ -14,6 +14,7 @@ track preview, for the tall Pelican rider. The garage has no size labels.
 | Vehicle | Scale reference |
 | --- | --- |
 | Ferrari GT | [Ferrari 296 GTB technical sheet, p. 15](https://cdn.ferrari.com/cms/network/media/pdf/CS_296_GTB_final_ita_update.pdf#page=15) |
+| Bugatti Tourbillon | [Bugatti Tourbillon technical specifications](https://bugatti-newsroom.imgix.net/6675179393f6515cdb966608/technical-specifications-bugatti-TB-en.pdf). Length, width without mirrors, height and wheelbase follow the factory sheet; the procedural shell is fitted to those measurements. |
 | Mazda 6 Sport | [2021 Mazda6 sedan, including the front plate](https://www.mazdausa.com/static/manuals/2021/mazda6/contents/10020101.html) |
 | Golf GTI | [Volkswagen Golf Mk8 GTI, Australian specifications](https://www.volkswagen.com.au/idhub/content/dam/onehub_pkw/importers/au/pdfs/showroom-brochures-live/golf/MY24.5_Golf_Full_Brochure_pdf.pdf#page=28) |
 | Family Van | [2021 Honda Odyssey EX](https://hondanews.com/en-US/honda-automobiles/releases/release-fe66e016dfbb4b20cd0267afd104156c-2021-odyssey-specifications-features) |

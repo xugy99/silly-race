@@ -3,10 +3,10 @@
 const shot=(car,rig,start,seconds,rate,cast=[],action='',beat='')=>({car,rig,start,seconds,rate,cast,action,beat});
 export const tour={
   lake:[
-    shot('mclaren','bridge',202,.95,1.12,['ferrari','f1','golf']),
+    shot('mclaren','bridge',202,.95,1.12,['ferrari','f1','golf','bugatti']),
     shot('mclaren','wheel',null,.50,1.32,[],'','impact'),
     shot('mclaren','cockpit',null,.80,1.20),
-    shot('ferrari','reverse',null,.85,1.24)
+    shot('bugatti','reverse',null,.85,1.24)
   ],
   alpine:[
     shot('puma','glide',290,.75,1.1,['polo','manta','golf']),

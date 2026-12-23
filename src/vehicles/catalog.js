@@ -1,6 +1,6 @@
 import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
 
-export const BASE_VEHICLE_ORDER = ['f1', 'skoda', 'polo', 'comet', 'manta', 'ferrari', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
+export const BASE_VEHICLE_ORDER = ['f1', 'skoda', 'polo', 'comet', 'manta', 'ferrari', 'bugatti', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
 
 // Length, body width (without mirrors) and height in metres. The last
 // three values, when present, are the original shell measurements. Only
@@ -11,6 +11,7 @@ export const DIMENSIONS = {
   mclaren: [5.498,2,1.133],
   puma:    [4.289,1.875,1.430],
   ferrari: [4.565,1.958,1.187,       4.665,2.038,1.202],
+  bugatti: [4.671,2.051,1.189,       4.84,2.147,1.22],
   mazda6:  [4.895,1.840,1.450,       4.942,1.902,1.455],
   golf:    [4.287,1.789,1.463,       4.306,1.870,1.458],
   van:     [5.212,1.994,1.768,       5.149,2.072,1.851],
@@ -42,6 +43,12 @@ const ART = {
     smoke: 7, smokeCol: [0.38,0.38,0.4], exhaust: [0,0.574,2.35],
     wheelX: .804, wheelFZ: -1.31, wheelRZ: 1.29,
     cock: [0.955,-0.13], wheelC: [0.72,-0.48], seatX: -0.32,
+  },
+  bugatti: {
+    label: 'Bugatti Tourbillon', tint: 0x1c4596,
+    smoke: 8, smokeCol: [0.40,0.40,0.43], exhaust: [0,0.55,2.30],
+    wheelX: .845, wheelFZ: -1.37, wheelRZ: 1.37,
+    cock: [0.95,-0.12], wheelC: [0.71,-0.47], seatX: -0.32,
   },
   mazda6: {
     label: 'Mazda 6 Sport', tint: 0xab2036,

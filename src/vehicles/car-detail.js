@@ -100,6 +100,13 @@ function mark(k) {
   } else if(k==='comet'||k==='manta'){
     c.fillStyle=k==='comet'?'#ffbc2a':'#35f2cc';shape(()=>c.arc(0,0,51,0,7),true);
     c.fillStyle='#17182f';c.font='italic 900 54px Arial';c.textAlign='center';c.fillText(k==='comet'?'36':'82',-3,20);
+  } else if(k==='bugatti'){
+    // Red oval with the EB monogram, after the Molsheim badge.
+    c.fillStyle='#a61e2b';shape(()=>c.ellipse(0,0,52,38,0,0,Math.PI*2),true);
+    c.strokeStyle='#e8e4da';c.lineWidth=4;shape(()=>c.ellipse(0,0,47,33,0,0,Math.PI*2),false,true);
+    c.fillStyle='#f2efe6';c.textAlign='center';
+    c.font='bold 13px sans-serif';c.fillText('BUGATTI',0,-19);
+    c.font='italic 900 42px Georgia, serif';c.fillText('EB',0,22);
   } else {
     c.fillStyle='#f4b82f';shape(()=>c.arc(0,0,47,0,Math.PI*2),true);
     c.fillStyle='#7e5015';shape(()=>c.ellipse(-5,12,27,15,0,0,Math.PI*2),true);
@@ -390,12 +397,12 @@ export function coachwork(g,k,m,box) {
   }
 }
 
-const trim={comet:0x4a2731,manta:0x242450,f1:0x171a1e,ferrari:0x242429,mazda6:0x252629,golf:0x22252a,van:0x373630,truck:0x343435,duck:0xf0a42c};
+const trim={comet:0x4a2731,manta:0x242450,f1:0x171a1e,ferrari:0x242429,bugatti:0x182234,mazda6:0x252629,golf:0x22252a,van:0x373630,truck:0x343435,duck:0xf0a42c};
 export function instrumentCluster(g,k,v,box) {
   const trimMat=new T.MeshStandardMaterial({color:trim[k],roughness:.66});
   const dashFront=v.wheelC[1]-(k==='duck'?.13:.24), eye=v.cock[0], x=v.seatX||0;
-  const wide={comet:.85,manta:.94,f1:.40,ferrari:1.35,mazda6:1.52,golf:1.48,van:1.74,truck:2.04,duck:.54}[k];
-  const dy={comet:.267,manta:.267,f1:.25,ferrari:.21,mazda6:.21,golf:.22,van:.26,truck:.29,duck:.34}[k];
+  const wide={comet:.85,manta:.94,f1:.40,ferrari:1.35,bugatti:1.38,mazda6:1.52,golf:1.48,van:1.74,truck:2.04,duck:.54}[k];
+  const dy={comet:.267,manta:.267,f1:.25,ferrari:.21,bugatti:.21,mazda6:.21,golf:.22,van:.26,truck:.29,duck:.34}[k];
   const height=eye-dy-.04;
   // Rounded padded dash, instrument binnacle, door trim and stitched edges.
   const dashboard=loft(interpolateRows([[dashFront-.32,wide*.46,height-.08,height-.025],[dashFront-.19,wide*.50,height-.10,height+.036],[dashFront+.055,wide*.49,height-.09,height+.057],[dashFront+.12,wide*.46,height-.09,height+.01]],.025),trimMat);
@@ -418,14 +425,14 @@ export function instrumentCluster(g,k,v,box) {
   let drawRoute=()=>{};
   const brushed=new T.MeshStandardMaterial({color:0x626973,metalness:.69,roughness:.38});
   const rubber=new T.MeshStandardMaterial({color:0x101117,roughness:.71});
-  const edge=k==='ferrari'||k==='golf'?0xe52823:0xb6bcc2;
+  const edge=k==='ferrari'||k==='golf'?0xe52823:k==='bugatti'?0x3d7bff:0xb6bcc2;
   const accent=new T.MeshStandardMaterial({color:edge,roughness:.39});
   const canvas=document.createElement('canvas');canvas.width=512; canvas.height=192;
   const c=canvas.getContext('2d'), tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
   const screen=new T.Mesh(new T.PlaneGeometry(k==='f1'?.32:k==='duck'?.24:.40,.128),new T.MeshBasicMaterial({map:tex}));
   screen.position.set(x,eye-dy-.04+.057,dashFront+.135);screen.rotation.x=-.11;g.add(screen);
-  if(['mazda6','golf','van','truck','ferrari'].includes(k)){
-    const consoles={ferrari:[.13,.19],mazda6:[.31,.135],golf:[.35,.18],van:[.39,.20],truck:[.35,.24]};
+  if(['mazda6','golf','van','truck','ferrari','bugatti'].includes(k)){
+    const consoles={ferrari:[.13,.19],bugatti:[.13,.19],mazda6:[.31,.135],golf:[.35,.18],van:[.39,.20],truck:[.35,.24]};
     const [w,h]=consoles[k], cx=x+.46;
     box(w,h,.038,trimMat,cx,height+.015,dashFront+.126);
     const info=document.createElement('canvas');
@@ -493,7 +500,7 @@ export function instrumentCluster(g,k,v,box) {
     if(last===key)return;last=key;
     c.fillStyle='#070b12';c.fillRect(0,0,512,192);
     c.strokeStyle='#465364';c.lineWidth=4;c.strokeRect(3,3,506,186);
-    const digital=['comet','manta','f1','ferrari','golf','duck'].includes(k);
+    const digital=['comet','manta','f1','ferrari','bugatti','golf','duck'].includes(k);
     // Shift lights advance in the same gear as the HUD and engine sound.
     for(let i=0;i<20;i++){
       c.fillStyle=i<tick?(i<11?'#48f5a1':i<16?'#ffce36':'#ff2e1a'):'#1c3040';

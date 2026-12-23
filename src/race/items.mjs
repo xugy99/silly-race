@@ -7,6 +7,7 @@ export const ITEMS={
   f1:     {name:'Afterburner',reload:8,seconds:1.6,power:10,reach:5,color:0xff8421},
   skoda:  {name:'Gravel torch',reload:7,seconds:1.7,power:6,reach:7,color:0xff5210},
   ferrari:{name:'Twin flame',reload:8,seconds:2,power:8,reach:6,color:0xff3058},
+  bugatti:{name:'V16 surge',reload:8,seconds:2,power:10,reach:6,color:0x3d7bff},
   golf:   {name:'Hot hatch',reload:6,seconds:1.4,power:8,reach:6,color:0xf267ff},
   mazda6: {name:'Blue jet',reload:7,seconds:1.8,power:7,reach:6,color:0x228aff},
   truck:  {name:'Blast furnace',reload:9,seconds:2.6,power:4,reach:9,color:0xff3209},

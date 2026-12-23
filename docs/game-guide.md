@@ -96,7 +96,7 @@ For lower rendering cost, use [`lowfx=1`](launch-options.md); add
 
 ## Full garage
 
-Use [`?full=1`](launch-options.md) for 14 selectable cars, nine courses and
+Use [`?full=1`](launch-options.md) for 15 selectable cars, nine courses and
 ten AI rivals. Polo and Fabia can also appear as rivals. The original F1
 Prototype remains separate. Choose a lap count and rival difficulty in the
 garage. Restart keeps the grid; going back to the garage starts a new draw.

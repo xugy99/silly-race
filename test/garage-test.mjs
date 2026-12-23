@@ -5,12 +5,13 @@ import { writeFileSync } from 'node:fs';
 
 const PORT = Number(process.env.OCTANE_DEBUG_PORT || 9333);
 const TARGET = process.env.OCTANE_URL || 'http://127.0.0.1:8123/index.html?lowfx=1';
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const output=process.env.OCTANE_SHOT_DIR||'/tmp';
 const PROFILE = '/tmp/f1gp-cdp-profile-' + Date.now();
 
 const chrome = spawn(CHROME, [
   '--headless=new','--mute-audio',
+  ...(process.env.OCTANE_CHROME_FLAGS || '').split(' ').filter(Boolean),
   `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${PROFILE}`,
   '--no-first-run', '--no-default-browser-check',

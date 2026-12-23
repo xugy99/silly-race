@@ -3,6 +3,7 @@ export const SPECIALS={
   pelican: {type:'bolt',   name:'Storm wing',    range:64,count:2,reload:11,duration:1.2},
   comet:   {type:'missile',name:'Comet missile', range:105,count:1,reload:10,flight:.78},
   ferrari: {type:'missile',name:'Longshot',      range:150,count:1,reload:12,flight:.94},
+  bugatti: {type:'missile',name:'Speed key',     range:160,count:1,reload:13,flight:.9},
   manta:   {type:'ice',    name:'Ice wave',      range:32,count:3,reload:14,duration:1.8},
   skoda:   {type:'ice',    name:'Deep freeze',   range:23,count:2,reload:12,duration:2.2},
   f1:      {type:'bolt',   name:'Arc flash',     range:75,count:2,reload:12,duration:1.15},

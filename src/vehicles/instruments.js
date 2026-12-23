@@ -15,7 +15,7 @@ export function rpmFor(kind,rev){
   if(kind==='polo')return Math.round(1450+6050*rev);
   if(kind==='skoda')return Math.round(1250+5650*rev);
   if(kind==='mclaren')return Math.round(18+rev*122)*100;
-  const scale=kind==='f1'||kind==='duck'?14500:kind==='truck'?2400:7800;
+  const scale=kind==='f1'||kind==='duck'?14500:kind==='truck'?2400:kind==='bugatti'?9000:7800;
   return Math.round((.13+Math.floor(rev*20)*.043)*scale);
 }
 

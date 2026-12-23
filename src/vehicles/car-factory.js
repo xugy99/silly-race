@@ -17,7 +17,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
   const g = new THREE.Group();
   g.userData.preview=preview;
   const V = VEHICLES[kind];
-  const gloss = kind === 'f1' || kind === 'ferrari' || kind === 'mazda6' || kind === 'golf';
+  const gloss = kind === 'f1' || kind === 'ferrari' || kind === 'bugatti' || kind === 'mazda6' || kind === 'golf';
   const bodyMat = gloss
     ? new THREE.MeshPhysicalMaterial({
         color: colorHex, metalness: 0.38, roughness: 0.245,
@@ -197,7 +197,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
   }
   function wheel(x, z, front) {
     const idx=front?0:1, radius=V.tires[idx];
-    const width=kind==='f1'?(front?.295:.375):kind==='truck'?.28:kind==='duck'?.13:kind==='ferrari'?(front?.24:.30):.205;
+    const width=kind==='f1'?(front?.295:.375):kind==='truck'?.28:kind==='duck'?.13:kind==='ferrari'?(front?.24:.30):kind==='bugatti'?(front?.26:.30):.205;
     const pivot = new THREE.Group();
     pivot.position.set(x, radius, z);
     if(imported)return mount(new THREE.Group(),pivot,kind==='puma'?.22:kind!=='mclaren'?.21:front?.295:.375,radius,front);
@@ -212,9 +212,9 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
     const discMat=new THREE.MeshStandardMaterial({color:0x383b40,metalness:.82,roughness:.48});
     const disc=new THREE.Mesh(new THREE.CylinderGeometry(rimRadius*.82,rimRadius*.82,.022,48).rotateZ(Math.PI/2),discMat);
     disc.position.x=face*.55;tire.add(disc);
-    const caliper=new THREE.Mesh(new THREE.BoxGeometry(.048,rimRadius*.40,rimRadius*.19),new THREE.MeshStandardMaterial({color:kind==='ferrari'||kind==='golf'?0xc31f26:0x45494e,roughness:.42,metalness:.28}));
+    const caliper=new THREE.Mesh(new THREE.BoxGeometry(.048,rimRadius*.40,rimRadius*.19),new THREE.MeshStandardMaterial({color:kind==='bugatti'?0x24509e:kind==='ferrari'||kind==='golf'?0xc31f26:0x45494e,roughness:.42,metalness:.28}));
     caliper.position.set(face*.73,rimRadius*.63,0);pivot.add(caliper);
-    const count={ferrari:5,golf:5,van:6,mazda6:8,truck:10,duck:5,f1:6,comet:7,manta:6}[kind];
+    const count={ferrari:5,bugatti:10,golf:5,van:6,mazda6:8,truck:10,duck:5,f1:6,comet:7,manta:6}[kind];
     const fork=kind==='golf'||kind==='mazda6'||kind==='van';
     const blade=new THREE.Shape();
     const profile2D=kind==='golf'?[[.12,-.12],[.62,-.23],[1,-.09],[.99,.11],[.65,-.02],[.18,.12]]:
@@ -299,7 +299,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
   const contact=new THREE.Mesh(new THREE.PlaneGeometry(V.wheelX*3.0,(V.wheelRZ-V.wheelFZ)+2.15),new THREE.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   contact.rotation.x=-Math.PI/2;contact.position.set(0,.024,(V.wheelRZ+V.wheelFZ)/2);g.add(contact);pads.push(contact);
   const brakeGlow=[];
-  const lampPositions={comet:[.31,.546,1.477],manta:[.31,.546,1.643],ferrari:[.595,.681,2.285],mazda6:[.564,.82,2.456],
+  const lampPositions={comet:[.31,.546,1.477],manta:[.31,.546,1.643],ferrari:[.595,.681,2.285],bugatti:[.72,.77,2.32],mazda6:[.564,.82,2.456],
     golf:[.59,.825,2.146],van:[.645,.90,2.556],truck:[.94,.77,4.42]};
   if(!preview && lampPositions[kind]){
     const [x,y,z]=lampPositions[kind];
@@ -420,13 +420,13 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
     }
     const marker = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.025, 0.04), accentMat);
     marker.position.y = 0.19;
-    if(kind==='f1'||kind==='ferrari'){
+    if(kind==='f1'||kind==='ferrari'||kind==='bugatti'){
       if(kind!=='f1'){marker.position.y=.153;wheelGrp.add(marker);}
       for(let i=0;i<6;i++){
         const button=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.009,14).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:[0xe03638,0x4aabce,0xe9bb4b][i%3],roughness:.5}));button.position.set((i<3?-1:1)*(.08+(i%3)*.022),.023+(i%3)*.012,.023);wheelGrp.add(button);
       }
     }
-    const hasPaddles=['f1','ferrari','golf','comet','manta','duck'].includes(kind);
+    const hasPaddles=['f1','ferrari','bugatti','golf','comet','manta','duck'].includes(kind);
     if(hasPaddles)for(const arm of forearms){
       const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.035),
         new THREE.MeshStandardMaterial({ color: 0xb9bec6, metalness: 0.6, roughness: 0.35 }));
