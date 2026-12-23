@@ -22,7 +22,7 @@ Repository file previews do not run the game.
 | `full` | `0` | `1` opens the full garage and rival grid. |
 | `car` | `mclaren` | Solo accepts `mclaren`, `puma`, `skoda`, `polo`. Old `car=rally` links select `skoda`. Full also accepts `f1`, `ferrari`, `mazda6`, `golf`, `van`, `truck`, `comet`, `manta`, `duck`, `pelican`. |
 | `track` | `lake` | Solo: `lake`, `alpine`. Full also accepts `cape`, `blossom`, `orbit`, `forest`, `city`, `mesa`, `neon`. See [track names](tracks.md). |
-| `engine` | `simcade` | `arcade` or `simcade`. Simcade modes apply only to the four solo cars on Lakeside/Alpine; other combinations use Arcade. |
+| `engine` | `simcade` | `arcade` or `simcade`. Simcade modes apply only to the four solo cars and the [full-garage Mazda6](mazda6.md) on Lakeside/Alpine; other combinations use Arcade. |
 | `mode` | `sport` | `fun`, `sport`, `pro`, `simulation`. Fun uses Arcade even when Simcade was requested; the other modes apply only to supported combinations. |
 | `setup` | `auto` | `auto`, `tarmac`, `gravel`, `snow`. Puma, Fabia and Polo in Simcade. Auto recommends a setup for the selected course. |
 | `time` | `day` | `day`, `dusk`, `night`. |

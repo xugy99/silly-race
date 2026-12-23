@@ -39,7 +39,7 @@ the keyboard for menu and race shortcuts.
 - **Sport** uses tuned Simcade handling and is the default for supported cars and tracks.
 - **Pro** and **Simulation** retain their physical driving profiles.
 
-The supported combinations are the four solo cars on Lakeside/Alpine. The other
+The supported combinations are the four solo cars and the [full-garage Mazda6](mazda6.md) on Lakeside/Alpine. The other
 combinations use Arcade. Switch between Fun and physical modes in the
 garage. Switch among Sport, Pro and Simulation or adjust individual
 assists while paused.

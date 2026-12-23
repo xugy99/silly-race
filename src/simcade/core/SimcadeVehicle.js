@@ -337,6 +337,8 @@ export class SimcadeVehicle {
         gear: this.drivetrain.gear,
         gearLabel: this.drivetrain.gear === -1 ? 'R' : this.drivetrain.gear === 0 ? 'N' : String(this.drivetrain.gear),
         isShifting: this.drivetrain.shiftTimer > 0,
+        pendingGear: this.drivetrain.shiftTimer > 0 ? this.drivetrain.pendingGear : this.drivetrain.gear,
+        shiftRemainingSec: this.drivetrain.shiftTimer,
         rpm: this.drivetrain.rpm,
         maxRpm: this.config.drivetrain.maxRpm,
         normalizedRpm: this.drivetrain.rpm / this.config.drivetrain.maxRpm,

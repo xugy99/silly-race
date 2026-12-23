@@ -79,10 +79,7 @@ function mark(k) {
   c.lineWidth=7;c.strokeStyle='#d6dce2';c.fillStyle='#181c27';
   const shape=(draw,fill,stroke=false)=>{c.beginPath();draw();if(fill)c.fill();if(stroke)c.stroke();};
   const poly=p=>{c.moveTo(...p[0]);for (const xy of p.slice(1))c.lineTo(...xy);c.closePath();};
-  if(k==='mazda6') {
-    shape(()=>c.ellipse(0,0,52,39,0,0,Math.PI*2),true,true);
-    shape(()=>{c.moveTo(-42,-12);c.bezierCurveTo(-34,-5,-12,-1,0,19);c.bezierCurveTo(12,-1,34,-5,42,-12);c.bezierCurveTo(26,-32,10,-24,0,-14);c.bezierCurveTo(-10,-24,-26,-32,-42,-12);},false,true);
-  } else if(k==='ferrari'||k==='f1') {
+  if(k==='ferrari'||k==='f1') {
     c.fillStyle='#f7d643';shape(()=>poly([[-39,-51],[39,-51],[32,21],[16,39],[0,52],[-16,39],[-32,21]]),true);
     c.fillStyle='#197a44';c.fillRect(-32,-47,22,5);c.fillStyle='#faf7ea';c.fillRect(-10,-47,21,5);c.fillStyle='#be202d';c.fillRect(11,-47,21,5);
     c.fillStyle='#111117';shape(()=>poly([[-19,28],[-8,10],[-16,-5],[-29,-11],[-22,-20],[-2,-9],[3,-22],[15,-33],[27,-28],[27,-18],[17,-16],[14,-7],[25,5],[17,10],[8,3],[6,17],[21,30],[14,34],[1,25],[-2,14],[-13,31]]),true);
@@ -390,12 +387,12 @@ export function coachwork(g,k,m,box) {
   }
 }
 
-const trim={comet:0x4a2731,manta:0x242450,f1:0x171a1e,ferrari:0x242429,mazda6:0x252629,golf:0x22252a,van:0x373630,truck:0x343435,duck:0xf0a42c};
+const trim={comet:0x4a2731,manta:0x242450,f1:0x171a1e,ferrari:0x242429,golf:0x22252a,van:0x373630,truck:0x343435,duck:0xf0a42c};
 export function instrumentCluster(g,k,v,box) {
   const trimMat=new T.MeshStandardMaterial({color:trim[k],roughness:.66});
   const dashFront=v.wheelC[1]-(k==='duck'?.13:.24), eye=v.cock[0], x=v.seatX||0;
-  const wide={comet:.85,manta:.94,f1:.40,ferrari:1.35,mazda6:1.52,golf:1.48,van:1.74,truck:2.04,duck:.54}[k];
-  const dy={comet:.267,manta:.267,f1:.25,ferrari:.21,mazda6:.21,golf:.22,van:.26,truck:.29,duck:.34}[k];
+  const wide={comet:.85,manta:.94,f1:.40,ferrari:1.35,golf:1.48,van:1.74,truck:2.04,duck:.54}[k];
+  const dy={comet:.267,manta:.267,f1:.25,ferrari:.21,golf:.22,van:.26,truck:.29,duck:.34}[k];
   const height=eye-dy-.04;
   // Rounded padded dash, instrument binnacle, door trim and stitched edges.
   const dashboard=loft(interpolateRows([[dashFront-.32,wide*.46,height-.08,height-.025],[dashFront-.19,wide*.50,height-.10,height+.036],[dashFront+.055,wide*.49,height-.09,height+.057],[dashFront+.12,wide*.46,height-.09,height+.01]],.025),trimMat);
@@ -424,8 +421,8 @@ export function instrumentCluster(g,k,v,box) {
   const c=canvas.getContext('2d'), tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
   const screen=new T.Mesh(new T.PlaneGeometry(k==='f1'?.32:k==='duck'?.24:.40,.128),new T.MeshBasicMaterial({map:tex}));
   screen.position.set(x,eye-dy-.04+.057,dashFront+.135);screen.rotation.x=-.11;g.add(screen);
-  if(['mazda6','golf','van','truck','ferrari'].includes(k)){
-    const consoles={ferrari:[.13,.19],mazda6:[.31,.135],golf:[.35,.18],van:[.39,.20],truck:[.35,.24]};
+  if(['golf','van','truck','ferrari'].includes(k)){
+    const consoles={ferrari:[.13,.19],golf:[.35,.18],van:[.39,.20],truck:[.35,.24]};
     const [w,h]=consoles[k], cx=x+.46;
     box(w,h,.038,trimMat,cx,height+.015,dashFront+.126);
     const info=document.createElement('canvas');

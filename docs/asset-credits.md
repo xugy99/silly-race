@@ -9,16 +9,17 @@ The [MIT License](../LICENSE) covers the game code. Third-party assets have thei
 | [F1 2025 McLaren MCL39](https://sketchfab.com/3d-models/f1-2025-mclaren-mcl39-c6194270002b401bb25be7e35ab56e34) | [shunqi](https://sketchfab.com/shunqi), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). McLaren-inspired concept, not a scanned or official chassis. Some race textures were resized for delivery; the game rescales the model and animates the wheels and aero blades. The garage copy uses fewer triangles and smaller textures. |
 | [2021 &#124; Ford Puma Rally1](https://sketchfab.com/3d-models/2021-ford-puma-rally1-b66d0653ceec4a9dbe9e51ef6e0153ce) | [kevin (ケビン)](https://sketchfab.com/sohyalebret), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game adjusts finish, glass and lights; rigs wheels and cockpit controls; and adds instruments and driver art. The garage copy is lighter. [Bundled author credit](../assets/vehicle-previews/puma-credit.txt). |
 | [Volkswagen Polo WRC Edition 2022](https://sketchfab.com/3d-models/volkswagen-polo-wrc-edition-2022-348d7e08d21c446b8d69944e1de0be07) | NDesigns ([@nussaimnoushathu](https://sketchfab.com/nussaimnoushathu), Instagram [@nussaim.ft](https://www.instagram.com/nussaim.ft/)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Octane GP realigns the shell, straightens and rigs the wheels, reduces tread and hardware, replaces paint and UVs with the No. 24 design and adds a cabin, paddles, instruments and driver. [Bundled credit](../assets/vehicle-previews/polo-credit.txt). |
+| [Mazda Atenza](https://sketchfab.com/3d-models/mazda-atenza-19d27d433fe64057babd661934218ffd) | Mona x Supercars ([@Car2022](https://sketchfab.com/Car2022), credited as GT Cars in the GLB), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Octane GP fits the sedan to GG dimensions, separates the wheels, lights, glass and controls, revises paint and textures, adds the Chinese rear badge, automatic selector, animated instruments and hands, and reduces the garage model. [Bundled credit](../assets/vehicle-previews/mazda6-credit.txt). |
 | [Skoda Fabia R5 Rally Car](https://sketchfab.com/3d-models/skoda-fabia-r5-rally-car-fe062f0fd05e43a6a32a88a1aa39ef14) | SenturyUK, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Octane GP separates the wheels, reduces tread, adds the No. 17 paint and UVs, revises the interior and rigs the driver, steering, shifter, brake, mirrors and instruments. [Bundled credit](../assets/vehicle-previews/skoda-credit.txt). |
 
-The two credits follow the authors and permissions listed with the downloads.
+The credits follow the authors and permissions listed with the downloads.
 CC BY 4.0 allows sharing and adaptation with attribution. Each model also
 has a reduced garage version. [SideFX](https://www.sidefx.com/contentlibrary/mpm-example-files/)
 credits SenturyUK for the rally car in its example files. This provides
 context only. The game makes no claim of official endorsement or independent
 verification of the full ownership history.
 
-The other 10 vehicles use procedural game art. The McLaren gloves use an original OpenAI-generated fabric texture in `assets/mclaren/glove.webp`.
+The other nine vehicles use procedural game art. The McLaren gloves use an original OpenAI-generated fabric texture in `assets/mclaren/glove.webp`.
 
 ## Local asset credits
 
@@ -116,3 +117,5 @@ are local WebP files in `assets/mesa/`.
 | [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and Rico Cilliers | Compressed color and normal maps for broken stone and scree. |
 | [Gravel Road](https://polyhaven.com/a/gravel_road) by Amal Kumar and [Rocky Gravel](https://polyhaven.com/a/rocky_gravel) by Dimitrios Savva and Dario Barresi | Blended the color and normal maps across the wheel paths, road and banks. |
 | [Wild Rooibos Bush](https://polyhaven.com/a/wild_rooibos_bush) by James Ray Cock and Jenelle van Heerden | Rendered three plants from the 3D model with its color and opacity maps. Packed grayscale views with original grass in one atlas and tinted the instances in the game. |
+
+Mazda cabin leather material: [Leather031](https://ambientcg.com/view?id=Leather031), ambientCG, CC0. The color texture was neutralized for dark upholstery and all maps resized for the web. The Mazda driver fabric derives from the existing OpenAI-generated McLaren glove texture.

@@ -109,7 +109,7 @@ try{
     const v=report.seen[i];
     assert.ok(v,'Missing shot '+i);
     assert.deepEqual([v.track,v.car,v.rig,v.used],[s.key,s.car,s.rig,!!s.action],'Shot '+i);
-    if(['mclaren','puma','skoda','polo'].includes(s.car))assert.equal(v.art,s.car,'Imported hero rendered');
+    if(['mclaren','puma','skoda','polo','mazda6'].includes(s.car))assert.equal(v.art,s.car,'Imported hero rendered');
     if(s.beat==='impact'){assert.equal(v.minRate,0,'Impact freeze not rendered');assert.ok(v.maxRate>s.rate);}
     if(s.beat==='slow')assert.ok(v.minRate<s.rate*.35,'Slow-motion ramp not rendered');
   }

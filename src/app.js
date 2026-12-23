@@ -69,8 +69,9 @@ const importedCars = {
   puma: async () => (await import('./vehicles/puma-art.js')).fitPuma,
   skoda: loadRally,
   polo: loadRally,
+  mazda6: async () => (await import('./vehicles/mazda-art.js')).fitMazda,
 };
-const soloCars=Object.keys(importedCars);
+const soloCars=['mclaren','puma','skoda','polo'];
 const VEHICLE_ORDER = solo ? soloCars : ['f1',...soloCars,...BASE_VEHICLE_ORDER.slice(1).filter(kind=>!soloCars.includes(kind))];
 const GRID_SIZE=solo?1:DRIVERS.length+1;
 let playerV = VEHICLES.f1;
@@ -128,7 +129,7 @@ function setSdkSetup(value){
 const assistFields={tc:'softTcStrength',abs:'softAbsStrength',stability:'yawStabilityAssist',countersteer:'counterSteerAssist'};
 function refreshDrivingHint(){
   ui.handbrake.textContent=selKind==='mclaren'&&selectedEngine()==='simcade'
-    ? 'Toggle X / Z aero' : 'Drift while steering / Handbrake';
+    ? 'Toggle X / Z aero' : selKind==='mazda6'&&selectedEngine()==='simcade' ? 'Rear parking brake' : 'Drift while steering / Handbrake';
 }
 function refreshSdkAssistControls(){
   const panel=document.getElementById('sdkAssistSettings');
@@ -209,7 +210,7 @@ function setupRaceOptions(){
   refreshItemOption();
   for(const kind of VEHICLE_ORDER){
     const c=saved.colors?.[kind];
-    if(Number.isInteger(c) && c>=0 && c<=0xffffff)colors[kind]=c;
+    if(!VEHICLES[kind].fixedPaint && Number.isInteger(c) && c>=0 && c<=0xffffff)colors[kind]=c;
   }
   laps.value=String(launch.laps);
   difficulty.value=launch.difficulty;
@@ -225,6 +226,7 @@ function setupRaceOptions(){
   }
   read();
   paint.oninput=()=>{
+    if(paint.disabled){paint.value=hexString(paintFor(selKind));return;}
     colors[selKind]=parseInt(paint.value.slice(1),16);
     player.car.repaint(colors[selKind]);
     save();
@@ -383,7 +385,7 @@ function releaseCar(car){
 async function showGarageCar(){
   const kind=selKind, load=importedCars[kind], opening=loading.active;
   playerV=VEHICLES[kind];
-  document.getElementById('paintColor').disabled=!!load;
+  document.getElementById('paintColor').disabled=!!load||!!playerV.fixedPaint;
   let car=carGarage.get(kind);
   if(!car){
     car=buildCar(null,VEHICLES,paintFor(kind),kind,{preview:true});
@@ -413,7 +415,7 @@ async function showGarageCar(){
   carStage.removeAttribute('aria-busy');
   ui.menu.dataset.vehicleArt=car.group.userData.vehicleArt||'procedural';
   const credit=document.getElementById('modelCredit');
-  const author={puma:'kevin',polo:'NDesigns',skoda:'SenturyUK'}[kind];
+  const author={mazda6:'Mona x Supercars',puma:'kevin',polo:'NDesigns',skoda:'SenturyUK'}[kind];
   if(author){
     credit.href='./assets/vehicle-previews/'+kind+'-credit.txt';
     credit.textContent='Model by '+author+' · CC BY 4.0';
@@ -443,8 +445,8 @@ function applyCarSel() {
   refreshDrivingHint();
   showSpecs(V,gravel,VEHICLE_ORDER.indexOf(selKind),VEHICLE_ORDER.length);
   if(solo)document.title=COURSES[courseKey].name+' · '+V.label;
-  document.getElementById('cameraViews').textContent=importedCars[selKind]?'Cockpit / Chase / Close':'Cockpit / Chase camera';
-  if(!importedCars[selKind]&&G.camMode==='close')setCamera('cockpit');
+  document.getElementById('cameraViews').textContent=soloCars.includes(selKind)?'Cockpit / Chase / Close':'Cockpit / Chase camera';
+  if(!soloCars.includes(selKind)&&G.camMode==='close')setCamera('cockpit');
   document.getElementById('specialName').textContent=SPECIALS[selKind].name;
   document.getElementById('moveName').textContent=ITEMS[selKind].name;
   document.getElementById('paintColor').value=hexString(paintFor(selKind));
@@ -994,7 +996,7 @@ function drawRace(now,dt){
   if(showMirror){
     mirror ??= makeMirror(LOWFX);
     cityRoad?.mainView(false);
-    mirror(renderer,scene,player,ais,track.tan[player.idx].y,now,360,12);
+    mirror(renderer,scene,player,ais,track.tan[player.idx].y,now,player.car.kind==='mazda6'?288:360,12);
   }
 }
 
@@ -1101,9 +1103,16 @@ async function boot() {
   if(filming){
     await startRace();
     if(G.mode==='boot')return;
-    G.mode='racing';G.assist=true;G.camMode='chase';G.mirror=false;
+    G.mode='racing';G.assist=true;G.mirror=false;
     ui.hud.classList.add('hidden');
     if(!LOWFX&&launch.blur)expose=filmPass(renderer,COURSES[courseKey]);
+    // Hidden offline reel only: prepare the interior and exterior shader variants
+    // before announcing the chapter as ready, so the first cockpit cut can render.
+    for(const view of ['cockpit','chase']){
+      G.camMode=view;updateDrivingCamera(0);
+      await renderer.compileAsync(scene,camera);
+      drawRace(performance.now(),0);
+    }
     director=makeReel(camera,track,[player,...ais],placeCarOnTrack,itemSystem,courseKey,COURSES[courseKey]);
   }else{
     const returning=launch.returning;

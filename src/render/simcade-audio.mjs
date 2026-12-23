@@ -15,7 +15,7 @@ export function simcadeAudioTargets(telemetry, topSpeed) {
     else if (snowSurfaces.has(wheel.surfaceId)) snow += rolling * .035 + slip * .12;
     else scrub += slip * .29;
   }
-  const frequency = drivetrain.rpm / (vehicleId === 'f1_2026' ? 45 : 60);
+  const frequency = drivetrain.rpm / (vehicleId === 'mazda6_gg_23' ? 30 : vehicleId === 'f1_2026' ? 45 : 60);
   const throttle = input.throttle;
   const shiftGain = drivetrain.isShifting ? .45 : 1;
   return {

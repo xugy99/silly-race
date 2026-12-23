@@ -44,6 +44,7 @@ export class SimcadeAssistController {
 
   updateVehicleConfig(vehicleCfg) {
     this.steerCfg = vehicleCfg.steering;
+    this.frontDrive = vehicleCfg.drivetrain?.layout === 'FWD';
     this.rallyCar = ['WRC_RALLY1','WRC','R5'].includes(vehicleCfg.category);
     this.frontTireCfg = vehicleCfg.tires.front;
     this.wheelbaseM = vehicleCfg.chassis.dimensions.wheelbaseM;
@@ -246,7 +247,7 @@ export class SimcadeAssistController {
       const rearSlip = Math.max(0,...wheels.slice(2).filter(w=>w.isGrounded).map(w=>w.slipRatio));
       const slipError = driftHold
         ? Math.max(frontSlip-avgTcTarget,(rearSlip-avgTcTarget-.45)*.4)
-        : maxPosSlip-avgTcTarget;
+        : (this.frontDrive ? frontSlip : maxPosSlip)-avgTcTarget;
       if (slipError > 0) {
         const excess = clamp(slipError / 0.65, 0, 1);
         tcIntervention = excess * this.cfg.softTcStrength;
