@@ -47,7 +47,7 @@ export function createDrivingCamera(camera, G, player) {
     const sdkPose=Boolean(telemetry&&P.car.group.userData.simcadePose);
     const feedback=sdkPose?cameraFeedback(telemetry.chassis,settings,dt,G.shake,G.time):null;
     const stableAngles=sdkPose?stabilizedCameraAngles(chassisAngles.setFromQuaternion(P.car.group.quaternion,'YXZ'),
-      telemetry.chassis.linearVelocity,feedback,P.car.group.userData.vehicleArt==='mclaren'?-.189:sedan?-.197:-.153):null;
+      telemetry.chassis.linearVelocity,feedback,P.car.group.userData.vehicleArt==='mclaren'?-.189:sedan?-.162:-.153):null;
     const blend=sdkPose?stabilizedCameraBlend(settings,dt):null;
     sdkFeedback=feedback?{...feedback,blend,settings:{...settings},stabilized:sdkPose}:null;
     if(sdkFeedback){
@@ -95,7 +95,7 @@ export function createDrivingCamera(camera, G, player) {
       if(gravel)eye.y+=.007*vr*(Math.sin(P.s*1.7)+Math.sin(P.s*2.13));
       eye.x += (Math.random() - 0.5) * G.shake * 0.22;
       eye.y += (Math.random() - 0.5) * G.shake * 0.22;
-      const slopePitch=mclaren?P.motion.pitch+P.car.chassis.rotation.x-.189:rally?P.motion.pitch+P.car.chassis.rotation.x-.153:P.motion.pitch*.85-(sedan?.197:0);
+      const slopePitch=mclaren?P.motion.pitch+P.car.chassis.rotation.x-.189:rally?P.motion.pitch+P.car.chassis.rotation.x-.153:P.motion.pitch*.85-(sedan?.162:0);
       // Look partway along the slide to keep the exit in view.
       if(P.drift)fwd.applyAxisAngle(WORLD_UP,P.drift*(rally?.16:.34));
       _m.lookAt(eye, tmpV3.copy(eye).add(fwd), WORLD_UP);
