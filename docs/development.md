@@ -18,6 +18,12 @@ scripts/build-pages.sh "$output"
 git diff --check
 ```
 
+For [Mazda6](mazda6.md) changes, run `node --test test/mazda6.test.mjs`
+and the full garage check below. The garage check samples glove clearance
+and checks the imported steering assembly. Also capture Sport and Simulation
+in the full garage on Lakeside and Alpine. Record lap progress, contacts
+and any use of drive assist separately from human acceptance.
+
 For a targeted run, use the test file closest to the change (for example,
 `node --test test/launch-options.test.mjs`). The
 [Simcade acceptance checklist](simcade/README.md#release-acceptance) describes the broader acceptance

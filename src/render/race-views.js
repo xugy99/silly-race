@@ -81,7 +81,8 @@ export function makeMirror(low){
     const clear=renderer.autoClear;
     renderer.getViewport(viewport);
     renderer.autoClear=false;
-    renderer.setViewport((viewport.z-width)/2,viewport.w-top-width/4,width,width/4);
+    const offset=player.car.kind==='mazda6'?viewport.z*.125:0;
+    renderer.setViewport((viewport.z-width)/2+offset,viewport.w-top-width/4,width,width/4);
     renderer.render(overlay,ortho);
     renderer.setViewport(viewport);
     renderer.autoClear=clear;

@@ -2,7 +2,8 @@
 
 ## Supported play
 
-Simcade Sport is the default for McLaren, Puma, Polo and Fabia on
+Simcade Sport is the default for McLaren, Puma, Polo, Fabia and the
+[full-garage Mazda6](../mazda6.md) on
 Lakeside GP and Alpine Pass. Fun uses Arcade; Pro and Simulation keep their respective physical
 profiles. Other car/course combinations and AI use Arcade. Do not widen
 the Simcade scope without approval.

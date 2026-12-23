@@ -1,7 +1,9 @@
+import {mazda6} from '../simcade/presets/mazda6.js';
 export const presetIds=Object.freeze({
+  mazda6:mazda6.id,
   mclaren:'f1_2026',puma:'wrc_ford_puma_rally1',polo:'vw_polo_r_wrc',skoda:'skoda_fabia_r5'
 });
-export const isRallyCar=kind=>kind!=='mclaren'&&Object.hasOwn(presetIds,kind);
+export const isRallyCar=kind=>['puma','skoda','polo'].includes(kind);
 
 /** The developer switch enables driving modes on the supported SDK cars and courses. */
 export function supportsDrivingModes(request, kind, courseKey) {

@@ -38,7 +38,7 @@ export class ChassisRigidBody {
     const dims = chassisCfg.dimensions || {};
     const width = dims.widthM || 1.88;
     const length = dims.lengthM || 4.30;
-    const height = 1.15;
+    const height = dims.heightM ?? 1.15;
 
     const scale = chassisCfg.inertiaScale || { pitch: 1, yaw: 1, roll: 1 };
     // Box inertia approximation scaled by empirical chassis mass concentration (~0.78 factor for race cars with centralized mass)

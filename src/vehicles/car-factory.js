@@ -8,7 +8,7 @@ import { pigRacer } from './pig-racers.js';
 import { loft, interpolateRows, coachwork, instrumentCluster, putBadge, aerodynamicWing } from './car-detail.js';
 
 export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false, preview=false, raceNumber=17}={}) {
-  const imported=['mclaren','puma','skoda','polo'].includes(kind);
+  const imported=['mclaren','puma','skoda','polo','mazda6'].includes(kind);
   const contactMap=canvasTexture(128,128,(c,w,h)=>{const grad=c.createRadialGradient(w/2,h/2,12,w/2,h/2,w/2);grad.addColorStop(0,'rgba(0,0,0,.82)');grad.addColorStop(.55,'rgba(0,0,0,.53)');grad.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=grad;c.fillRect(0,0,w,h);});
   if(kind==='pelican'){
     const bike=pelicanBike(VEHICLES[kind],colorHex,contactMap,preview);
@@ -17,7 +17,8 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
   const g = new THREE.Group();
   g.userData.preview=preview;
   const V = VEHICLES[kind];
-  const gloss = kind === 'f1' || kind === 'ferrari' || kind === 'mazda6' || kind === 'golf';
+  if(V.fixedPaint)colorHex=V.tint;
+  const gloss = kind === 'f1' || kind === 'ferrari' || kind === 'golf';
   const bodyMat = gloss
     ? new THREE.MeshPhysicalMaterial({
         color: colorHex, metalness: 0.38, roughness: 0.245,
@@ -200,7 +201,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
     const width=kind==='f1'?(front?.295:.375):kind==='truck'?.28:kind==='duck'?.13:kind==='ferrari'?(front?.24:.30):.205;
     const pivot = new THREE.Group();
     pivot.position.set(x, radius, z);
-    if(imported)return mount(new THREE.Group(),pivot,kind==='puma'?.22:kind!=='mclaren'?.21:front?.295:.375,radius,front);
+    if(imported)return mount(new THREE.Group(),pivot,kind==='mazda6'?.205:kind==='puma'?.22:kind!=='mclaren'?.21:front?.295:.375,radius,front);
     const profile=[[radius*.58,-width*.44],[radius*.74,-width*.5],[radius*.91,-width*.5],[radius*.975,-width*.42],[radius,-width*.29],[radius,width*.29],[radius*.975,width*.42],[radius*.91,width*.5],[radius*.74,width*.5],[radius*.58,width*.44]].map(p=>new THREE.Vector2(...p));
     const tire = new THREE.Mesh(new THREE.LatheGeometry(profile,preview?32:64).rotateZ(Math.PI/2), tireMat);
     tire.castShadow = true;
@@ -214,8 +215,8 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
     disc.position.x=face*.55;tire.add(disc);
     const caliper=new THREE.Mesh(new THREE.BoxGeometry(.048,rimRadius*.40,rimRadius*.19),new THREE.MeshStandardMaterial({color:kind==='ferrari'||kind==='golf'?0xc31f26:0x45494e,roughness:.42,metalness:.28}));
     caliper.position.set(face*.73,rimRadius*.63,0);pivot.add(caliper);
-    const count={ferrari:5,golf:5,van:6,mazda6:8,truck:10,duck:5,f1:6,comet:7,manta:6}[kind];
-    const fork=kind==='golf'||kind==='mazda6'||kind==='van';
+    const count={ferrari:5,golf:5,van:6,truck:10,duck:5,f1:6,comet:7,manta:6}[kind];
+    const fork=kind==='golf'||kind==='van';
     const blade=new THREE.Shape();
     const profile2D=kind==='golf'?[[.12,-.12],[.62,-.23],[1,-.09],[.99,.11],[.65,-.02],[.18,.12]]:
       [[.12,-.105],[.42,-.076],[.84,-.052],[.99,-.103],[1,.085],[.29,.115],[.12,.135]];
@@ -235,7 +236,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
       spokes.setMatrixAt(i,transform.matrix);
     }
     tire.add(spokes);
-    if(!preview && (kind==='ferrari'||kind==='golf'||kind==='mazda6')){
+    if(!preview && (kind==='ferrari'||kind==='golf')){
       const holes=new THREE.InstancedMesh(new THREE.CircleGeometry(.005,6).rotateY(sign*Math.PI/2),darkMat,48);
       for(let i=0;i<48;i++){
         const angle=i*Math.PI/12+(i%2)*.026,offset=rimRadius*(i%2?.727:.605);
@@ -299,7 +300,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
   const contact=new THREE.Mesh(new THREE.PlaneGeometry(V.wheelX*3.0,(V.wheelRZ-V.wheelFZ)+2.15),new THREE.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   contact.rotation.x=-Math.PI/2;contact.position.set(0,.024,(V.wheelRZ+V.wheelFZ)/2);g.add(contact);pads.push(contact);
   const brakeGlow=[];
-  const lampPositions={comet:[.31,.546,1.477],manta:[.31,.546,1.643],ferrari:[.595,.681,2.285],mazda6:[.564,.82,2.456],
+  const lampPositions={comet:[.31,.546,1.477],manta:[.31,.546,1.643],ferrari:[.595,.681,2.285],
     golf:[.59,.825,2.146],van:[.645,.90,2.556],truck:[.94,.77,4.42]};
   if(!preview && lampPositions[kind]){
     const [x,y,z]=lampPositions[kind];
@@ -322,6 +323,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
   const car = {
     color:colorHex,
     repaint(value){
+      if(V.fixedPaint)return;
       this.color=value;
       for(const m of painted){
         if(m.recoat)m.recoat(value);
