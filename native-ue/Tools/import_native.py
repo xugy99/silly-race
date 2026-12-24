@@ -1,5 +1,6 @@
 """Run only in Unreal Editor Python, after Tools/setup-mac.sh builds the module."""
 import json
+import os
 from pathlib import Path
 import traceback
 import unreal as ue
@@ -17,6 +18,11 @@ def put(obj, key, value):
     except Exception as exc: ue.log_warning(f'Optional setting {key}: {exc}')
 
 def import_glb(filename, dest, names):
+    if os.environ.get('OCTANE_REUSE_IMPORTED')=='1' or (filename=='McLarenRig.glb' and os.environ.get('OCTANE_REUSE_CAR')=='1'):
+        assets={name:E.load_asset(dest+'/'+name) for name in names}
+        if not all(isinstance(a,ue.StaticMesh) for a in assets.values()):
+            raise RuntimeError('Cannot reuse: expected imported meshes are missing')
+        return assets
     task=ue.AssetImportTask()
     task.set_editor_property('filename',str(IN/filename))
     task.set_editor_property('destination_path',dest)
@@ -58,9 +64,15 @@ def probe_axis(m):
 
 def nanite(mesh,enabled):
     try:
-        settings=MESH.get_nanite_settings(mesh)
-        settings.set_editor_property('enabled',enabled)
-        MESH.set_nanite_settings(mesh,settings,True)
+        if MESH:
+            settings=MESH.get_nanite_settings(mesh)
+            settings.set_editor_property('enabled',enabled)
+            MESH.set_nanite_settings(mesh,settings,True)
+        else:
+            settings=mesh.get_editor_property('nanite_settings')
+            settings.set_editor_property('enabled',enabled)
+            mesh.set_editor_property('nanite_settings',settings)
+            E.save_asset(mesh.get_path_name())
     except Exception as exc:
         ue.log_warning(f'Nanite fallback for {mesh.get_name()}: {exc}')
 
@@ -159,7 +171,7 @@ def main():
     put(light,'use_temperature',True)
     put(light,'temperature',5900.0)
     put(light,'atmosphere_sun_light',True)
-    put(light,'source_angle',0.65)
+    put(light,'light_source_angle',0.65)
     spawn(ue.SkyAtmosphere,'Octane_Atmosphere')
     sky=spawn(ue.SkyLight,'Octane_Sky')
     sc=sky.get_component_by_class(ue.SkyLightComponent)
@@ -170,7 +182,7 @@ def main():
     fc=fog.get_component_by_class(ue.ExponentialHeightFogComponent)
     put(fc,'fog_density',.012)
     put(fc,'fog_height_falloff',.25)
-    put(fc,'volumetric_fog',True)
+    put(fc,'enable_volumetric_fog',True)
     put(fc,'volumetric_fog_scattering_distribution',.23)
     pp=spawn(ue.PostProcessVolume,'Octane_Film')
     pp.set_editor_property('unbound',True)

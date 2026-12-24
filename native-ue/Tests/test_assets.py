@@ -28,6 +28,19 @@ class Assets(unittest.TestCase):
         trees=json.loads((ROOT/'GeneratedInput/trees.json').read_text())
         self.assertGreater(len(trees),1000);self.assertLess(len(trees),4200)
         self.assertTrue(all(0<=t[0]<3 and .5<=t[-1]<=1.3 for t in trees))
+    def test_photographic_world_materials(self):
+        d,_=read_glb(ROOT/'GeneratedInput/Lakeside.glb')
+        mats={m['name']:m for m in d['materials']}
+        for name in ('Asphalt','Grass','DistantWoodland','PhotoCanopy0','PhotoCanopy1','PhotoCanopy2'):
+            self.assertIn('baseColorTexture',mats[name]['pbrMetallicRoughness'])
+        for i in range(3):
+            m=mats['PhotoCanopy'+str(i)]
+            self.assertEqual(m['alphaMode'],'MASK');self.assertTrue(m['doubleSided'])
+        ridge=next(m for m in d['meshes'] if m['name']=='DistantRidges')
+        pos=d['accessors'][ridge['primitives'][0]['attributes']['POSITION']]
+        self.assertLess(pos['min'][1],-10)  # glTF Y-up; coast descends below lake
+        self.assertGreater(pos['max'][1],300)
+        self.assertGreater(pos['count'],5000)
     def test_route(self):
         p=ROOT/'Source/OctaneNative/LakeRoute.inl';r=load_route(p)
         self.assertEqual(len(r),720)

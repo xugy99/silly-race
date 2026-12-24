@@ -23,6 +23,6 @@ python3 Tools/prepare_world.py "$REPO" GeneratedInput
 python3 Tools/prepare_water.py
 python3 Tests/test_assets.py
 "$BUILD" OctaneNativeEditor Mac Development -Project="$ROOT/OctaneNative.uproject" -MaxParallelActions="$jobs"
-"$EDITOR" "$ROOT/OctaneNative.uproject" -run=pythonscript -script="$ROOT/Tools/import_native.py" -unattended -nop4 -nosplash -nosound -log
+"$EDITOR" "$ROOT/OctaneNative.uproject" -run=pythonscript -script="$ROOT/Tools/import_native.py" -AllowCommandletRendering -unattended -nop4 -nosplash -nosound -log
 [[ -f GeneratedInput/import-success.json ]] || { echo "Editor import incomplete (see logs)"; exit 1; }
 echo "Native project built and imported. Run Tools/run-mac.sh"

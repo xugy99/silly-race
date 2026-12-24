@@ -48,13 +48,18 @@ UStaticMesh* Asset(const TCHAR* name,const TCHAR* folder=TEXT("Car")) {
 struct FTreeSample { int32 Variant; double X,Y,Z,Yaw,Scale; };
 #include "ForestInstances.inl"
 void ApplyQuality(){
-    FString profile=TEXT("maximum");
+    FString profile=TEXT("balanced");
     FParse::Value(FCommandLine::Get(),TEXT("quality="),profile);
     int32 level=3;
     if(profile.Equals(TEXT("balanced"),ESearchCase::IgnoreCase)) level=2;
     if(profile.Equals(TEXT("cinematic"),ESearchCase::IgnoreCase))level=4;
     if(UGameUserSettings* Settings=GEngine->GetGameUserSettings()){
         Settings->SetOverallScalabilityLevel(level);
+        int32 width=960,height=540;
+        FParse::Value(FCommandLine::Get(),TEXT("ResX="),width);
+        FParse::Value(FCommandLine::Get(),TEXT("ResY="),height);
+        Settings->SetFullscreenMode(EWindowMode::Windowed);
+        Settings->SetScreenResolution(FIntPoint(FMath::Clamp(width,640,2560),FMath::Clamp(height,360,1440)));
         Settings->SetVSyncEnabled(false);
         Settings->SetFrameRateLimit(0);
         Settings->ApplySettings(false);
@@ -107,10 +112,23 @@ AOctaneCar::AOctaneCar(){
     CockpitCamera->bUsePawnControlRotation=false;
     ChaseCamera=CreateDefaultSubobject<UCameraComponent>(TEXT("Chase"));ChaseCamera->SetupAttachment(CarRoot);
     ChaseCamera->SetRelativeLocation(FVector(-625,0,250));ChaseCamera->SetRelativeRotation(FRotator(-10,0,0));ChaseCamera->FieldOfView=83.f;ChaseCamera->bUsePawnControlRotation=false;ChaseCamera->SetAutoActivate(false);
+    for(UCameraComponent* camera : {CockpitCamera.Get(),ChaseCamera.Get()}) {
+        auto& exposure=camera->PostProcessSettings;
+        exposure.bOverride_AutoExposureMethod=true;
+        exposure.AutoExposureMethod=AEM_Manual;
+        exposure.bOverride_AutoExposureApplyPhysicalCameraExposure=true;
+        exposure.AutoExposureApplyPhysicalCameraExposure=true;
+        exposure.bOverride_CameraISO=true; exposure.CameraISO=100.f;
+        exposure.bOverride_CameraShutterSpeed=true; exposure.CameraShutterSpeed=250.f;
+        exposure.bOverride_DepthOfFieldFstop=true; exposure.DepthOfFieldFstop=8.f;
+        exposure.bOverride_AutoExposureBias=true; exposure.AutoExposureBias=.25f;
+        camera->PostProcessBlendWeight=1.f;
+    }
     AutoPossessPlayer=EAutoReceiveInput::Player0;
 }
 void AOctaneCar::BeginPlay(){
     Super::BeginPlay();ApplyQuality();
+    CockpitCamera->SetActive(true);ChaseCamera->SetActive(false);
     Body->SetStaticMesh(Asset(TEXT("McLarenBody")));
     SteeringWheel->SetStaticMesh(Asset(TEXT("SteeringWheel"),TEXT("World")));
     const TCHAR* names[]={TEXT("WheelFL"),TEXT("WheelFR"),TEXT("WheelRL"),TEXT("WheelRR")};
@@ -151,7 +169,7 @@ void AOctaneCar::DrawRig(){
     const FVector pos(Drive.X*100,Drive.Y*100,(p.Point.Z+.018)*100);
     const double yaw=FMath::RadiansToDegrees(Drive.Yaw);
     SteeringWheel->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(Drive.Steering)*3.25));
-    WheelDisplay->SetText(FText::FromString(FString::Printf(TEXT("%d  %d"),Drive.Gear,FMath::RoundToInt(Drive.Rpm))));
+    WheelDisplay->SetText(FText::FromString(FString::Printf(TEXT("%d  %d"),Drive.Gear,int32(FMath::RoundToInt(Drive.Rpm)))));
     const double pitch=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(p.Forward.Z,-.18,.18)));
     SetActorLocationAndRotation(pos,FRotator(pitch,yaw,0),false);
     for(int i=0;i<4;++i){
@@ -177,8 +195,8 @@ void AOctaneHUD::DrawHUD(){
     Super::DrawHUD();if(!Canvas)return;
     auto* car=Cast<AOctaneCar>(GetOwningPawn());if(!car)return;
     const float x=Canvas->ClipX,y=Canvas->ClipY;
-    DrawText(FString::Printf(TEXT("%d  km/h"),FMath::RoundToInt(car->GetSpeed())),FLinearColor::White,x-215,y-92,GEngine->GetLargeFont(),2.1f,false);
-    DrawText(FString::Printf(TEXT("G%d  %d RPM"),car->GetGear(),FMath::RoundToInt(car->GetRpm())),FLinearColor(.99,.47,.07),x-215,y-49,GEngine->GetSmallFont(),1.5f,false);
+    DrawText(FString::Printf(TEXT("%d  km/h"),int32(FMath::RoundToInt(car->GetSpeed()))),FLinearColor::White,x-215,y-92,GEngine->GetLargeFont(),2.1f,false);
+    DrawText(FString::Printf(TEXT("G%d  %d RPM"),car->GetGear(),int32(FMath::RoundToInt(car->GetRpm()))),FLinearColor(.99,.47,.07),x-215,y-49,GEngine->GetSmallFont(),1.5f,false);
     DrawText(FString::Printf(TEXT("LAKESIDE GP    LAP %d    %.1fs"),car->GetLaps()+1,car->GetLapTime()),FLinearColor::White,28,28,GEngine->GetSmallFont(),1.45f,false);
     DrawText(TEXT("WASD / Gamepad   C: View   R: Reset"),FLinearColor(.85,.9,.95),28,y-30,GEngine->GetSmallFont(),1.f,false);
 }

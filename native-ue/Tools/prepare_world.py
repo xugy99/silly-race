@@ -2,7 +2,7 @@
 """Bake bounded landscape/track meshes and reusable 3D conifers, for UE Nanite/LOD import.
 Coordinate convention is explicit UE metres -> glTF (X,Z,Y). No engine binaries required.
 """
-import argparse,array,json,math,random,re,struct
+import argparse,array,json,math,random,re,struct,subprocess,shutil
 from pathlib import Path
 
 def load_route(path):
@@ -88,12 +88,30 @@ class GLB:
         j=json.dumps(self.d,separators=(',',':')).encode();j+=b' '*((-len(j))%4)
         with out.open('wb') as f:
             f.write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(self.b)));f.write(struct.pack('<II',len(j),0x4e4f534a));f.write(j);f.write(struct.pack('<II',len(self.b),0x004e4942));f.write(self.b)
+def png_texture(source,out):
+    target=out/(source.stem+'.png')
+    if shutil.which('sips'):
+        subprocess.run(['sips','-s','format','png',str(source),'--out',str(target)],check=True,stdout=subprocess.DEVNULL)
+    else:
+        from PIL import Image
+        with Image.open(source) as im: im.save(target)
+    return target
+
 def bake(repo,out,route):
     out.mkdir(parents=True,exist_ok=True);asset=repo/'assets';g=GLB()
-    asp=g.material('Asphalt',(0.92,.92,.92),.86,base=asset/'asphalt-diff.jpg',normal=asset/'asphalt-nor_gl.jpg',roughtex=asset/'asphalt-rough.jpg')
-    grass=g.material('Grass',(0.72,.81,.66),.92,base=asset/'grass-diff.jpg',normal=asset/'grass-normal.jpg')
+    tarmac=png_texture(asset/'lakeside/tarmac.webp',out)
+    woodland=png_texture(asset/'lakeside/woodland.webp',out)
+    pines=[png_texture(asset/'lakeside'/f'pine{i}.webp',out) for i in range(3)]
+    asp=g.material('Asphalt',(0.92,.92,.92),.86,base=tarmac,normal=asset/'asphalt-nor_gl.jpg',roughtex=asset/'asphalt-rough.jpg')
+    grass=g.material('Grass',(0.82,1.0,.76),.92,base=asset/'lakeside/mountain.jpg',normal=asset/'grass-normal.jpg')
     stone=g.material('Rock',(.68,.71,.69),.91,base=asset/'lakeside/rock.jpg',normal=asset/'lakeside/rock-normal.jpg')
     concrete=g.material('Concrete',(.72,.74,.75),.86,base=asset/'concrete-diff.jpg')
+    ridge_mat=g.material('DistantWoodland',(.72,.79,.80),.97,base=woodland,two=True)
+    canopy=[]
+    for i,tex in enumerate(pines):
+        m=g.material('PhotoCanopy'+str(i),(.88,.94,.85),.93,base=tex,two=True)
+        g.d['materials'][m].update(alphaMode='MASK',alphaCutoff=.45)
+        canopy.append(m)
     kerb_red=g.material('KerbRed',(.65,.025,.012),.68);white=g.material('RoadWhite',(.82,.84,.81),.67)
     steel=g.material('GalvanisedSteel',(.47,.52,.55),.37,.85)
     cable=g.material('CableSteel',(.33,.36,.38),.45,.72)
@@ -154,7 +172,7 @@ def bake(repo,out,route):
         for j in range(res):
           for i in range(res):
             x=minx+tx*tile+i*tile/(res-1);y=miny+ty*tile+j*tile/(res-1);z,_=surface(x,y)
-            m.v((x,y,z),(x/5,y/5));r.v((x,y,z),(x/6,y/6))
+            m.v((x,y,z),(x/26,y/26));r.v((x,y,z),(x/6,y/6))
         for j in range(res-1):
           for i in range(res-1):
             k=j*res+i;v=[m.p[q][2] for q in (k,k+1,k+res,k+res+1)]
@@ -186,17 +204,22 @@ def bake(repo,out,route):
                     if 175<k<386:stays.tube(vecadd(top,(0,0,-step*2.3)),edge(k,side*8.6,.4),.045,.045,6)
         towers.tube(edge(j,-6,27),edge(j,6,27),.65,.65,4)
     g.mesh('CircuitStructures',[rails,deck,towers,stays])
-    # Distant mountain forms: real 3-D ridges, not flat backdrops.
-    peaks=Mesh('Mountains',stone)
-    for yy in range(61):
-        for xx in range(61):
-            x=-2600+xx*84;y=-2500+yy*84;r=math.hypot((x-160)*.9,(y-100)*.9)
-            z=-18+smooth(730,1600,r)*(210+250*noise(x/440,y/400)+110*abs(noise(x/240,y/220))+95*noise(x/99,y/178))
-            peaks.v((x,y,z),(x/13,y/13))
-    for yy in range(60):
-      for xx in range(60):
-        k=yy*61+xx
-        if min(math.hypot(peaks.p[i][0]-160,peaks.p[i][1]-100) for i in (k,k+1,k+61,k+62))>1150:peaks.quad(k,k+1,k+62,k+61)
+    # Grounded mountain slopes: continuous radial geometry from below the
+    # lake surface to the skyline. No amputated interior boundary.
+    peaks=Mesh('Mountains',ridge_mat)
+    N=256; rings=20
+    for j in range(rings+1):
+      v=j/rings
+      for i in range(N+1):
+        a=2*math.pi*i/N
+        height=540+100*math.sin(a*5+2)+74*math.cos(a*9)-170*math.cos(a-.48)
+        x=160+(1060+v*1510)*math.cos(a)
+        y=100+(1060+v*1510)*math.sin(a)
+        z=-22+height*smooth(0,1,v)*(0.91+0.09*noise(x/153,y/153))
+        peaks.v((x,y,z),(6*i/N,.04+.91*v))
+    for j in range(rings):
+      for i in range(N):
+        k=j*(N+1)+i;peaks.quad(k,k+1,k+N+2,k+N+1)
     g.mesh('DistantRidges',[peaks])
     # Genuine three-dimensional branch silhouettes with needle clusters, reusable instanced geometry.
     rnd=random.Random(1244)
@@ -211,10 +234,18 @@ def bake(repo,out,route):
                 for cluster in range(7):
                     f=.26+.1*cluster;center=mul(end,f);center=(center[0],center[1],z+.53*f)
                     for leaf in range(16):
-                        a=ang+rnd.uniform(-1.9,1.9);length=rnd.uniform(.30,.72)*(1+.35*(1-z/height));wide=.035+rnd.random()*.04
+                        a=ang+rnd.uniform(-1.9,1.9);length=rnd.uniform(.30,.72)*(1+.35*(1-z/height));wide=.10+rnd.random()*.12
                         tip=(center[0]+math.cos(a)*length,center[1]+math.sin(a)*length,center[2]+rnd.uniform(-.2,.36))
                         m=fol[(cluster+leaf)%3];b1=(center[0]-math.sin(a)*wide,center[1]+math.cos(a)*wide,center[2]);b2=(center[0]+math.sin(a)*wide,center[1]-math.cos(a)*wide,center[2]);k=len(m.p);m.v(b1);m.v(b2);m.v(tip);m.tr.extend((k,k+1,k+2))
-        g.mesh('Pine'+str(variant),[trunk,*fol])
+        photo=Mesh('DenseCanopy',canopy[variant])
+        for angle in (0,math.pi/3,2*math.pi/3):
+            u=(math.cos(angle),math.sin(angle));w=height*.28
+            a=photo.v((-w*u[0],-w*u[1],0),(0,1))
+            b=photo.v((w*u[0],w*u[1],0),(1,1))
+            c=photo.v((w*u[0],w*u[1],height*1.01),(1,0))
+            d=photo.v((-w*u[0],-w*u[1],height*1.01),(0,0))
+            photo.quad(a,b,c,d)
+        g.mesh('Pine'+str(variant),[trunk,*fol,photo])
     # Scatter via deterministic sample positions; editor instantiates meshes in HISM batches.
     r=random.Random(287);trees=[]
     for _ in range(4200):
