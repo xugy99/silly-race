@@ -195,6 +195,8 @@ def main():
         put(s,'override_'+key,True);put(s,key,val)
     pp.set_editor_property('settings',s)
     spawn(ue.PlayerStart,'Octane_Grid')
+    from lighting_native import apply as light_pass,lcd_material
+    light_pass();lcd_material()
     if not LEVELS.save_current_level():raise RuntimeError('Cannot save map')
     E.save_directory('/Game/Generated',only_if_is_dirty=False,recursive=True)
     (IN/'import-success.json').write_text(json.dumps({'level':path,'car':list(car),'world':list(world),'cockpit':list(cockpit_meshes)},indent=2))
