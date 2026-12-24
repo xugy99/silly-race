@@ -24,6 +24,11 @@ and checks the imported steering assembly. Also capture Sport and Simulation
 in the full garage on Lakeside and Alpine. Record lap progress, contacts
 and any use of drive assist separately from human acceptance.
 
+The [Polo Highline](polo-2009.md) published package must pass the complete asset
+gate before the default garage offers the car. The release checklist and
+source-rights evidence are in [Polo release readiness](polo-2009-release.md);
+only the reviewed derivative and six CC0 maps are allowlisted, not the original download or private reference files.
+
 For a targeted run, use the test file closest to the change (for example,
 `node --test test/launch-options.test.mjs`). The
 [Simcade acceptance checklist](simcade/README.md#release-acceptance) describes the broader acceptance
@@ -41,7 +46,7 @@ ports and start a temporary server in a separate terminal:
 Then run (example ports; change them if in use):
 
 ```sh
-OCTANE_DEBUG_PORT=9335 OCTANE_URL='http://127.0.0.1:8124/index.html?engine=arcade&lowfx=1&blur=0&mute=1&demo=0' node test/cdp-test.mjs
+OCTANE_DEBUG_PORT=9335 OCTANE_URL='http://127.0.0.1:8124/index.html?full=0&engine=arcade&lowfx=1&blur=0&mute=1&demo=0' node test/cdp-test.mjs
 OCTANE_DEBUG_PORT=9336 OCTANE_URL='http://127.0.0.1:8124/index.html?mute=1&demo=0' node test/garage-test.mjs
 ```
 

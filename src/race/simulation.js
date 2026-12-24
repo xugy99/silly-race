@@ -12,6 +12,7 @@ import { GAME_SURFACES } from '../tracks/physical-surfaces.mjs';
 import { SURFACES } from '../simcade/index.js';
 import { createBodyContactProxy } from './body-contact.mjs';
 import { createBarrierContactProxy } from './barrier-contact.mjs';
+import {polo2009} from '../simcade/presets/polo2009.js';
 import {mazda6} from '../simcade/presets/mazda6.js';
 import {presetIds,isRallyCar} from './engine-selection.mjs';
 import { pumaPhysicsOverrides,rallyArtAlignment,rallySetupForCourse,rallySurfacesForSetup,mclarenPhysicsGeometry,mclarenPhysicsOverrides,mclarenArtAlignment,surfacesForAssistMode } from './simcade-presets.mjs';
@@ -37,7 +38,8 @@ export function createSimulation({
   const sdkMode = engine === 'simcade';
   const interpolator = sdkMode ? createSnapshotInterpolator() : null;
   const rally=isRallyCar(player.car.kind);
-  const roadCar=player.car.kind==='mazda6';
+  const roadPreset=player.car.kind==='polo2009'?polo2009:player.car.kind==='mazda6'?mazda6:null;
+  const roadCar=!!roadPreset;
   const setupVariant=roadCar?'stock':rally?(rallySetup??rallySetupForCourse({gravel,snow})):gravel?'gravel':'tarmac';
   const mclarenAxles=sdkMode&&player.car.kind==='mclaren'?mclarenPhysicsGeometry(player.car):null;
   const playerDriver = sdkMode ? createSimcadeDriver({
@@ -49,7 +51,7 @@ export function createSimulation({
   }) : createArcadeDriver(player, stepPlayerMotion);
   const rallyAlignment=sdkMode&&rally?rallyArtAlignment(playerV):null;
   const alignment=sdkMode&&roadCar
-    ? {axleMidpointZ:(playerV.wheelFZ+playerV.wheelRZ)/2,referenceClearanceM:mazda6.chassis.dimensions.nominalClearanceM}
+    ? {axleMidpointZ:(playerV.wheelFZ+playerV.wheelRZ)/2,referenceClearanceM:roadPreset.chassis.dimensions.nominalClearanceM}
     : rallyAlignment??(mclarenAxles?mclarenArtAlignment(mclarenAxles):null);
   const bodyDimensions=sdkMode?{length:playerV.length,width:playerV.width,
     height:playerV.height-alignment.referenceClearanceM}:null;
@@ -243,7 +245,7 @@ export function createSimulation({
     car.setBrakeLights(t.input.brake>.05 || t.input.handbrake>.05);
     const steer=clamp(t.assists.effectiveSteerDeg/(rallyAlignment?34:22),-1,1);
     if(car.kind==='polo'||car.kind==='skoda')updateShift(displayShift,player.gear,dt);
-    const wheelAngle=roadCar?-t.assists.effectiveSteerDeg*Math.PI/180*mazda6.steering.ratio:-1.65*steer;
+    const wheelAngle=roadCar?-t.assists.effectiveSteerDeg*Math.PI/180*roadPreset.steering.ratio:-1.65*steer;
     car.turnWheel(wheelAngle,displayShift.shift,t.input.handbrake>0,dt,t.drivetrain);
     car.paintInstruments?.(t.chassis.speedMps,player.rev,player.gear,mapPts,player.idx,gravel?nextNote(track,player.s):null,t.drivetrain.rpm);
   }

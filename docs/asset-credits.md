@@ -19,6 +19,23 @@ credits SenturyUK for the rally car in its example files. This provides
 context only. The game makes no claim of official endorsement or independent
 verification of the full ownership history.
 
+### Polo Highline
+
+The [Polo Highline](polo-2009.md) uses a derivative of
+[Volkswagen Polo IV 2001–2009](https://sketchfab.com/3d-models/volkswagen-polo-iv-2001-2009-0112c87947e549a888f3612c729d08f0)
+by Merc_TV (Sketchfab profile `szymonpasterczyk`, embedded author
+`szymonpasterczyk734`), with [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+stated by the download metadata. Modified for Chinese 9N3 dimensions, wheel
+art, silver paint, optics, rear emblems, working controls, cabin materials and
+driver. The source includes mixed game-format component names; complete
+redistribution authority for the retained body has not yet been verified.
+The owner elected to distribute the reviewed derivative based on the upstream CC BY declaration; the source package is not distributed. See the [release audit](polo-2009-release.md) and [bundled credit](../assets/vehicle-previews/polo2009-credit.txt).
+
+Polo Highline also uses [Leather White](https://polyhaven.com/a/leather_white)
+by Rob Tuytel and [Dirty Carpet](https://polyhaven.com/a/dirty_carpet) by Rohit
+Seervi, [CC0](https://polyhaven.com/license); the game derives ivory leather,
+black soft trim, perforations and neutral carpet from the scans. The six scanned maps are bundled.
+
 The other nine vehicles use procedural game art. The McLaren gloves use an original OpenAI-generated fabric texture in `assets/mclaren/glove.webp`.
 
 ## Local asset credits
