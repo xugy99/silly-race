@@ -148,6 +148,8 @@ def main():
     for key,m in world.items():
         if key.startswith('Terrain_') or key in ('CircuitStructures','DistantRidges'):
             nanite(m,True)
+    from native_materials import apply
+    apply(world,car)
     path='/Game/Maps/Lakeside'
     if E.does_asset_exist(path):
         if not LEVELS.load_level(path): raise RuntimeError('Cannot load generated lake level')

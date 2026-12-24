@@ -37,6 +37,11 @@ private:
     double Accumulator=0, LapTime=0, PreviousAlong=0, DistanceComplete=0, CurrentAlong=0;
     int32 RouteHint=0,Laps=0;
     bool bCockpit=true,bViewHeld=false,bResetHeld=false;
+    FString PreviewDir;
+    FString PendingPreview;
+    double PreviewDeadline=0;
+    int32 PreviewIndex=0;
+    void TickPreview();
     void StartAtGrid();
     void Advance(double dt);
     void DrawRig();
