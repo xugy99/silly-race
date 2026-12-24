@@ -10,6 +10,7 @@ class UCameraComponent;
 class UStaticMeshComponent;
 class USceneComponent;
 class UTextRenderComponent;
+class UMaterialInterface;
 
 UCLASS()
 class AOctaneCar : public APawn {
@@ -28,6 +29,9 @@ private:
     UPROPERTY() TObjectPtr<USceneComponent> CarRoot;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> SteeringWheel;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> CockpitTrim;
+    UPROPERTY() TObjectPtr<UMaterialInterface> HiddenExterior;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> OriginalMaterials;
     UPROPERTY() TObjectPtr<UTextRenderComponent> WheelDisplay;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Uprights;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Wheels;
@@ -42,6 +46,7 @@ private:
     double PreviewDeadline=0;
     int32 PreviewIndex=0;
     void TickPreview();
+    void ApplyView();
     void StartAtGrid();
     void Advance(double dt);
     void DrawRig();

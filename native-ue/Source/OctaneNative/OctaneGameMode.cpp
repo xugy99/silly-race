@@ -5,6 +5,7 @@
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "GameFramework/PlayerController.h"
@@ -105,13 +106,14 @@ AOctaneCar::AOctaneCar(){
         auto* u=CreateDefaultSubobject<USceneComponent>(FName(*FString::Printf(TEXT("Upright%d"),i)));u->SetupAttachment(CarRoot);Uprights.Add(u);
         auto* w=CreateDefaultSubobject<UStaticMeshComponent>(FName(*FString::Printf(TEXT("Wheel%d"),i)));w->SetupAttachment(u);w->SetCollisionEnabled(ECollisionEnabled::NoCollision);Wheels.Add(w);
     }
+    CockpitTrim=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CockpitTrim"));CockpitTrim->SetupAttachment(CarRoot);CockpitTrim->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     SteeringWheel=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SteeringWheel"));
     SteeringWheel->SetupAttachment(CarRoot);SteeringWheel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     SteeringWheel->SetRelativeLocation(FVector(81,0,79.6));
     WheelDisplay=CreateDefaultSubobject<UTextRenderComponent>(TEXT("WheelDisplay"));
-    WheelDisplay->SetupAttachment(SteeringWheel);WheelDisplay->SetRelativeLocation(FVector(-2.7,0,1.6));
-    WheelDisplay->SetRelativeRotation(FRotator(0,180,0));WheelDisplay->SetHorizontalAlignment(EHTA_Center);
-    WheelDisplay->SetVerticalAlignment(EVRTA_TextCenter);WheelDisplay->SetWorldSize(2.0f);
+    WheelDisplay->SetupAttachment(SteeringWheel);WheelDisplay->SetRelativeLocation(FVector(-0.15,0,3.5));
+    WheelDisplay->SetRelativeRotation(FRotator(31.5,180,0));WheelDisplay->SetHorizontalAlignment(EHTA_Center);
+    WheelDisplay->SetVerticalAlignment(EVRTA_TextCenter);WheelDisplay->SetWorldSize(1.55f);
     WheelDisplay->SetTextRenderColor(FColor(220,240,255));
     CockpitCamera=CreateDefaultSubobject<UCameraComponent>(TEXT("Cockpit"));CockpitCamera->SetupAttachment(CarRoot);
     CockpitCamera->SetRelativeLocation(FVector(27.3,0,108.2));CockpitCamera->SetRelativeRotation(FRotator(-10.8,0,0));CockpitCamera->FieldOfView=82.f;
@@ -136,7 +138,15 @@ void AOctaneCar::BeginPlay(){
     Super::BeginPlay();ApplyQuality();
     CockpitCamera->SetActive(true);ChaseCamera->SetActive(false);
     Body->SetStaticMesh(Asset(TEXT("McLarenBody")));
-    SteeringWheel->SetStaticMesh(Asset(TEXT("SteeringWheel"),TEXT("World")));
+    CockpitTrim->SetStaticMesh(Asset(TEXT("CockpitTrim"),TEXT("Cockpit")));
+    SteeringWheel->SetStaticMesh(Asset(TEXT("CockpitWheelRig"),TEXT("Cockpit")));
+    HiddenExterior=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Cockpit/M_CockpitHiddenExterior.M_CockpitHiddenExterior"));
+    for(int32 i=0;i<Body->GetNumMaterials();++i)OriginalMaterials.Add(Body->GetMaterial(i));
+    if(!CockpitTrim->GetStaticMesh()||!SteeringWheel->GetStaticMesh()||!HiddenExterior){
+        UE_LOG(LogTemp,Error,TEXT("Missing detailed cockpit assets; run setup-mac.sh"));
+        SteeringWheel->SetStaticMesh(Asset(TEXT("SteeringWheel"),TEXT("World")));
+    }
+    ApplyView();
     const TCHAR* names[]={TEXT("WheelFL"),TEXT("WheelFR"),TEXT("WheelRL"),TEXT("WheelRR")};
     const FVector pivots[]={FVector(178,-75.208824,36.38781),FVector(178,75.20884,36.38781),FVector(-182,-76.29964,36.33920),FVector(-182,76.29964,36.33920)};
     bool ok=Body->GetStaticMesh()!=nullptr;
@@ -149,6 +159,18 @@ void AOctaneCar::BeginPlay(){
         if(!files.CreateDirectoryTree(*PreviewDir)){UE_LOG(LogTemp,Error,TEXT("Cannot make capture directory")); FPlatformMisc::RequestExit(false);return;}
         PreviewDeadline=FPlatformTime::Seconds()+6.;
         UE_LOG(LogTemp,Display,TEXT("OCTANE_OFFSCREEN_PREVIEW_READY"));
+    }
+}
+void AOctaneCar::ApplyView(){
+    CockpitCamera->SetActive(bCockpit);ChaseCamera->SetActive(!bCockpit);
+    const bool detail=bCockpit&&CockpitTrim->GetStaticMesh()&&HiddenExterior;
+    CockpitTrim->SetVisibility(detail);SteeringWheel->SetVisibility(bCockpit,true);
+    for(int32 i=0;i<OriginalMaterials.Num();++i){
+        auto* mat=OriginalMaterials[i].Get();if(!mat)continue;
+        const FString name=mat->GetName();
+        if(name.Equals(TEXT("halo"),ESearchCase::IgnoreCase)||name.Equals(TEXT("front_wheel_windlet"),ESearchCase::IgnoreCase)){
+            Body->SetMaterial(i,detail?HiddenExterior.Get():mat);
+        }
     }
 }
 void AOctaneCar::StartAtGrid(){
@@ -203,7 +225,7 @@ void AOctaneCar::TickPreview(){
             if(PreviewIndex>=UE_ARRAY_COUNT(routeIndices)){FPlatformMisc::RequestExit(false);return;}
             const int32 i=routeIndices[PreviewIndex];const FVector a=Point(i),f=(Point(i+1)-a).GetSafeNormal();
             Octane::Reset(Drive,a.X,a.Y,FMath::Atan2(f.Y,f.X));RouteHint=i;
-            bCockpit=PreviewIndex%2==0;CockpitCamera->SetActive(bCockpit);ChaseCamera->SetActive(!bCockpit);
+            bCockpit=PreviewIndex%2==0;ApplyView();
             DrawRig();PreviewDeadline=now+4.;
         }else if(now>PreviewDeadline){UE_LOG(LogTemp,Error,TEXT("OCTANE_PREVIEW_TIMEOUT %s"),*PendingPreview);FPlatformMisc::RequestExit(false);}
         return;
@@ -219,7 +241,7 @@ void AOctaneCar::Tick(float DeltaSeconds){
     if(auto* pc=Cast<APlayerController>(GetController())){
         const bool c=pc->IsInputKeyDown(EKeys::C)||pc->IsInputKeyDown(EKeys::Gamepad_FaceButton_Top);
         const bool reset=pc->IsInputKeyDown(EKeys::R)||pc->IsInputKeyDown(EKeys::Gamepad_FaceButton_Left);
-        if(c&&!bViewHeld){bCockpit=!bCockpit;CockpitCamera->SetActive(bCockpit);ChaseCamera->SetActive(!bCockpit);}
+        if(c&&!bViewHeld){bCockpit=!bCockpit;ApplyView();}
         if(reset&&!bResetHeld)StartAtGrid();bViewHeld=c;bResetHeld=reset;
     }
     Accumulator+=FMath::Min(double(DeltaSeconds),.1);

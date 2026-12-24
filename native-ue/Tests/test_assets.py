@@ -41,6 +41,15 @@ class Assets(unittest.TestCase):
         self.assertLess(pos['min'][1],-10)  # glTF Y-up; coast descends below lake
         self.assertGreater(pos['max'][1],300)
         self.assertGreater(pos['count'],5000)
+    def test_web_cockpit(self):
+        d,b=read_glb(ROOT/'GeneratedInput/McLarenCockpit.glb')
+        self.assertEqual({m['name'] for m in d['meshes']},{'CockpitTrim','CockpitWheelRig'})
+        self.assertGreaterEqual(len(d['materials']),20);self.assertGreaterEqual(len(d['textures']),6)
+        for actual,expected in zip(d['extras']['wheelAnchorCM'],[81,79.6,0]):self.assertAlmostEqual(actual,expected,delta=.1)
+        for m in d['meshes']:
+            self.assertGreater(sum(d['accessors'][p['indices']]['count']//3 for p in m['primitives']),10000)
+            self.assertLess(len(m['primitives']),27)
+        self.assertLess(len(b),12*1024**2)
     def test_route(self):
         p=ROOT/'Source/OctaneNative/LakeRoute.inl';r=load_route(p)
         self.assertEqual(len(r),720)
