@@ -11,3 +11,7 @@
 !/assets/vehicle-previews/mazda6-garage.glb
 !/assets/vehicle-previews/skoda.glb
 !/assets/vehicle-previews/skoda-garage.glb
+
+# Private local-only models; never package or publish.
+/.local-assets/
+!/assets/vehicle-previews/polo2009.glb

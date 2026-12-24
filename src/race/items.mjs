@@ -13,6 +13,7 @@ export const ITEMS={
   van:    {name:'Rocket bus',reload:8,seconds:2.3,power:6,reach:7,color:0xff9a00}
 };
 ITEMS.mclaren=ITEMS.f1;
+ITEMS.polo2009=ITEMS.golf;
 ITEMS.polo=ITEMS.puma=ITEMS.skoda;
 export function itemState(wait=0){
   return {wait,active:0,uses:0,stun:0,hits:0,targets:new Set()};

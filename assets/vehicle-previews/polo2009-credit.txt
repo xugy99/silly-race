@@ -1,0 +1,9 @@
+Volkswagen Polo IV 2001–2009
+Source model: Merc_TV (Sketchfab profile szymonpasterczyk; embedded GLB author szymonpasterczyk734)
+https://sketchfab.com/3d-models/volkswagen-polo-iv-2001-2009-0112c87947e549a888f3612c729d08f0
+Source GLB declared Creative Commons Attribution 4.0 International:
+https://creativecommons.org/licenses/by/4.0/
+Adapted for Octane GP: retained selected body and optical parts, removed unrelated source components, calibrated dimensions, added independent wheels, cabin, instruments, controls, driver, badges, light optics and LA7W-inspired silver materials. The uploader's license declaration is recorded; independent ownership of every retained source component has not been verified.
+Leather White by Rob Tuytel — https://polyhaven.com/a/leather_white
+Dirty Carpet by Rohit Seervi — https://polyhaven.com/a/dirty_carpet
+Scans: CC0 — https://polyhaven.com/license

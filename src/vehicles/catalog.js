@@ -1,7 +1,9 @@
+import {polo2009} from '../simcade/presets/polo2009.js';
 import {mazda6} from '../simcade/presets/mazda6.js';
 import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
 
 const gg=mazda6.chassis.dimensions;
+const poloRoad=polo2009.chassis.dimensions;
 export const BASE_VEHICLE_ORDER = ['f1', 'skoda', 'polo', 'comet', 'manta', 'ferrari', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
 
 // Length, body width (without mirrors) and height in metres. The last
@@ -14,6 +16,7 @@ export const DIMENSIONS = {
   puma:    [4.289,1.875,1.430],
   ferrari: [4.565,1.958,1.187,       4.665,2.038,1.202],
   mazda6:  [gg.lengthM,gg.widthM,gg.heightM],
+  polo2009:[poloRoad.lengthM,poloRoad.widthM,poloRoad.heightM],
   golf:    [4.287,1.789,1.463,       4.306,1.870,1.458],
   van:     [5.212,1.994,1.768,       5.149,2.072,1.851],
   truck:   [8.547,2.550,3.511,       8.547,2.649,3.133],
@@ -50,6 +53,12 @@ const ART = {
     smoke: 4, smokeCol: [0.45,0.45,0.47], exhaust: [0.621,0.24,2.266],
     wheelX: gg.trackFrontM/2, wheelFZ: -1.39, wheelRZ: gg.wheelbaseM-1.39,
     eyeX:-.105, cock: [1.15,-.075], wheelC: [.87,-.449], seatX: -.364,
+  },
+  polo2009: {
+    label:'2009 Shanghai VW Polo Highline',displayName:'Polo 1.4\nHighline',tint:0xa7abad,fixedPaint:true,
+    smoke:3,smokeCol:[.45,.45,.47],exhaust:[.40,.24,1.85],
+    wheelX:poloRoad.trackFrontM/2,wheelRearX:poloRoad.trackRearM/2,wheelFZ:-1.23,wheelRZ:1.23,
+    eyeX:-.335,cock:[1.135,-.075],seatX:-.354,wheelC:[.838,-.393]
   },
   golf: {
     label: 'Golf GTI', tint: 0xd7dde2,

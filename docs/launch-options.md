@@ -3,7 +3,8 @@
 With no query string, the garage starts with McLaren F1 Concept at
 Lakeside GP: **Simcade Sport, clear daylight, sound on, motion blur on,
 full graphics and the 30-second cinematic opening demo**. The race starts in the cockpit with
-drive assist off, over three laps. The solo garage has no rivals or items.
+drive assist off, over three laps with eight total cars (player and seven AI).
+Use explicit `full=0` for the limited solo-practice garage with no rivals or items.
 
 Only add parameters for settings you want to change. For example:
 
@@ -19,10 +20,11 @@ Repository file previews do not run the game.
 
 | Parameter | Default | Accepted values and behavior |
 | --- | --- | --- |
-| `full` | `0` | `1` opens the full garage and rival grid. |
-| `car` | `mclaren` | Solo accepts `mclaren`, `puma`, `skoda`, `polo`. Old `car=rally` links select `skoda`. Full also accepts `f1`, `ferrari`, `mazda6`, `golf`, `van`, `truck`, `comet`, `manta`, `duck`, `pelican`. |
+| `full` | `1` | Full garage and normal rival race. `0` selects the original solo-practice garage. |
+| `grid` | `8` | Total cars in a normal race, including the player. Accepts integers 2–11; `grid=11` restores the earlier eleven-car grid. Solo practice still has one car. |
+| `car` | `mclaren` | Solo accepts `mclaren`, `puma`, `skoda`, `polo`, and explicit `polo2009`. Old `car=rally` links select `skoda`. Full also accepts `f1`, `ferrari`, `mazda6`, `golf`, `van`, `truck`, `comet`, `manta`, `duck`, `pelican`. The full garage includes [`polo2009`](polo-2009.md) automatically when all bundled assets are present. |
 | `track` | `lake` | Solo: `lake`, `alpine`. Full also accepts `cape`, `blossom`, `orbit`, `forest`, `city`, `mesa`, `neon`. See [track names](tracks.md). |
-| `engine` | `simcade` | `arcade` or `simcade`. Simcade modes apply only to the four solo cars and the [full-garage Mazda6](mazda6.md) on Lakeside/Alpine; other combinations use Arcade. |
+| `engine` | `simcade` | `arcade` or `simcade`. Simcade modes apply only to the four solo cars and the [full-garage Mazda6](mazda6.md) and [Polo Highline](polo-2009.md) on Lakeside/Alpine; other combinations use Arcade. |
 | `mode` | `sport` | `fun`, `sport`, `pro`, `simulation`. Fun uses Arcade even when Simcade was requested; the other modes apply only to supported combinations. |
 | `setup` | `auto` | `auto`, `tarmac`, `gravel`, `snow`. Puma, Fabia and Polo in Simcade. Auto recommends a setup for the selected course. |
 | `time` | `day` | `day`, `dusk`, `night`. |

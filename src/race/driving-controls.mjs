@@ -70,7 +70,7 @@ export function createDrivingControls(keys, getGamepads) {
 /** Short digital input smoothing for SDK cars. Steering authority decreases
  * with speed, while an opposite-lock rescue can still use the full lock. */
 export function createSimcadeInputFilter(kind){
-  const mclaren=kind==='mclaren', road=kind==='mazda6';
+  const mclaren=kind==='mclaren', road=kind==='mazda6'||kind==='polo2009';
   const rally=!mclaren&&!road;
   let steering=0,throttle=0,brake=0,traction=1,handbrakeTime=0,lastHandbrake=false,lastMode='',lastRevision=-1;
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));

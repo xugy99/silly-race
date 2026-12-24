@@ -36,7 +36,7 @@ test('track data and its queries belong to each selected course', () => {
 
 test('vehicle catalog keeps all models and restores asphalt tuning after snow', () => {
   const vehicles = createVehicleCatalog();
-  const kinds = [...BASE_VEHICLE_ORDER, 'mclaren', 'puma'];
+  const kinds = [...BASE_VEHICLE_ORDER, 'mclaren', 'puma', 'polo2009'];
   assert.deepEqual(new Set(Object.keys(vehicles)), new Set(kinds));
   assert.equal(vehicles.f1.label, 'F1 Prototype');
   assert.equal(vehicles.puma.label, 'Ford Puma Rally1');

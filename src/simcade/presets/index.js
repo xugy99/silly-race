@@ -3,6 +3,7 @@
  * plus a `createVehicleFromPreset()` factory supporting setup variants (e.g. WRC Gravel vs Tarmac).
  */
 
+import {polo2009} from './polo2009.js';
 import {mazda6} from './mazda6.js';
 import {rallyPreset} from './rally.js';
 import { SimcadeVehicle } from '../core/SimcadeVehicle.js';
@@ -651,7 +652,7 @@ export const WRC_FORD_PUMA_RALLY1_PRESET = {
 };
 
 export const VEHICLE_PRESETS = {
-  [mazda6.id]: mazda6,
+  [mazda6.id]: mazda6,[polo2009.id]:polo2009,
   vw_polo_r_wrc: rallyPreset('polo'),
   skoda_fabia_r5: rallyPreset('skoda'),
   f1_2026: F1_2026_PRESET,

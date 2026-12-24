@@ -1,5 +1,6 @@
 // Headless Chrome CDP smoke test for Octane GP
-import { DIMENSIONS } from '../src/vehicles/catalog.js';
+import { readLaunchOptions, configuredGridSize } from '../src/race/launch-options.mjs';
+import { DIMENSIONS, BASE_VEHICLE_ORDER } from '../src/vehicles/catalog.js';
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
@@ -135,7 +136,8 @@ garage.searchParams.set('demo','0');
 await send('Page.navigate',{url:garage.href});
 await waitJs("window.__game?.ready && __game.vehicleOptions.includes('f1')",30000,'full garage');
 const kinds=await evalJs('__game.vehicleOptions');
-if(kinds.length!==Object.keys(DIMENSIONS).length)throw Error('Missing garage cars');
+const expectedKinds=[...BASE_VEHICLE_ORDER,'polo2009'];
+if(kinds.length!==expectedKinds.length||!expectedKinds.every(k=>kinds.includes(k)))throw Error('Missing garage cars');
 for(const kind of kinds){
   if(!await evalJs(`__game.select('${kind}') && document.querySelector('#loading').classList.contains('hidden')`))
     throw Error('Garage blocked on '+kind);
@@ -146,7 +148,7 @@ for(const kind of kinds){
     throw Error(kind+' geometry '+actual+' expected '+target);
   console.log(kind,'size and ground contact OK',actual.map(n=>n.toFixed(3)));
 }
-if(await evalJs("performance.getEntriesByType('resource').some(e=>e.name.endsWith('.glb') && !e.name.endsWith('-garage.glb'))"))
+if(await evalJs("performance.getEntriesByType('resource').some(e=>e.name.endsWith('.glb') && !e.name.endsWith('-garage.glb') && !e.name.endsWith('/assets/vehicle-previews/polo2009.glb'))"))
   throw Error('Race art downloaded during selection');
 
 const paintChoices={};
@@ -173,7 +175,8 @@ for (const kind of ['pelican','comet','manta','f1','ferrari','mazda6','golf','va
   const v=await evalJs('__game.vehicle');
   if(v?.kind!==kind)throw Error('Wrong class: '+JSON.stringify(v));
   const grid=[v,...await evalJs('__game.ai')];
-  if(grid.length!==11 || new Set(grid.map(car=>car.kind)).size!==11)throw Error('Incomplete or duplicate grid');
+  const expectedGrid=configuredGridSize(readLaunchOptions(url.search));
+  if(grid.length!==expectedGrid || new Set(grid.map(car=>car.kind)).size!==expectedGrid)throw Error('Incomplete or duplicate grid');
   for(const car of grid)if(car.kind in paintChoices && car.color!==paintChoices[car.kind])
     throw Error('Paint not retained for '+car.kind);
   await shot('cockpit-'+kind);

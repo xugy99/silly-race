@@ -37,8 +37,9 @@ import { makeMirror } from './render/race-views.js';
 import { COURSES } from './tracks/courses.mjs';
 import { makeTrackPreview } from './ui/track-preview.js';
 import { makeShowroom } from './ui/showroom.js';
-import { readLaunchOptions } from './race/launch-options.mjs';
+import { readLaunchOptions, configuredGridSize } from './race/launch-options.mjs';
 import { courseWeather } from './race/course-weather.mjs';
+import {polo2009Available} from './vehicles/polo2009-assets.js';
 import { DRIFT_MIN_SPEED } from './race/vehicle-physics.mjs';
 
 window.__errors = window.__errors || [];
@@ -69,11 +70,13 @@ const importedCars = {
   puma: async () => (await import('./vehicles/puma-art.js')).fitPuma,
   skoda: loadRally,
   polo: loadRally,
+  polo2009: async () => (await import('./vehicles/polo2009-art.js')).fitPolo2009,
   mazda6: async () => (await import('./vehicles/mazda-art.js')).fitMazda,
 };
 const soloCars=['mclaren','puma','skoda','polo'];
-const VEHICLE_ORDER = solo ? soloCars : ['f1',...soloCars,...BASE_VEHICLE_ORDER.slice(1).filter(kind=>!soloCars.includes(kind))];
-const GRID_SIZE=solo?1:DRIVERS.length+1;
+const hasPolo2009=await polo2009Available({full:launch.full||launch.car==='polo2009'});
+const VEHICLE_ORDER = solo ? [...soloCars,...(hasPolo2009?['polo2009']:[])] : ['f1',...soloCars,...BASE_VEHICLE_ORDER.slice(1).filter(kind=>!soloCars.includes(kind)),...(hasPolo2009?['polo2009']:[])];
+const GRID_SIZE=configuredGridSize(launch,DRIVERS.length+1);
 let playerV = VEHICLES.f1;
 const gridSlot=i=>({s:10+(GRID_SIZE-1-i)*8.1,lat:i%2===0?-2.4:2.4});
 const paintFor=kind=>colors[kind]??VEHICLES[kind].tint;
@@ -129,7 +132,7 @@ function setSdkSetup(value){
 const assistFields={tc:'softTcStrength',abs:'softAbsStrength',stability:'yawStabilityAssist',countersteer:'counterSteerAssist'};
 function refreshDrivingHint(){
   ui.handbrake.textContent=selKind==='mclaren'&&selectedEngine()==='simcade'
-    ? 'Toggle X / Z aero' : selKind==='mazda6'&&selectedEngine()==='simcade' ? 'Rear parking brake' : 'Drift while steering / Handbrake';
+    ? 'Toggle X / Z aero' : (selKind==='mazda6'||selKind==='polo2009')&&selectedEngine()==='simcade' ? 'Rear parking brake' : 'Drift while steering / Handbrake';
 }
 function refreshSdkAssistControls(){
   const panel=document.getElementById('sdkAssistSettings');
@@ -287,6 +290,8 @@ function backToGarage(){
 
 let track;
 let renderer, scene, camera, showroom, preview;
+let poloInspect=null,poloCabinLook=null,poloExteriorLook=null;
+const poloLookRotation=new THREE.Quaternion(),poloLookEuler=new THREE.Euler();
 
 function makeCar(...args) {
   return buildCar(scene, VEHICLES, ...args);
@@ -357,6 +362,20 @@ function renderGarage(dt=0){
   if(preview?.active)preview.render(renderer,dt,showroom);
   else{
     showroom.frame(camera);
+    if(poloInspect&&player.car?.kind==='polo2009'){
+      const car=player.car;car.group.updateWorldMatrix(true,true);
+      const origin=new THREE.Vector3(),target=new THREE.Vector3();
+      if(poloInspect==='wheel'){
+        const hub=car.spinners.find(w=>w.userData.front&&w.parent.position.x<0);hub.getWorldPosition(target);
+        origin.set(-1,0,0).transformDirection(car.group.matrixWorld).multiplyScalar(1.70).add(target);camera.fov=27;
+      }else if(poloInspect==='cabin'){
+        origin.set(0,1.25,.72).applyMatrix4(car.chassis.matrixWorld);target.set(0,.80,-.63).applyMatrix4(car.chassis.matrixWorld);camera.fov=65;
+      }else if(poloInspect==='dash'){
+        origin.set(-.35,1.21,.22).applyMatrix4(car.chassis.matrixWorld);target.set(-.20,.80,-.65).applyMatrix4(car.chassis.matrixWorld);camera.fov=70;
+      }
+      camera.position.copy(origin);camera.lookAt(target);camera.updateProjectionMatrix();
+    }
+    if(!LOWFX)player.car?.updateLocalPaintEnvironment?.(renderer,showroom.scene,'garage',performance.now());
     renderer.render(showroom.scene,camera);
   }
 }
@@ -416,7 +435,10 @@ async function showGarageCar(){
   ui.menu.dataset.vehicleArt=car.group.userData.vehicleArt||'procedural';
   const credit=document.getElementById('modelCredit');
   const author={mazda6:'Mona x Supercars',puma:'kevin',polo:'NDesigns',skoda:'SenturyUK'}[kind];
-  if(author){
+  if(kind==='polo2009'){
+    credit.href='./assets/vehicle-previews/polo2009-credit.txt';
+    credit.textContent='Model by Merc_TV · CC BY 4.0 (source declaration)';
+  }else if(author){
     credit.href='./assets/vehicle-previews/'+kind+'-credit.txt';
     credit.textContent='Model by '+author+' · CC BY 4.0';
   }
@@ -446,7 +468,7 @@ function applyCarSel() {
   showSpecs(V,gravel,VEHICLE_ORDER.indexOf(selKind),VEHICLE_ORDER.length);
   if(solo)document.title=COURSES[courseKey].name+' · '+V.label;
   document.getElementById('cameraViews').textContent=soloCars.includes(selKind)?'Cockpit / Chase / Close':'Cockpit / Chase camera';
-  if(!soloCars.includes(selKind)&&G.camMode==='close')setCamera('cockpit');
+  if(!soloCars.includes(selKind)&&selKind!=='polo2009'&&G.camMode==='close')setCamera('cockpit');
   document.getElementById('specialName').textContent=SPECIALS[selKind].name;
   document.getElementById('moveName').textContent=ITEMS[selKind].name;
   document.getElementById('paintColor').value=hexString(paintFor(selKind));
@@ -668,7 +690,8 @@ function buildGrid(){
     const j=Math.floor(Math.random()*(i+1));
     [rivals[i],rivals[j]]=[rivals[j],rivals[i]];
   }
-  // A larger garage can still use the existing ten-rival grid.
+  // Select a unique subset for the configured normal race grid; the original
+  // cinematic cast and explicit legacy eleven-car override stay supported.
   while(rivals.length > GRID_SIZE - 1){
     const drop = selKind==='mclaren' ? rivals.findLastIndex(kind=>kind!=='f1') : rivals.length - 1;
     rivals.splice(drop,1);
@@ -747,6 +770,7 @@ async function startRace() {
       await nextPaint();
       if(!loading.active)return;
     }
+    if(selKind==='polo2009'&&!LOWFX)renderer.setPixelRatio(G.camMode==='cockpit'?1.5:G.camMode==='close'?1.25:1.10);
     camera.updateProjectionMatrix();
     ui.menu.classList.add('hidden');
     ui.hud.classList.remove('hidden');
@@ -876,9 +900,16 @@ function updateCountdown(sdt) {
   }
 }
 
-function setCamera(mode) { drivingCamera.setCamera(mode); }
+function setCamera(mode) {
+  drivingCamera.setCamera(mode);
+  // The local road car retains the full effects pipeline. Its exterior
+  // camera uses a native 1600×900 buffer instead of 1920×1080 supersampling.
+  if(worldReady&&selKind==='polo2009'&&!LOWFX)renderer.setPixelRatio(G.camMode==='cockpit'?1.5:G.camMode==='close'?1.25:1.10);
+}
 function updateDrivingCamera(dt,telemetry=engine==='simcade'?simulation?.playerDriver.getTelemetry():null){
   drivingCamera.updateCamera(dt,playerV,gravel,telemetry,telemetry?simcadePreferences.camera(selKind):null);
+  if(poloExteriorLook!==null&&selKind==='polo2009'&&G.camMode!=='cockpit'){const {angle,distance,height,aimY,fov}=poloExteriorLook;const pos=new THREE.Vector3(Math.sin(angle)*distance,height,Math.cos(angle)*distance);player.car.group.localToWorld(pos);camera.position.copy(pos);const aim=new THREE.Vector3(0,aimY,0);player.car.group.localToWorld(aim);camera.lookAt(aim);camera.fov=fov;camera.updateProjectionMatrix();}
+  if(poloCabinLook&&selKind==='polo2009'&&G.camMode==='cockpit'){camera.position.add(new THREE.Vector3(...poloCabinLook.offset).add(new THREE.Vector3(-.025,.070,.095)).applyQuaternion(player.car.group.quaternion));camera.quaternion.multiply(poloLookRotation.setFromEuler(poloLookEuler.set(poloCabinLook.pitch,poloCabinLook.yaw,0,'YXZ')));if(poloCabinLook.fov){camera.fov=poloCabinLook.fov;camera.updateProjectionMatrix();}if(poloCabinLook.showDriver){const helmet=player.car.group.getObjectByName('Polo racing driver external helmet');if(helmet)helmet.visible=true;}}
 }
 
 /* ================= Main loop ================= */
@@ -985,6 +1016,7 @@ function frame(now) {
 }
 
 function drawRace(now,dt){
+  if(!LOWFX)player.car.updateLocalPaintEnvironment?.(renderer,scene,G.camMode,now);
   if(cityRoad){
     cityRoad.reflect(renderer,camera,now,G.camMode==='cockpit'?player.car.group:null);
     cityRoad.mainView(true);
@@ -992,7 +1024,7 @@ function drawRace(now,dt){
   if(expose)expose(scene,camera,director?.subject||player,director?.info.index??G.camMode,dt);
   else renderer.render(scene,camera);
   const showMirror=G.mirror && G.camMode==='cockpit' && G.mode==='racing' && ui.lights.classList.contains('hidden');
-  ui.hud.classList.toggle('mirrored',showMirror);
+  ui.hud.classList.toggle('mirrored',showMirror&&player.car.kind!=='polo2009');
   if(showMirror){
     mirror ??= makeMirror(LOWFX);
     cityRoad?.mainView(false);
@@ -1131,7 +1163,7 @@ async function boot() {
     version:'2.4.0',
     releaseReel(){if(filming)renderer.forceContextLoss();},
     holdReel(){director?.hold();},
-    get settings(){return {...conditions,items:itemsEnabled,laps:CFG.laps,difficulty:document.getElementById('difficulty').value};},
+    get settings(){return {...conditions,items:itemsEnabled,laps:CFG.laps,gridSize:GRID_SIZE,difficulty:document.getElementById('difficulty').value};},
     get weatherEffects(){
       const snow=scene.getObjectByName('snowfall'),rain=scene.getObjectByName('rainfall');
       return {snow:!!snow,rain:!!rain,snowVisible:!!snow?.visible,rainVisible:!!rain?.visible,
@@ -1147,12 +1179,38 @@ async function boot() {
     setNavigationEnabled(on){minimap.setEnabled(on);},
     get sdkFx(){return simulation?.sdkFx?{...simulation.sdkFx,tires:tireMarks.sdkStats}:null;},
     get sdkAudioTargets(){return AudioSys.sdkTargets?{...AudioSys.sdkTargets}:null;},
-    get mirror(){return ui.hud.classList.contains('mirrored');},
+    get mirror(){return player.car.kind==='polo2009'?G.mirror&&G.camMode==='cockpit':ui.hud.classList.contains('mirrored');},
     selectCourse,
     get vehicle() { return { kind: player.car.kind, color:player.car.color, mass: playerV.mass, kw: playerV.kw }; },
     get vehicleOptions(){return VEHICLE_ORDER.slice();},
     get vehicleGroup(){return player.car.group;},
+    inspectPoloCockpit(yaw,pitch,lean=false){if(player.car?.kind==='polo2009'&&G.camMode==='cockpit')poloCabinLook=Number.isFinite(yaw)&&Number.isFinite(pitch)?{yaw:Math.max(-2.85,Math.min(2.85,yaw)),pitch:Math.max(-.90,Math.min(.30,pitch)),showDriver:lean==='action',fov:lean==='front-center'?62:lean==='passenger'?66:lean==='console'||lean==='console-rear'?68:lean==='action'?72:null,offset:lean==='photo'?[.34,-.13,-.58]:lean==='front-center'?[.35,-.10,.0]:lean==='passenger'?[.62,-.08,-.18]:lean==='console'?[.34,-.12,-.11]:lean==='console-rear'?[.34,-.11,.28]:lean==='action'?[.78,-.03,-.12]:lean?[.15,-.03,-.22]:[0,0,0]}:null;},
+    inspectPoloExterior(angle,distance=4.2,height=1.7,aimY=.78,fov=48){if(player.car?.kind==='polo2009'&&G.mode==='racing')poloExteriorLook=Number.isFinite(angle)?{angle,distance,height,aimY,fov}:null;},
+    inspectPoloRay(x,y){if(player.car?.kind!=='polo2009')return [];const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(x,y),camera);const base=player.car.group.getObjectByName('Polo2008_Highline_1p4AT');return r.intersectObject(player.car.group,true).filter(h=>h.object.visible).slice(0,10).map(h=>({name:h.object.name,material:h.object.material?.name,point:base.worldToLocal(h.point.clone()).toArray()}));},
+    inspectLocalPolo(part){if(player.car?.kind==='polo2009'&&G.mode==='menu'&&(part===null||['wheel','cabin','dash'].includes(part)))poloInspect=part;},
     get frontWheels(){return player.car.spinners.filter(w=>w.userData.front);},
+    inspectPoloWheels(){
+      if(player.car.kind!=='polo2009')return null;
+      const car=player.car.group;car.updateMatrixWorld(true);
+      const carInverse=car.matrixWorld.clone().invert(),point=new THREE.Vector3(),globalPoint=new THREE.Vector3(),transform=new THREE.Matrix4();
+      return player.car.spinners.map(spinner=>{
+        const sign=Math.sign(spinner.parent.position.x),localInverse=spinner.matrixWorld.clone().invert(),ranges={fineTire:[Infinity,-Infinity],farTire:[Infinity,-Infinity],alloy:[Infinity,-Infinity],visibleVehicleSide:[Infinity,-Infinity]};
+        const push=(range,x)=>{range[0]=Math.min(range[0],x);range[1]=Math.max(range[1],x);};
+        spinner.traverse(n=>{
+          if(!n.isMesh)return;
+          let alloy=false,visible=true;for(let q=n;q&&q!==spinner;q=q.parent){if(q.name==='Polo 15 inch OEM five-star alloy assembly')alloy=true;if(!q.visible)visible=false;}
+          const fineTire=n.material?.name?.includes('Tire rubber'),farTire=n.name==='Polo 195mm low-detail tire';
+          if(!fineTire&&!farTire&&(!alloy||n.name==='Polo original tire sidewall specification'))return;
+          const range=fineTire?ranges.fineTire:farTire?ranges.farTire:ranges.alloy;
+          transform.multiplyMatrices(localInverse,n.matrixWorld);const p=n.geometry.attributes.position;
+          for(let i=0;i<p.count;i++){point.fromBufferAttribute(p,i);globalPoint.copy(point);point.applyMatrix4(transform);push(range,point.x*sign);if(visible){globalPoint.applyMatrix4(n.matrixWorld).applyMatrix4(carInverse);push(ranges.visibleVehicleSide,globalPoint.x*sign);}}
+        });
+        return {front:spinner.userData.front,sign,axleCenterX:Math.abs(spinner.parent.position.x),steer:spinner.parent.rotation.y,ranges};
+      });
+    },
+    get cameraView(){const car=player.car?.group,steering=car?.getObjectByName('Steering_Wheel');const localPosition=car?car.worldToLocal(camera.position.clone()).toArray():null,steeringPivot=steering?car.worldToLocal(steering.getWorldPosition(new THREE.Vector3())).toArray():null;return {fov:camera.fov,position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),localPosition,steeringPivot,eyeWheelOffsetX:steeringPivot?localPosition[0]-steeringPivot[0]:null,vehicleScale:car?.scale.toArray()};},
+    get renderBuffer(){return {pixelRatio:renderer.getPixelRatio(),width:renderer.domElement.width,height:renderer.domElement.height};},
+    get vehicleVisibleStats(){let triangles=0,meshes=0;const lods=[];player.car.group.traverse(n=>{if(n.isLOD)lods.push([n.name,n.getCurrentLevel()]);if(!n.isMesh)return;for(let p=n;p;p=p.parent)if(!p.visible)return;const g=n.geometry;triangles+=(g.index?.count??g.attributes.position.count)/3;meshes++;});return {triangles,meshes,lods};},
     get vehicleArt() { return player.car.group.userData.vehicleArt||'procedural'; },
     get mode() { return movie?.active?'demo':G.mode; },
     get engine() { return worldReady?engine:selectedEngine(); },

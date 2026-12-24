@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readLaunchOptions,STARTUP_DEFAULTS} from '../src/race/launch-options.mjs';
+import {readLaunchOptions,STARTUP_DEFAULTS,configuredGridSize} from '../src/race/launch-options.mjs';
 import {selectPhysicsEngine} from '../src/race/engine-selection.mjs';
 
 test('blank URLs launch the approved sunny full-quality Sport profile',()=>{
@@ -13,6 +13,7 @@ test('blank URLs launch the approved sunny full-quality Sport profile',()=>{
   assert.equal(o.mute,false);
   assert.equal(o.lowfx,false);
   assert.equal(o.demo,true);
+  assert.equal(o.full,true);assert.equal(o.grid,8);assert.equal(configuredGridSize(o),8);
   assert.equal(selectPhysicsEngine(o.engine,o.car,o.track,o.mode),'simcade');
 });
 
@@ -46,4 +47,15 @@ test('legacy rally URL selects the new Škoda without changing other settings',(
 test('live demo capture is explicit and normal players get buffered movie playback',()=>{
   assert.equal(readLaunchOptions('').captureDemo,false);
   assert.equal(readLaunchOptions('?cinemaCapture=1').captureDemo,true);
+});
+
+test('normal races default to eight TOTAL cars; explicit overrides and practice/cinema are preserved',()=>{
+  assert.equal(configuredGridSize(readLaunchOptions('')),8);
+  assert.equal(configuredGridSize(readLaunchOptions('?full=1')),8);
+  assert.equal(configuredGridSize(readLaunchOptions('?grid=11')),11);
+  assert.equal(configuredGridSize(readLaunchOptions('?grid=5')),5);
+  assert.equal(configuredGridSize(readLaunchOptions('?grid=1')),8);
+  assert.equal(configuredGridSize(readLaunchOptions('?grid=100')),8);
+  assert.equal(configuredGridSize(readLaunchOptions('?full=0&grid=11')),1);
+  assert.equal(configuredGridSize(readLaunchOptions('?reel=1&grid=5',{embedded:true})),11);
 });
