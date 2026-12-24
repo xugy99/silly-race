@@ -1,0 +1,9 @@
+using UnrealBuildTool;
+public class OctaneNativeEditorTarget : TargetRules {
+    public OctaneNativeEditorTarget(TargetInfo Target) : base(Target) {
+        Type = TargetType.Editor;
+        DefaultBuildSettings = BuildSettingsVersion.Latest;
+        IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
+        ExtraModuleNames.Add("OctaneNative");
+    }
+}
