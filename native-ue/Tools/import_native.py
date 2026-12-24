@@ -150,6 +150,8 @@ def main():
             nanite(m,True)
     from native_materials import apply
     apply(world,car)
+    from import_cockpit import apply as cockpit
+    cockpit_meshes=cockpit()
     path='/Game/Maps/Lakeside'
     if E.does_asset_exist(path):
         if not LEVELS.load_level(path): raise RuntimeError('Cannot load generated lake level')
@@ -195,7 +197,7 @@ def main():
     spawn(ue.PlayerStart,'Octane_Grid')
     if not LEVELS.save_current_level():raise RuntimeError('Cannot save map')
     E.save_directory('/Game/Generated',only_if_is_dirty=False,recursive=True)
-    (IN/'import-success.json').write_text(json.dumps({'level':path,'car':list(car),'world':list(world)},indent=2))
+    (IN/'import-success.json').write_text(json.dumps({'level':path,'car':list(car),'world':list(world),'cockpit':list(cockpit_meshes)},indent=2))
     ue.log('OCTANE_NATIVE_IMPORT_OK')
 
 if __name__=='__main__':

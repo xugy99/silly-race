@@ -4,7 +4,7 @@ Independent native prototype for the existing Lakeside GP, single-player McLaren
 
 ## macOS startup
 
-Install Unreal Engine 5.9 and a supported Xcode, Python 3 and Node.js. On recent Xcode versions, run `xcodebuild -downloadComponent MetalToolchain` if `xcrun -f metallib` fails. From a checkout of this branch:
+Install Unreal Engine 5.9 and a supported Xcode, Python 3, Node.js and an existing Chrome/Chromium binary for local headless cockpit export (override `CHROME_BINARY` if needed). On recent Xcode versions, run `xcodebuild -downloadComponent MetalToolchain` if `xcrun -f metallib` fails. From a checkout of this branch:
 
 ```sh
 cd native-ue
@@ -36,6 +36,6 @@ Captures six actual game viewport PNGs at three circuit positions, in cockpit an
 
 ## Rendering direction and acceptance
 
-Native Metal SM6, physically based inherited asphalt/grass/stone textures, Lumen software GI and reflections, virtual shadow maps, TSR, independent 3D terrain tiles and mountains, instanced conifers, real cable bridge geometry, animated lake normals, physically scaled vehicle and wheel meshes. Nanite is requested for compatible opaque environment meshes and must be verified against actual macOS hardware support. The car keeps source geometry/material transparency; cockpit steering is a separate animated mesh. Procedural forest is a starting point, not a photogrammetry asset.
+Native Metal SM6, physically based inherited asphalt/grass/stone textures, Lumen software GI and reflections, virtual shadow maps, TSR, independent 3D terrain tiles and mountains, instanced conifers, real cable bridge geometry, animated lake normals, physically scaled vehicle and wheel meshes. Nanite is requested for compatible opaque environment meshes and must be verified against actual macOS hardware support. The car keeps source geometry/material transparency. The web game’s detailed cockpit geometry and original textures are exported locally to two native meshes, with a separately animated steering assembly and live instrument text; the original exterior halo is hidden only from the cockpit camera. Procedural forest is a starting point, not a photogrammetry asset.
 
 Source asset conversion, route continuity and fixed-step math tests passed. Native UE 5.9 compilation and the initial asset import/Metal SM6 game launch were verified on Apple Silicon. The first visible version did not meet the visual bar. The revised foliage, terrain and material pass still requires in-game visual and performance acceptance; **no photo-realism, browser superiority or 100 FPS claim is made.** On the Mac, check native import and camera, full lap in both views, car paint/decals/tire silhouettes, bridge/shoreline, terrain seams, foliage, shadows and water reflection; compare same viewpoints against browser. Record frame time p50/p95/p99, peak memory, shader warm-up, and GPU stats at 1080p and the display's native resolution; profile before changing quality. Iterate until visual quality exceeds the web version without unacceptable memory or performance.
