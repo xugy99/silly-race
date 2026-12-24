@@ -129,7 +129,7 @@ AOctaneCar::AOctaneCar(){
         exposure.bOverride_CameraISO=true; exposure.CameraISO=100.f;
         exposure.bOverride_CameraShutterSpeed=true; exposure.CameraShutterSpeed=250.f;
         exposure.bOverride_DepthOfFieldFstop=true; exposure.DepthOfFieldFstop=8.f;
-        exposure.bOverride_AutoExposureBias=true; exposure.AutoExposureBias=.25f;
+        exposure.bOverride_AutoExposureBias=true; exposure.AutoExposureBias=.70f;
         camera->PostProcessBlendWeight=1.f;
     }
     AutoPossessPlayer=EAutoReceiveInput::Player0;
@@ -226,11 +226,12 @@ void AOctaneCar::TickPreview(){
             const int32 i=routeIndices[PreviewIndex];const FVector a=Point(i),f=(Point(i+1)-a).GetSafeNormal();
             Octane::Reset(Drive,a.X,a.Y,FMath::Atan2(f.Y,f.X));RouteHint=i;
             bCockpit=PreviewIndex%2==0;ApplyView();
-            DrawRig();PreviewDeadline=now+4.;
+            DrawRig();PreviewDeadline=now+4.;PreviewSettledFrames=0;
         }else if(now>PreviewDeadline){UE_LOG(LogTemp,Error,TEXT("OCTANE_PREVIEW_TIMEOUT %s"),*PendingPreview);FPlatformMisc::RequestExit(false);}
         return;
     }
-    if(now<PreviewDeadline)return;
+    ++PreviewSettledFrames; // wait for actual rendered frames, not only wall time during shader warm-up
+    if(now<PreviewDeadline||PreviewSettledFrames<60)return;
     PendingPreview=FPaths::Combine(PreviewDir,FString::Printf(TEXT("%02d-%s.png"),PreviewIndex,bCockpit?TEXT("cockpit"):TEXT("chase")));
     FScreenshotRequest::RequestScreenshot(PendingPreview,false,false);
     PreviewDeadline=now+18.;

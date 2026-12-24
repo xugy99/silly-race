@@ -44,7 +44,7 @@ private:
     FString PreviewDir;
     FString PendingPreview;
     double PreviewDeadline=0;
-    int32 PreviewIndex=0;
+    int32 PreviewIndex=0,PreviewSettledFrames=0;
     void TickPreview();
     void ApplyView();
     void StartAtGrid();
