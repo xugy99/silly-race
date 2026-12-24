@@ -1,0 +1,33 @@
+# Octane Native — Unreal Engine 5.9 / macOS
+
+Independent native prototype for the existing Lakeside GP, single-player McLaren MCL39 concept. The browser game is unchanged. No browser, WebView, multiplayer, or AI competitors. The existing GLB is reused under its existing attribution; see [asset credits](../docs/asset-credits.md).
+
+## macOS startup
+
+Install Unreal Engine 5.9 and a supported Xcode, Python 3 and Node.js. From a checkout of this branch:
+
+```sh
+cd native-ue
+# Override only if UE is installed elsewhere:
+# export UE_ROOT="/Users/Shared/Epic Games/UE_5.9"
+bash Tools/setup-mac.sh
+bash Tools/run-mac.sh
+```
+
+The setup first regenerates the exact circuit samples from the web game's route data, separates the four wheels from the original model, bakes native terrain and PBR materials, builds the editor target, and imports into a real Unreal map using an automated editor script. First import and shader compilation can take a while. Generated GLBs, Unreal assets and build products are intentionally not versioned. Re-run setup when vehicle or circuit source changes. Errors in asset identity, units, or pivot verification stop setup.
+
+WASD / arrow keys or controller triggers and left stick; C changes cockpit/chase camera; R resets to grid. HUD shows speed, gear, RPM and lap time. The vehicle kernel is a fixed 120 Hz native prototype, not yet a full port of the browser Simcade engine.
+
+```sh
+bash Tools/run-mac.sh -quality=balanced -nosound
+bash Tools/run-mac.sh -quality=cinematic
+bash Tools/package-mac.sh
+```
+
+Maximum is default (88% TSR, 3 GiB texture pool); balanced uses 75% and 2 GiB; cinematic uses native input resolution and 4 GiB. Prefer the default on unified-memory systems; cinematic is for visual comparison, not a performance guarantee. Actual pool and shader usage are measured during native acceptance. Setup bounds simultaneous compiler actions by physical memory; set UE_JOBS=2 explicitly if the machine is busy.
+
+## Rendering direction and acceptance
+
+Native Metal SM6, physically based inherited asphalt/grass/stone textures, Lumen software GI and reflections, virtual shadow maps, TSR, independent 3D terrain tiles and mountains, instanced conifers, real cable bridge geometry, animated lake normals, physically scaled vehicle and wheel meshes. Nanite is requested for compatible opaque environment meshes and must be verified against actual macOS hardware support. The car keeps source geometry/material transparency; cockpit steering is a separate animated mesh. Procedural forest is a starting point, not a photogrammetry asset.
+
+Cloud checks cover source asset conversion, route continuity and fixed-step math. **No Unreal/macOS compile, screenshot, visual sign-off, or 100 FPS claim has been made.** On the Mac, check native import and camera, full lap in both views, car paint/decals/tire silhouettes, bridge/shoreline, terrain seams, foliage, shadows and water reflection; compare same viewpoints against browser. Record frame time p50/p95/p99, peak memory, shader warm-up, and GPU stats at 1080p and the display's native resolution; profile before changing quality. Iterate until visual quality exceeds the web version without unacceptable memory or performance. 
