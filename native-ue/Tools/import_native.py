@@ -150,6 +150,8 @@ def main():
             nanite(m,True)
     from native_materials import apply
     apply(world,car)
+    from terrain_native import apply as ridge_pass
+    ridge_pass(world)
     from import_cockpit import apply as cockpit
     cockpit_meshes=cockpit()
     path='/Game/Maps/Lakeside'

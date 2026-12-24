@@ -22,13 +22,13 @@ def usage(mat, name):
     if not ML.has_material_usage(mat,flag): raise RuntimeError(f'{mat.get_name()} missing {name}')
     E.save_asset(mat.get_path_name())
 
-def material(name,base,rough,spec,normal=None,masked=False,instanced=False,nanite=False):
+def material(name,base,rough,spec,normal=None,masked=False,instanced=False,nanite=False,uv_window=None,two_sided=False):
     path=TARGET+'/'+name
     mat=E.load_asset(path) if E.does_asset_exist(path) else None
     if not mat: mat=TOOLS.create_asset(name,TARGET,ue.Material,ue.MaterialFactoryNew())
     ML.delete_all_material_expressions(mat)
     mat.set_editor_property('blend_mode',ue.BlendMode.BLEND_MASKED if masked else ue.BlendMode.BLEND_OPAQUE)
-    mat.set_editor_property('two_sided',masked)
+    mat.set_editor_property('two_sided',masked or two_sided)
     if masked: mat.set_editor_property('opacity_mask_clip_value',.45)
     def const(val,prop,y):
         n=ML.create_material_expression(mat,ue.MaterialExpressionConstant,-350,y);n.set_editor_property('r',val)
@@ -37,6 +37,16 @@ def material(name,base,rough,spec,normal=None,masked=False,instanced=False,nanit
         n=ML.create_material_expression(mat,ue.MaterialExpressionTextureSample,-350,y);n.set_editor_property('texture',tex);n.set_editor_property('sampler_type',typ);return n
     n=texture(base,ue.MaterialSamplerType.SAMPLERTYPE_COLOR,-400)
     ML.connect_material_property(n,'RGB',ue.MaterialProperty.MP_BASE_COLOR)
+    if uv_window:
+        # Sample only the chosen region of the photo: no baked sky or lake pixels on 3D mountains.
+        scale,offset=uv_window
+        uv=ML.create_material_expression(mat,ue.MaterialExpressionTextureCoordinate,-950,-400)
+        uv.set_editor_property('u_tiling',scale[0]);uv.set_editor_property('v_tiling',scale[1])
+        bias=ML.create_material_expression(mat,ue.MaterialExpressionConstant2Vector,-950,-230)
+        bias.set_editor_property('r',offset[0]);bias.set_editor_property('g',offset[1])
+        add=ML.create_material_expression(mat,ue.MaterialExpressionAdd,-675,-400)
+        ML.connect_material_expressions(uv,'',add,'A');ML.connect_material_expressions(bias,'',add,'B')
+        ML.connect_material_expressions(add,'',n,'UVs')
     if masked: ML.connect_material_property(n,'A',ue.MaterialProperty.MP_OPACITY_MASK)
     const(rough,ue.MaterialProperty.MP_ROUGHNESS,-60)
     const(0,ue.MaterialProperty.MP_METALLIC,40)

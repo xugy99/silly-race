@@ -16,6 +16,10 @@
 #include "Misc/Paths.h"
 #include "HAL/PlatformFileManager.h"
 #include "UnrealClient.h"
+#if WITH_EDITOR
+#include "ShaderCompiler.h"
+#include "AssetCompilingManager.h"
+#endif
 #include "HAL/IConsoleManager.h"
 #include "GameFramework/GameUserSettings.h"
 #include <cfloat>
@@ -230,8 +234,13 @@ void AOctaneCar::TickPreview(){
         }else if(now>PreviewDeadline){UE_LOG(LogTemp,Error,TEXT("OCTANE_PREVIEW_TIMEOUT %s"),*PendingPreview);FPlatformMisc::RequestExit(false);}
         return;
     }
-    ++PreviewSettledFrames; // wait for actual rendered frames, not only wall time during shader warm-up
-    if(now<PreviewDeadline||PreviewSettledFrames<60)return;
+#if WITH_EDITOR
+    if((GShaderCompilingManager&&GShaderCompilingManager->IsCompiling())||FAssetCompilingManager::Get().GetNumRemainingAssets()>0){
+        PreviewSettledFrames=0;return;
+    }
+#endif
+    ++PreviewSettledFrames; // allow TSR/Lumen temporal accumulation AFTER async shader and asset compilation
+    if(now<PreviewDeadline||PreviewSettledFrames<120)return;
     PendingPreview=FPaths::Combine(PreviewDir,FString::Printf(TEXT("%02d-%s.png"),PreviewIndex,bCockpit?TEXT("cockpit"):TEXT("chase")));
     FScreenshotRequest::RequestScreenshot(PendingPreview,false,false);
     PreviewDeadline=now+18.;
