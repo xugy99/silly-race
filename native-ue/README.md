@@ -26,6 +26,14 @@ bash Tools/package-mac.sh
 
 Defaults are a silent, 960×540 window and balanced quality (75% TSR, 2 GiB texture pool). Maximum uses 88% and 3 GiB; cinematic uses native input resolution and 4 GiB. Override with `-ResX=1280 -ResY=720 -quality=maximum`. Cinematic is for visual comparison, not a performance guarantee. Actual pool and shader usage are measured during native acceptance. Setup bounds simultaneous compiler actions by physical memory; set UE_JOBS=2 explicitly if the machine is busy.
 
+## Silent visualization checks
+
+```sh
+python3 Tools/capture-mac.py /tmp/octane-preview-new
+```
+
+Captures six actual game viewport PNGs at three circuit positions, in cockpit and chase views. No foreground game window, audio or input capture; the runner checks window visibility and focus throughout and terminates the process if either is detected. It limits the background game to 24 FPS to leave headroom for desktop work; these stationary views are visual checks, not a timed lap or a performance benchmark.
+
 ## Rendering direction and acceptance
 
 Native Metal SM6, physically based inherited asphalt/grass/stone textures, Lumen software GI and reflections, virtual shadow maps, TSR, independent 3D terrain tiles and mountains, instanced conifers, real cable bridge geometry, animated lake normals, physically scaled vehicle and wheel meshes. Nanite is requested for compatible opaque environment meshes and must be verified against actual macOS hardware support. The car keeps source geometry/material transparency; cockpit steering is a separate animated mesh. Procedural forest is a starting point, not a photogrammetry asset.

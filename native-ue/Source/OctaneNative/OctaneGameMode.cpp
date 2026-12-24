@@ -12,6 +12,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "HAL/PlatformFileManager.h"
+#include "UnrealClient.h"
 #include "HAL/IConsoleManager.h"
 #include "GameFramework/GameUserSettings.h"
 #include <cfloat>
@@ -58,11 +61,14 @@ void ApplyQuality(){
         int32 width=960,height=540;
         FParse::Value(FCommandLine::Get(),TEXT("ResX="),width);
         FParse::Value(FCommandLine::Get(),TEXT("ResY="),height);
+        const bool offscreen=FParse::Param(FCommandLine::Get(),TEXT("RenderOffScreen"));
+        if(!offscreen){
         Settings->SetFullscreenMode(EWindowMode::Windowed);
         Settings->SetScreenResolution(FIntPoint(FMath::Clamp(width,640,2560),FMath::Clamp(height,360,1440)));
         Settings->SetVSyncEnabled(false);
         Settings->SetFrameRateLimit(0);
         Settings->ApplySettings(false);
+        }else{ Settings->SetVSyncEnabled(false); Settings->SetFrameRateLimit(24); Settings->ApplyNonResolutionSettings(); }
     }
     const int32 pool=level==2?2048:level==4?4096:3072;
     auto Set=[](const TCHAR* n,int32 value){if(auto* c=IConsoleManager::Get().FindConsoleVariable(n))c->Set(value,ECVF_SetByGameSetting);};
@@ -137,6 +143,13 @@ void AOctaneCar::BeginPlay(){
     for(int i=0;i<4;++i){Uprights[i]->SetRelativeLocation(pivots[i]);Wheels[i]->SetStaticMesh(Asset(names[i]));ok&=Wheels[i]->GetStaticMesh()!=nullptr;}
     if(!ok){UE_LOG(LogTemp,Error,TEXT("Missing McLaren rig: run Tools/setup-mac.sh first."));}
     StartAtGrid();
+    if(FParse::Param(FCommandLine::Get(),TEXT("RenderOffScreen"))&&FParse::Value(FCommandLine::Get(),TEXT("OctaneCaptureDir="),PreviewDir)){
+        PreviewDir=FPaths::ConvertRelativePathToFull(PreviewDir);
+        IPlatformFile& files=FPlatformFileManager::Get().GetPlatformFile();
+        if(!files.CreateDirectoryTree(*PreviewDir)){UE_LOG(LogTemp,Error,TEXT("Cannot make capture directory")); FPlatformMisc::RequestExit(false);return;}
+        PreviewDeadline=FPlatformTime::Seconds()+6.;
+        UE_LOG(LogTemp,Display,TEXT("OCTANE_OFFSCREEN_PREVIEW_READY"));
+    }
 }
 void AOctaneCar::StartAtGrid(){
     const FVector a=Point(1),f=(Point(2)-a).GetSafeNormal();
@@ -178,8 +191,31 @@ void AOctaneCar::DrawRig(){
         Wheels[i]->SetRelativeRotation(FRotator(-FMath::RadiansToDegrees(Drive.WheelSpin),0,0));
     }
 }
+void AOctaneCar::TickPreview(){
+    // Real game viewport frames, fixed route samples for repeatable visual QA (not a timed lap).
+    static constexpr int32 routeIndices[]={1,1,240,240,550,550};
+    const double now=FPlatformTime::Seconds();
+    auto& files=FPlatformFileManager::Get().GetPlatformFile();
+    if(!PendingPreview.IsEmpty()){
+        if(files.FileExists(*PendingPreview)&&files.FileSize(*PendingPreview)>0){
+            UE_LOG(LogTemp,Display,TEXT("OCTANE_PREVIEW_SAVED %s"),*PendingPreview);
+            PendingPreview.Reset();++PreviewIndex;
+            if(PreviewIndex>=UE_ARRAY_COUNT(routeIndices)){FPlatformMisc::RequestExit(false);return;}
+            const int32 i=routeIndices[PreviewIndex];const FVector a=Point(i),f=(Point(i+1)-a).GetSafeNormal();
+            Octane::Reset(Drive,a.X,a.Y,FMath::Atan2(f.Y,f.X));RouteHint=i;
+            bCockpit=PreviewIndex%2==0;CockpitCamera->SetActive(bCockpit);ChaseCamera->SetActive(!bCockpit);
+            DrawRig();PreviewDeadline=now+4.;
+        }else if(now>PreviewDeadline){UE_LOG(LogTemp,Error,TEXT("OCTANE_PREVIEW_TIMEOUT %s"),*PendingPreview);FPlatformMisc::RequestExit(false);}
+        return;
+    }
+    if(now<PreviewDeadline)return;
+    PendingPreview=FPaths::Combine(PreviewDir,FString::Printf(TEXT("%02d-%s.png"),PreviewIndex,bCockpit?TEXT("cockpit"):TEXT("chase")));
+    FScreenshotRequest::RequestScreenshot(PendingPreview,false,false);
+    PreviewDeadline=now+18.;
+}
 void AOctaneCar::Tick(float DeltaSeconds){
     Super::Tick(DeltaSeconds);
+    if(!PreviewDir.IsEmpty()){TickPreview();return;}
     if(auto* pc=Cast<APlayerController>(GetController())){
         const bool c=pc->IsInputKeyDown(EKeys::C)||pc->IsInputKeyDown(EKeys::Gamepad_FaceButton_Top);
         const bool reset=pc->IsInputKeyDown(EKeys::R)||pc->IsInputKeyDown(EKeys::Gamepad_FaceButton_Left);
