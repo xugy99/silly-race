@@ -4,7 +4,7 @@ Independent native prototype for the existing Lakeside GP, single-player McLaren
 
 ## macOS startup
 
-Install Unreal Engine 5.9 and a supported Xcode, Python 3 and Node.js. From a checkout of this branch:
+Install Unreal Engine 5.9 and a supported Xcode, Python 3 and Node.js. On recent Xcode versions, run `xcodebuild -downloadComponent MetalToolchain` if `xcrun -f metallib` fails. From a checkout of this branch:
 
 ```sh
 cd native-ue
@@ -24,10 +24,10 @@ bash Tools/run-mac.sh -quality=cinematic
 bash Tools/package-mac.sh
 ```
 
-Maximum is default (88% TSR, 3 GiB texture pool); balanced uses 75% and 2 GiB; cinematic uses native input resolution and 4 GiB. Prefer the default on unified-memory systems; cinematic is for visual comparison, not a performance guarantee. Actual pool and shader usage are measured during native acceptance. Setup bounds simultaneous compiler actions by physical memory; set UE_JOBS=2 explicitly if the machine is busy.
+Defaults are a silent, 960×540 window and balanced quality (75% TSR, 2 GiB texture pool). Maximum uses 88% and 3 GiB; cinematic uses native input resolution and 4 GiB. Override with `-ResX=1280 -ResY=720 -quality=maximum`. Cinematic is for visual comparison, not a performance guarantee. Actual pool and shader usage are measured during native acceptance. Setup bounds simultaneous compiler actions by physical memory; set UE_JOBS=2 explicitly if the machine is busy.
 
 ## Rendering direction and acceptance
 
 Native Metal SM6, physically based inherited asphalt/grass/stone textures, Lumen software GI and reflections, virtual shadow maps, TSR, independent 3D terrain tiles and mountains, instanced conifers, real cable bridge geometry, animated lake normals, physically scaled vehicle and wheel meshes. Nanite is requested for compatible opaque environment meshes and must be verified against actual macOS hardware support. The car keeps source geometry/material transparency; cockpit steering is a separate animated mesh. Procedural forest is a starting point, not a photogrammetry asset.
 
-Cloud checks cover source asset conversion, route continuity and fixed-step math. **No Unreal/macOS compile, screenshot, visual sign-off, or 100 FPS claim has been made.** On the Mac, check native import and camera, full lap in both views, car paint/decals/tire silhouettes, bridge/shoreline, terrain seams, foliage, shadows and water reflection; compare same viewpoints against browser. Record frame time p50/p95/p99, peak memory, shader warm-up, and GPU stats at 1080p and the display's native resolution; profile before changing quality. Iterate until visual quality exceeds the web version without unacceptable memory or performance. 
+Source asset conversion, route continuity and fixed-step math tests passed. Native UE 5.9 compilation and the initial asset import/Metal SM6 game launch were verified on Apple Silicon. The first visible version did not meet the visual bar. The revised foliage, terrain and material pass still requires in-game visual and performance acceptance; **no photo-realism, browser superiority or 100 FPS claim is made.** On the Mac, check native import and camera, full lap in both views, car paint/decals/tire silhouettes, bridge/shoreline, terrain seams, foliage, shadows and water reflection; compare same viewpoints against browser. Record frame time p50/p95/p99, peak memory, shader warm-up, and GPU stats at 1080p and the display's native resolution; profile before changing quality. Iterate until visual quality exceeds the web version without unacceptable memory or performance.
