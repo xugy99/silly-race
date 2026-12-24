@@ -6,7 +6,7 @@
 ## First race
 
 Choose **McLaren F1 Concept**, **Ford Puma Rally1**, **Škoda Fabia R5**
-or **Volkswagen Polo WRC Edition** in the solo garage.
+or **Volkswagen Polo WRC Edition**; the full garage and an eight-car race are the default. Explicit `full=0` selects solo practice.
 All four can race at **Lakeside GP** or **Alpine Pass**. Use **A / D** to pick a
 car, **Q / E** to change tracks, and **Enter** to start. Drag the car to
 inspect it or choose **Track + car** to preview the route. Restarts reuse the
@@ -96,11 +96,11 @@ For lower rendering cost, use [`lowfx=1`](launch-options.md); add
 
 ## Full garage
 
-Use [`?full=1`](launch-options.md) for 14 selectable cars, nine courses and
-ten AI rivals. Polo and Fabia can also appear as rivals. The original F1
+The default full garage (or explicit [`?full=1`](launch-options.md)) offers 15 selectable cars, nine courses and
+seven AI rivals (eight total). `grid=2..11` overrides the total field size. Polo and Fabia can also appear as rivals. The original F1
 Prototype remains separate. Choose a lap count and rival difficulty in the
 garage. Restart keeps the grid; going back to the garage starts a new draw.
-Paint choices for eligible cars can persist locally.
+Paint choices for eligible cars can persist locally. The [Polo Highline](polo-2009.md) is a separate road-going car, available by default when the complete bundled package is present. It is not selected as an AI rival.
 
 Items can be enabled in a full-garage **Arcade** race: **F** uses the
 regular item, **E** the car's special skill. Cooldowns are separate and

@@ -70,6 +70,8 @@ export function makeMirror(low){
       player.car.sideMirrors?.(target.texture);
       last=now;
     }
+    // Polo has a full physical in-cabin mirror using this same target.
+    if(player.car.kind==='polo2009')return;
     warn.set(0,0);
     for(const ai of rivals){
       delta.subVectors(ai.pos,player.pos);

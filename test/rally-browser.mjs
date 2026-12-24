@@ -158,7 +158,7 @@ async function run(car,track,mode,full=false){
     assert.deepEqual(await paintSize(),[[4096,1536]]);
     if(full){
       const grid=await ev('__game.ai');
-      assert.equal(grid.length,10);
+      assert.equal(grid.length,7);
       for(const rival of grid){
         if(['skoda','polo'].includes(rival.kind))assert.equal(rival.art,rival.kind);
       }

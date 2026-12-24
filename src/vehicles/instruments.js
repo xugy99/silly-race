@@ -12,6 +12,7 @@ export function gearFor(v,speed) {
 
 // Use the same scales as the wheel LCD and digital dash.
 export function rpmFor(kind,rev){
+  if(kind==='polo2009')return Math.round(750+5500*rev);
   if(kind==='mazda6')return Math.round(750+5750*rev);
   if(kind==='polo')return Math.round(1450+6050*rev);
   if(kind==='skoda')return Math.round(1250+5650*rev);

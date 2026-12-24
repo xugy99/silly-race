@@ -1,3 +1,4 @@
+import {polo2009} from '../simcade/presets/polo2009.js';
 import {mazda6} from '../simcade/presets/mazda6.js';
 import {isRallyCar} from './engine-selection.mjs';
 import {createRallyAutopilot} from './rally-autopilot.mjs';
@@ -11,7 +12,7 @@ export function createSimcadeAutopilot({track,kind,wheelbase,halfWidth,snow,grav
   const lateralAccel=snow?(f1?1:1.8):wet?(f1?7:3.7):f1?10:5;
   const brakingAccel=snow?(f1?1.3:2):wet?(f1?4.8:3):f1?7:4;
   const steeringGain=snow?(f1?1.8:2):f1?1.3:1.35;
-  const maxSteer=(kind==='mazda6'?mazda6.steering.maxSteerAngleDeg:f1?22:34)*Math.PI/180;
+  const maxSteer=(kind==='polo2009'?polo2009.steering.maxSteerAngleDeg:kind==='mazda6'?mazda6.steering.maxSteerAngleDeg:f1?22:34)*Math.PI/180;
 
   const rally=isRallyCar(kind)&&(gravel||snow)?createRallyAutopilot({track,halfWidth,snow,wrc:snow,
     maxSpeed:snow?38:36,lateralAccel:snow?(kind==='polo'?2.8:kind==='skoda'?2.91:2.85):4.3,

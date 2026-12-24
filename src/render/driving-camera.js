@@ -19,7 +19,7 @@ export function createDrivingCamera(camera, G, player) {
   }
 
   function setCamera(mode) {
-    const allowed=mode==='chase'||(mode==='close'&&(player.car.kind==='mclaren'||isRallyCar(player.car.kind)));
+    const allowed=mode==='chase'||(mode==='close'&&(player.car.kind==='mclaren'||player.car.kind==='polo2009'||isRallyCar(player.car.kind)));
     G.camMode=allowed?mode:'cockpit';
     reset();
   }
@@ -43,7 +43,7 @@ export function createDrivingCamera(camera, G, player) {
     for(const part of P.car.interior)part.visible=G.camMode==='cockpit';
     for(const part of P.car.driverParts)part.visible=G.camMode!=='cockpit';
     P.car.helmet.visible=(P.car.kind==='f1'||P.car.kind==='mclaren')&&G.camMode!=='cockpit';
-    const rally=isRallyCar(P.car.kind), sedan=P.car.kind==='mazda6';
+    const rally=isRallyCar(P.car.kind), sedan=P.car.kind==='mazda6'||P.car.kind==='polo2009';
     const sdkPose=Boolean(telemetry&&P.car.group.userData.simcadePose);
     const feedback=sdkPose?cameraFeedback(telemetry.chassis,settings,dt,G.shake,G.time):null;
     const stableAngles=sdkPose?stabilizedCameraAngles(chassisAngles.setFromQuaternion(P.car.group.quaternion,'YXZ'),
@@ -61,6 +61,8 @@ export function createDrivingCamera(camera, G, player) {
     }
     const origin=sdkPose?P.car.group.position:P.pos;
     if(!G.mirror || G.camMode!=='cockpit')P.car.sideMirrors?.(null);
+    P.car.setCabinGlass?.(G.camMode==='cockpit');
+    P.car.setDriverView?.(G.camMode);
     if (G.camMode === 'cockpit') {
       chaseActive=false;
       const mclaren=P.car.group.userData.vehicleArt==='mclaren';
