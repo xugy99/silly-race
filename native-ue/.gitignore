@@ -10,3 +10,6 @@
 *.xcworkspace
 *.xcodeproj
 __pycache__/
+
+# Unreal-generated packaging templates, logs and version counters.
+/Build/

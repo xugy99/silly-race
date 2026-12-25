@@ -45,6 +45,32 @@ meshes. The bridge, pit buildings, road markings and flags are original
 Three.js geometry and canvas textures. The sky uses the existing Industrial
 Sunset panorama with a separate sun disc and warm light.
 
+## Native Unreal Lakeside scans
+
+The native macOS build (`native-ue/`) uses these [Poly Haven](https://polyhaven.com/license)
+scans under **CC0**. `native-ue/Tools/fetch_scans.py` downloads them into the ignored
+`native-ue/.cache/polyhaven/` folder and checks each file. They are not stored in Git.
+
+| Scan | Author | Use and changes |
+| --- | --- | --- |
+| [Fir Sapling Medium](https://polyhaven.com/a/fir_sapling_medium) | Rob Tuytel, Rico Cilliers | All trees. Scaled up and color graded. |
+| [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel, Rico Cilliers | Tufts combined into lawn and meadow patches. |
+| [Grass Medium 02](https://polyhaven.com/a/grass_medium_02) | Rico Cilliers | Tall blades in the meadow patches. |
+| [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen | Shore and roadside stones. |
+| [Asphalt Track](https://polyhaven.com/a/asphalt_track) | Dimitrios Savva | Road grain. Rubber, joints and wear are added in the shader. |
+| [Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | Meadow ground detail. |
+| [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) | Rob Tuytel | Forest floor. |
+| [Rock Face 03](https://polyhaven.com/a/rock_face_03) | Dario Barresi, Rico Cilliers | Cliffs and mountains. |
+| [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) | Dario Barresi | Gravel traps and lake shore. |
+
+The mountains use measured elevation around Lake Sils in the Upper Engadine from
+[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), an open data set by Mapzen.
+`native-ue/Tools/alpine_relief.py` downloads it. See the
+[source and attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+before you publish a build. Only the elevation is used, not map images.
+
+The names on the native trackside boards are made up for this game.
+
 ## Lakeside GP and Alpine Pass art credits
 
 Lakeside GP uses four original textures made for Octane GP with OpenAI
@@ -119,3 +145,15 @@ are local WebP files in `assets/mesa/`.
 | [Wild Rooibos Bush](https://polyhaven.com/a/wild_rooibos_bush) by James Ray Cock and Jenelle van Heerden | Rendered three plants from the 3D model with its color and opacity maps. Packed grayscale views with original grass in one atlas and tinted the instances in the game. |
 
 Mazda cabin leather material: [Leather031](https://ambientcg.com/view?id=Leather031), ambientCG, CC0. The color texture was neutralized for dark upholstery and all maps resized for the web. The Mazda driver fabric derives from the existing OpenAI-generated McLaren glove texture.
+
+## Native spectators and marshals
+
+- Source: [Human Base Meshes 1.4.1](https://www.blender.org/download/demo-files/), Blender Studio. The realistic male and female bodies are by Dan Ulrich.
+- Licence: CC0 1.0. The licence is stored in the asset file itself.
+- Use: `native-ue/Tools/props/people.py` adds clothes, hair, caps and poses. The source file stays in the ignored `.cache` folder.
+
+## Native cars, courses and sound
+
+Each native car and course has its own credit page in
+[native-ue/docs/credits](../native-ue/docs/credits/). A page names the sources, their
+licences and our changes, and lists the reference photos that were only looked at.

@@ -5,7 +5,6 @@
   "Description": "Native macOS McLaren F1 Lakeside driving study",
   "Modules": [{"Name":"OctaneNative","Type":"Runtime","LoadingPhase":"Default"}],
   "Plugins": [
-    {"Name":"ProceduralMeshComponent","Enabled":true},
     {"Name":"AndroidFileServer","Enabled":false},
     {"Name":"PythonScriptPlugin","Enabled":true,"TargetAllowList":["Editor"]},
     {"Name":"EditorScriptingUtilities","Enabled":true,"TargetAllowList":["Editor"]},

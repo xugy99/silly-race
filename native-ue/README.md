@@ -1,41 +1,103 @@
-# Octane Native — Unreal Engine 5.9 / macOS
+# Octane GP — native macOS build
 
-Independent native prototype for the existing Lakeside GP, single-player McLaren MCL39 concept. The browser game is unchanged. No browser, WebView, multiplayer, or AI competitors. The existing GLB is reused under its existing attribution; see [asset credits](../docs/asset-credits.md).
+The full game in Unreal Engine 5.9: 9 circuits, 13 cars, Fun (arcade) and Simcade
+driving. The browser game in the repository root stays as it is.
 
-## macOS startup
+## Set up and play
 
-Install Unreal Engine 5.9 and a supported Xcode, Python 3, Node.js and an existing Chrome/Chromium binary for local headless cockpit export (override `CHROME_BINARY` if needed). On recent Xcode versions, run `xcodebuild -downloadComponent MetalToolchain` if `xcrun -f metallib` fails. From a checkout of this branch:
+You need an Apple Silicon Mac, Unreal Engine 5.9, Xcode, Python 3, Node.js 22,
+Google Chrome and about 60 GB of free disk space. If `xcrun -f metallib` fails, run
+`xcodebuild -downloadComponent MetalToolchain` first.
 
 ```sh
 cd native-ue
-# Override only if UE is installed elsewhere:
-# export UE_ROOT="/Users/Shared/Epic Games/UE_5.9"
-bash Tools/setup-mac.sh
-bash Tools/run-mac.sh
+bash Tools/setup-mac.sh     # builds circuits, cars, code and Unreal assets
+bash Tools/run-mac.sh       # plays the game
+bash Tools/package-mac.sh   # makes a stand-alone app in Builds/
 ```
 
-The setup first regenerates the exact circuit samples from the web game's route data, separates the four wheels from the original model, bakes native terrain and PBR materials, builds the editor target, and imports into a real Unreal map using an automated editor script. First import and shader compilation can take a while. Generated GLBs, Unreal assets and build products are intentionally not versioned. Re-run setup when vehicle or circuit source changes. Errors in asset identity, units, or pivot verification stop setup.
+The stand-alone app is signed for this Mac only. macOS keeps its settings and best laps in
+`~/Library/Containers/com.YourCompany.OctaneNative`.
 
-WASD / arrow keys or controller triggers and left stick; C changes cockpit/chase camera; R resets to grid. HUD shows speed, gear, RPM and lap time. The vehicle kernel is a fixed 120 Hz native prototype, not yet a full port of the browser Simcade engine.
+Six cars come from the web game. The sibling `silly-race` main checkout is detected automatically when this branch lacks the latest web models. For a different checkout, set
+`WEB_GAME` to one that has them: `WEB_GAME=~/src/silly-race bash Tools/setup-mac.sh`.
+
+The first setup takes long. Files that did not change are reused later. Set `UE_ROOT`
+if Unreal is not in `/Users/Shared/Epic Games/UE_5.9`. Generated assets are not in Git.
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Drive | WASD or arrow keys | Triggers and left stick |
+| Camera | C | Y |
+| Drift (Fun) or handbrake (Simcade) | Space | A |
+| Use the item / the car's power (Fun) | F / E | B / X |
+| Straight-line wings (Simcade, open-wheel cars) | F | RB |
+| Back on the road | R | View (also X in Simcade) |
+| Compact or detailed telemetry | T / Y | D-pad up / down |
+| Self driving | B | — |
+| Pause | Esc or P | Menu |
+
+The hint line at the bottom of each menu shows its keys. Menus also work with a mouse:
+click to choose, right-click to go back.
+
+## Options
+
+Everything that was a URL flag in the browser game is now in the menus: driving mode,
+laps, grid, rivals, items, time of day, weather, car setup, camera, motion smoothing, camera shake, mirrors, telemetry,
+units, sound, graphics, window or full screen, and the opening film. Your choices are saved.
+
+The car page also offers ten paints. Press up or down, or click a colour. Each car keeps
+its own choice. The Mazda6 and the 2009 Polo stay in their real colour.
+
+The opening film plays at launch and again when a menu is left alone for a minute. It is
+a real race on the chosen circuit. Any key skips it. Live mirrors work in the cockpit view.
+Cars without a mirror inside the cabin also show a strip at the top of the screen. An orange
+bar in it warns of a car beside you.
+
+C / gamepad Y cycles Cockpit, Chase, and Close (McLaren, road Polo, and rally cars; other cars have two views). Chase follows road travel instead of inheriting vehicle roll and pitch. Motion smoothing and camera shake use the browser game’s per-car Simcade settings (0–100, default 55/65). Use `-view=Close -motion-smooth=75 -camera-shake=10` for a test run. None of these settings changes the driving physics.
+
+Any option can also be given at the start, for tests. It then counts for this launch only:
 
 ```sh
-bash Tools/run-mac.sh -quality=balanced -nosound
-bash Tools/run-mac.sh -quality=cinematic
-bash Tools/package-mac.sh
+bash Tools/run-mac.sh -track=cape -car=ferrari -mode=Pro -time=Dusk -graphics=Maximum
 ```
 
-Defaults are a silent, 960×540 window and balanced quality (75% TSR, 2 GiB texture pool). Maximum uses 88% and 3 GiB; cinematic uses native input resolution and 4 GiB. Override with `-ResX=1280 -ResY=720 -quality=maximum`. Cinematic is for visual comparison, not a performance guarantee. Actual pool and shader usage are measured during native acceptance. Setup bounds simultaneous compiler actions by physical memory; set UE_JOBS=2 explicitly if the machine is busy.
+The full list is one table in `Source/OctaneNative/OctaneSettings.cpp`.
 
-## Silent visualization checks
+## How it is built
+
+[Content guide](docs/content-guide.md) explains how circuits, cars and props are made.
+
+| Folder | What it holds |
+| --- | --- |
+| `Source/OctaneNative/Simcade/` | Physics engine, a C++ port of the web Simcade engine. No Unreal types. |
+| `Source/OctaneNative/Race/` | Fun driving model, rivals, items and race rules. No Unreal types. |
+| `Source/OctaneNative/UI/` | Menus, HUD and telemetry, drawn as vectors. |
+| `Source/OctaneNative/` | Cars, race flow, effects, sound and checks. |
+| `Tools/tracks/`, `Tools/cars/`, `Tools/props/` | One module per circuit, car and prop set. |
+| `Tools/ue.py` | The only way to start Unreal for builds, imports and captures. |
+
+## Tests
 
 ```sh
-python3 Tools/capture-mac.py /tmp/octane-preview-new
+python3 Tests/test_assets.py         # baked circuits, planting and car rigs
+node --test Tests/*_parity.mjs       # physics and race rules against the web game
+python3 Tests/circuits.py            # self-driven laps with every car on every circuit
+python3 Tests/test_sound.py          # loops, pitch and levels; needs node Tools/make_sounds.mjs
+python3 Tools/ue.py shoot OUT --check stills --track lake --car mclaren
+python3 Tools/ue.py shoot OUT --check drive  --track lake --car mclaren
 ```
 
-Captures six actual game viewport PNGs at three circuit positions, in cockpit and chase views. No foreground game window, audio or input capture; the runner checks window visibility and focus throughout and terminates the process if either is detected. It limits the background game to 24 FPS to leave headroom for desktop work; these stationary views are visual checks, not a timed lap or a performance benchmark.
+`shoot` runs the real game without sound or a visible window and saves screenshots in
+an empty folder `OUT`. It stops if a window appears or takes the focus. `drive` runs a
+full lap and reports lap time, barrier contacts and frame times. Other checks are `car`,
+`race` (all laps, then the results page), `tour` (menus), `items` and `film`.
 
-## Rendering direction and acceptance
+Sources and licences are in the [asset credits](../docs/asset-credits.md) and
+[docs/credits](docs/credits/).
 
-Native Metal SM6, physically based inherited asphalt/grass/stone textures, Lumen software GI and reflections, virtual shadow maps, TSR, independent 3D terrain tiles and mountains, instanced conifers, real cable bridge geometry, animated lake normals, physically scaled vehicle and wheel meshes. Nanite is requested for compatible opaque environment meshes and must be verified against actual macOS hardware support. The car keeps source geometry/material transparency. The web game’s detailed cockpit geometry and original textures are exported locally to two native meshes, with a separately animated steering assembly and live instrument text; the original exterior halo is hidden only from the cockpit camera. Procedural forest is a starting point, not a photogrammetry asset.
+### Camera checks
 
-Source asset conversion, route continuity and fixed-step math tests passed. Native UE 5.9 compilation and the initial asset import/Metal SM6 game launch were verified on Apple Silicon. The first visible version did not meet the visual bar. The revised foliage, terrain and material pass still requires in-game visual and performance acceptance; **no photo-realism, browser superiority or 100 FPS claim is made.** On the Mac, check native import and camera, full lap in both views, car paint/decals/tire silhouettes, bridge/shoreline, terrain seams, foliage, shadows and water reflection; compare same viewpoints against browser. Record frame time p50/p95/p99, peak memory, shader warm-up, and GPU stats at 1080p and the display's native resolution; profile before changing quality. Iterate until visual quality exceeds the web version without unacceptable memory or performance.
+Run `node --test Tests/camera_parity.mjs` against the web checkout (override with `OCTANE_WEB`). To capture the three views with zero and ±30° drift in the real renderer without showing a window: `python3 Tools/ue.py shoot /tmp/octane-cameras --check camera --car puma --track alpine --option mode=Sport --alone`. The nine captures hold the car at the same track coordinate; drift is injected into the camera input for repeatability, not a driven race.

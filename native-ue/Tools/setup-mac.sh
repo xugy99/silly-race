@@ -1,29 +1,61 @@
 #!/usr/bin/env bash
+# Build everything from source: courses, cars, native code and Unreal assets. Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ROOT="$(pwd)"
 REPO="$(cd .. && pwd)"
-UE_ROOT="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}"
-BUILD="$UE_ROOT/Engine/Build/BatchFiles/Mac/Build.sh"
-EDITOR="$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
-[[ "$(uname -s)" == Darwin ]] || { echo "Native build requires macOS"; exit 1; }
-[[ -x "$BUILD" && -x "$EDITOR" ]] || { echo "Set UE_ROOT to your installed UE 5.9"; exit 1; }
-command -v python3 >/dev/null; command -v node >/dev/null
-xcodebuild -version
-mem="$(sysctl -n hw.memsize)"
-jobs=2
-if (( mem >= 34359738368 )); then jobs=4; fi
-jobs="${UE_JOBS:-$jobs}"
-echo "Build parallelism: $jobs; physical RAM: $((mem/1024/1024/1024)) GiB"
+# Prefer an explicitly selected web checkout; a sibling main checkout is the
+# normal development layout when this branch predates the latest web assets.
+if [[ -z "${WEB_GAME:-}" ]]; then
+  WEB_GAME="$REPO"
+  if [[ ! -f "$WEB_GAME/assets/vehicle-previews/polo2009.glb" && -f "$REPO/../silly-race/assets/vehicle-previews/polo2009.glb" ]]; then
+    WEB_GAME="$(cd "$REPO/../silly-race" && pwd)"
+  fi
+fi
+export WEB_GAME
+WEB_CARS=(mclaren puma skoda polo mazda6 polo2009)
+export UE_ROOT="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}"
+[[ "$(uname -s)" == Darwin ]] || { echo "The native build needs macOS"; exit 1; }
+[[ -f "$WEB_GAME/assets/vehicle-previews/polo2009.glb" ]] || { echo "Set WEB_GAME to a copy of the web game that has all cars (its main branch)"; exit 1; }
+[[ -d "$UE_ROOT/Engine" ]] || { echo "Set UE_ROOT to your installed Unreal Engine 5.9"; exit 1; }
+for tool in python3 node xcodebuild; do command -v "$tool" >/dev/null || { echo "Install $tool first"; exit 1; }; done
+CHROME="${CHROME_BINARY:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+[[ -x "$CHROME" ]] || { echo "Install Google Chrome, or set CHROME_BINARY. It exports the cars of the web game"; exit 1; }
+COURSES=(); for file in Tools/tracks/*_look.py; do name="$(basename "$file" _look.py)"; COURSES+=("$name"); done
+CARS=(f1 ferrari golf comet manta duck pelican)   # built by our own scripts, Tools/cars/<name>.py
 mkdir -p GeneratedInput
-rm -f GeneratedInput/import-success.json
-node Tools/export_route.mjs "$REPO"
-python3 Tools/prepare_car.py "$REPO/assets/vehicle-previews/mclaren-mcl39.glb" GeneratedInput
-python3 Tools/prepare_world.py "$REPO" GeneratedInput
+
+echo "1/4 Sources"
+bash Tools/fetch_blender.sh
+bash Tools/fetch_people.sh
+node Tools/export_route.mjs "$WEB_GAME"
+python3 Tools/fetch_scans.py
+python3 Tools/wild_scans.py
+python3 Tools/alpine_relief.py
+python3 Tools/prepare_foliage.py GeneratedInput
+python3 Tools/prepare_noise.py GeneratedInput
 python3 Tools/prepare_water.py
-python3 Tools/export_cockpit.py "$REPO" GeneratedInput
+node Tools/make_sounds.mjs
+swiftc Tools/draw_signage.swift -o GeneratedInput/draw-signage
+GeneratedInput/draw-signage GeneratedInput/signage.png
+
+echo "2/4 Courses: ${COURSES[*]}; cars: ${CARS[*]} ${WEB_CARS[*]}"
+python3 Tools/bake_track.py "${COURSES[@]}"
+bash Tools/blender.sh Tools/props/build.py
+bash Tools/blender.sh Tools/effects/build.py
+for car in "${CARS[@]}"; do bash Tools/blender.sh "Tools/cars/$car.py"; done
+python3 Tools/export_web_car.py "$WEB_GAME" "${WEB_CARS[@]}"
+for car in "${WEB_CARS[@]}"; do bash Tools/blender.sh Tools/cars/web_car.py -- "$car"; done
+
+echo "3/4 Checks and native build"
 python3 Tests/test_assets.py
-"$BUILD" OctaneNativeEditor Mac Development -Project="$ROOT/OctaneNative.uproject" -MaxParallelActions="$jobs"
-"$EDITOR" "$ROOT/OctaneNative.uproject" -run=pythonscript -script="$ROOT/Tools/import_native.py" -AllowCommandletRendering -unattended -nop4 -nosplash -nosound -log
-[[ -f GeneratedInput/import-success.json ]] || { echo "Editor import incomplete (see logs)"; exit 1; }
-echo "Native project built and imported. Run Tools/run-mac.sh"
+OCTANE_WEB="$WEB_GAME" node --test Tests/*_parity.mjs
+python3 Tools/ue.py build
+
+echo "4/4 Import into Unreal"
+python3 Tools/ue.py kit
+python3 Tools/ue.py props
+python3 Tools/ue.py effects
+python3 Tools/ue.py sounds
+python3 Tools/ue.py track "${COURSES[@]}"
+python3 Tools/ue.py car "${CARS[@]}" "${WEB_CARS[@]}"
+echo "Ready. Start the game with Tools/run-mac.sh"

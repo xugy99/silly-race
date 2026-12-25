@@ -1,0 +1,399 @@
+#include "OctaneCar.h"
+#include "OctaneSettings.h"
+#include "Simcade/Presets.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/Paths.h"
+
+namespace {
+constexpr int32 GridStation=1,TraceStep=10;
+constexpr double StuckLimit=3,RolloverLimit=1.25;
+constexpr double MaxFrameSeconds=.1,MphPerKmh=.621371;constexpr int32 MaxTicksPerFrame=12;
+FVector ToUnreal(const Simcade::Vec3& v){return OctaneSpace::Direction(v);}
+using OctaneRig::PartMesh;
+
+void ExposeLikeBroadcast(UCameraComponent& Camera){
+    auto& p=Camera.PostProcessSettings;
+    p.bOverride_AutoExposureMethod=true;p.AutoExposureMethod=AEM_Manual;
+    p.bOverride_AutoExposureApplyPhysicalCameraExposure=true;p.AutoExposureApplyPhysicalCameraExposure=true;
+    p.bOverride_CameraISO=true;p.CameraISO=100.f;p.bOverride_CameraShutterSpeed=true;p.CameraShutterSpeed=250.f;
+    p.bOverride_DepthOfFieldFstop=true;p.DepthOfFieldFstop=8.f;p.bOverride_AutoExposureBias=true;p.AutoExposureBias=.80f;
+    p.bOverride_LocalExposureHighlightContrastScale=true;p.LocalExposureHighlightContrastScale=.80f;
+    p.bOverride_LocalExposureShadowContrastScale=true;p.LocalExposureShadowContrastScale=.78f;
+    p.bOverride_BloomIntensity=true;p.BloomIntensity=.35f;p.bOverride_VignetteIntensity=true;p.VignetteIntensity=.22f;
+    p.bOverride_MotionBlurAmount=true;p.MotionBlurAmount=.32f;p.bOverride_MotionBlurMax=true;p.MotionBlurMax=3.f;
+    p.bOverride_FilmGrainIntensity=true;p.FilmGrainIntensity=.06f;
+    Camera.PostProcessBlendWeight=1.f;
+}
+}
+
+constexpr int32 MaxReadouts=8,MaxNeedles=2;
+static const FName PaintName(TEXT("Paint"));
+AOctaneCar::AOctaneCar(){
+    PrimaryActorTick.bCanEverTick=true;
+    CarRoot=CreateDefaultSubobject<USceneComponent>(TEXT("CarRoot"));SetRootComponent(CarRoot);
+    const auto MakePart=[this](const FName Name,USceneComponent* Parent){auto* Part=CreateDefaultSubobject<UStaticMeshComponent>(Name);Part->SetupAttachment(Parent);Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);Part->SetForcedLodModel(1);return Part;}; // full detail: small parts such as wheels and needles would drop to a far level even close up
+    Body=MakePart(TEXT("Body"),CarRoot);CockpitTrim=MakePart(TEXT("CockpitTrim"),CarRoot);SteeringWheel=MakePart(TEXT("SteeringWheel"),CarRoot);
+    SteeringWheel->SetRelativeLocation(FVector(81,0,79.6));
+    for(int32 i=0;i<4;++i){
+        auto* Upright=CreateDefaultSubobject<USceneComponent>(FName(*FString::Printf(TEXT("Upright%d"),i)));Upright->SetupAttachment(CarRoot);Uprights.Add(Upright);
+        Wheels.Add(MakePart(FName(*FString::Printf(TEXT("Wheel%d"),i)),Upright));
+    }
+    const auto MakeText=[this](const FName Name,USceneComponent* Parent){
+        auto* Text=CreateDefaultSubobject<UTextRenderComponent>(Name);Text->SetupAttachment(Parent);Text->SetHorizontalAlignment(EHTA_Center);
+        Text->SetVerticalAlignment(EVRTA_TextCenter);Text->SetTextRenderColor(FColor(220,240,255));return Text;
+    };
+    WheelDisplay=MakeText(TEXT("WheelDisplay"),SteeringWheel);WheelDisplay->SetRelativeLocation(FVector(-0.15,0,3.5));
+    WheelDisplay->SetRelativeRotation(FRotator(31.5,180,0));WheelDisplay->SetWorldSize(1.55f);
+    for(int32 i=0;i<MaxReadouts;++i)Readouts.Add(MakeText(FName(*FString::Printf(TEXT("Readout%d"),i)),CarRoot));
+    for(int32 i=0;i<MaxNeedles;++i)Needles.Add(MakePart(FName(*FString::Printf(TEXT("Needle%d"),i)),CarRoot));
+    const auto MakeCamera=[this](const FName Name){auto* Camera=CreateDefaultSubobject<UCameraComponent>(Name);Camera->SetupAttachment(CarRoot);Camera->bUsePawnControlRotation=false;Camera->SetAutoActivate(false);ExposeLikeBroadcast(*Camera);return Camera;};
+    CockpitCamera=MakeCamera(TEXT("Cockpit"));CockpitCamera->ComponentTags.Add(TEXT("Cockpit"));
+    ChaseCamera=MakeCamera(TEXT("Chase"));ChaseCamera->SetFieldOfView(66.f);
+    BeautyCamera=MakeCamera(TEXT("Beauty"));
+    AutoPossessPlayer=EAutoReceiveInput::Player0;
+}
+void AOctaneCar::BeginPlay(){
+    Super::BeginPlay();
+    HiddenExterior=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Cockpit/M_CockpitHiddenExterior.M_CockpitHiddenExterior"));
+    if(!HiddenExterior)UE_LOG(LogTemp,Error,TEXT("Missing cockpit cut-out material; run Tools/setup-mac.sh"));
+    if(auto* Instrument=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Cockpit/M_InstrumentDisplay.M_InstrumentDisplay"))){WheelDisplay->SetTextMaterial(Instrument);for(auto& Text:Readouts)Text->SetTextMaterial(Instrument);}
+}
+bool AOctaneCar::SetCar(int32 Index){
+    if(Index==CarIndex)return true;
+    FCarRig Next;if(!OctaneCatalog::LoadRig(Index,Next))return false;
+    UStaticMesh* Shell=PartMesh(Next.Body);if(!Shell)return false;
+    Rig=MoveTemp(Next);CarIndex=Index;BestTrace.Reset();Body->EmptyOverrideMaterials();Body->SetStaticMesh(Shell);CockpitTrim->SetStaticMesh(PartMesh(Rig.Cockpit));SteeringWheel->SetStaticMesh(PartMesh(Rig.SteeringWheel));
+    SteeringWheel->SetRelativeLocation(Rig.SteeringWheelAt);
+    for(int32 i=0;i<Wheels.Num();++i){Wheels[i]->SetStaticMesh(Rig.Wheels.IsValidIndex(i)?PartMesh(Rig.Wheels[i].Mesh):nullptr);if(Rig.Wheels.IsValidIndex(i))Uprights[i]->SetRelativeLocation(Rig.Wheels[i].At);}
+    if(Rig.Readouts.Num()>MaxReadouts||Rig.Needles.Num()>MaxNeedles)UE_LOG(LogTemp,Warning,TEXT("Car %d has more dash instruments than can be drawn"),Index);
+    for(int32 i=0;i<FMath::Min(MaxReadouts,Rig.Readouts.Num());++i){const auto& r=Rig.Readouts[i];Readouts[i]->AttachToComponent(r.bOnWheel?static_cast<USceneComponent*>(SteeringWheel):CarRoot.Get(),FAttachmentTransformRules::KeepRelativeTransform);Readouts[i]->SetRelativeLocationAndRotation(r.At,FRotator(r.Pitch,180+r.Yaw,0));Readouts[i]->SetWorldSize(r.Size);}
+    for(int32 i=0;i<MaxNeedles;++i){Needles[i]->SetStaticMesh(Rig.Needles.IsValidIndex(i)?PartMesh(Rig.Needles[i].Mesh):nullptr);if(Rig.Needles.IsValidIndex(i))Needles[i]->SetRelativeLocation(Rig.Needles[i].At);}
+    SteeringWheel->EmptyOverrideMaterials();ShiftLit=-1;
+    CockpitTrim->EmptyOverrideMaterials();Painted.Reset();
+    for(UStaticMeshComponent* Part:{Body.Get(),CockpitTrim.Get()})for(int32 i=0;i<Part->GetNumMaterials();++i){
+        FLinearColor Color;UMaterialInterface* Material=Part->GetMaterial(i);if(Material&&Material->GetVectorParameterValue(PaintName,Color))Painted.Add(Part->CreateDynamicMaterialInstance(i,Material));
+    }
+    Lamps.Find(*Body);OriginalMaterials.Reset();for(int32 i=0;i<Body->GetNumMaterials();++i)OriginalMaterials.Add(Body->GetMaterial(i));
+    if(Track)Park();SetCamera(View);return true;
+}
+void AOctaneCar::SetTrack(const Simcade::Circuit* Circuit,int32 Course){
+    CourseIndex=Course;Track=Circuit;Ground.Track=Circuit;Autopilot=Simcade::RouteDriver();Autopilot.Track=Circuit;BestTrace.Reset();Field.Load(*Circuit,Course);Park();
+}
+void AOctaneCar::SetPaint(int32 Index){for(auto& Material:Painted)Material->SetVectorParameterValue(PaintName,OctaneCatalog::Paints()[Index].Color);}
+void AOctaneCar::Park(){Field.Alone(CarIndex);PlaceAt(GridStation);}
+bool AOctaneCar::SupportsClose() const {
+    if(CarIndex==INDEX_NONE)return false;
+    const auto Kind=Race::KindOf(TCHAR_TO_UTF8(OctaneCatalog::Cars()[CarIndex].Key));
+    return Kind==Race::Kind::McLaren||Kind==Race::Kind::Polo2009||Race::IsRally(Kind);
+}
+void AOctaneCar::CycleCamera(){SetCamera(View==EOctaneCamera::Cockpit?EOctaneCamera::Chase:View==EOctaneCamera::Chase?EOctaneCamera::Close:EOctaneCamera::Cockpit);}
+void AOctaneCar::SetCamera(EOctaneCamera Camera){
+    if(Camera==EOctaneCamera::Close&&!SupportsClose())Camera=EOctaneCamera::Cockpit;
+    View=Camera;ResetDrivingCamera();const bool bInside=View==EOctaneCamera::Cockpit,bDetail=bInside&&CockpitTrim->GetStaticMesh()&&HiddenExterior;
+    CockpitCamera->SetActive(bInside);ChaseCamera->SetActive(View==EOctaneCamera::Chase||View==EOctaneCamera::Close);BeautyCamera->SetActive(View==EOctaneCamera::Beauty);
+    CockpitTrim->SetVisibility(bDetail);SteeringWheel->SetVisibility(bInside);WheelDisplay->SetVisibility(bInside&&Rig.bWheelDisplay);
+    for(int32 i=0;i<MaxReadouts;++i)Readouts[i]->SetVisibility(bInside&&Rig.Readouts.IsValidIndex(i));
+    for(auto& Needle:Needles)Needle->SetVisibility(bInside);
+    if(bInside&&GetWorld()){NumbersDrawn=-1;DrawInstruments();}
+    for(int32 i=0;i<OriginalMaterials.Num();++i){
+        UMaterialInterface* Material=OriginalMaterials[i];if(!Material)continue;const FString Name=Material->GetBaseMaterial()->GetName();
+        if(Rig.HiddenInCockpit.Contains(Name))Body->SetMaterial(i,bDetail?HiddenExterior.Get():Material);
+    }
+}
+void AOctaneCar::SetExposure(const FCameraExposure& e){
+    for(UCameraComponent* Camera:{CockpitCamera.Get(),ChaseCamera.Get(),BeautyCamera.Get()}){
+        // Fixed at night too: every lamp and effect is as strong as this camera needs, and an automatic one would turn night into day.
+        auto& p=Camera->PostProcessSettings;p.AutoExposureMethod=AEM_Manual;p.AutoExposureBias=e.Bias;
+        // Lamps need a wider glow at night, and dark corners must stay readable.
+        p.BloomIntensity=e.bNight?.5f:.35f;p.LocalExposureShadowContrastScale=e.bNight?.68f:.78f;
+    }
+}
+void AOctaneCar::SetBeautyShot(const FVector& Location,const FVector& Target,float FieldOfView,bool bCut){
+    ShotLocation=Location;ShotTarget=Target;ShotFov=FieldOfView;if(bCut){EyeLocation=Location;EyeTarget=Target;EyeFov=FieldOfView;}
+}
+FRacePose AOctaneCar::ReadPose() const {
+    if(bFun)return Field.Drawn(0,1);
+    const auto& c=Sim.Chassis;const FVector Forward=ToUnreal(c.DirToWorld({0,0,-1})),Up=ToUnreal(c.DirToWorld({0,1,0}));
+    const FVector Origin=ToUnreal(c.Position())*100.-Up*Sim.Car.NominalClearance*100.-Forward*Rig.AxleMidpoint;
+    return {Origin,FRotationMatrix::MakeFromXZ(Forward,Up).ToQuat()};
+}
+void AOctaneCar::PlaceAt(int32 Station,double Speed){
+    bFun=bWantsFun||!OctaneCatalog::HasSimcade(CarIndex,CourseIndex);
+    Ground.Hint=RouteHint=Station;Autopilot.Reset();Filter=Simcade::InputFilter();
+    static constexpr const char* Setups[]={"","tarmac","gravel","snow"}; // the first one picks by road
+    Sim.Configure(Simcade::PresetFor(TCHAR_TO_UTF8(OctaneCatalog::Cars()[CarIndex].Key),Setups[CarSetup],Track->Road));
+    Sim.ResetOnSurface(Track->Point(Station),Track->Rotation(Station),Ground,Speed);
+    Field.Sim.Stand(Field.Player(),Race::FromCircuit(*Track,Station*Track->Step),0,Speed);Field.Settle();Field.Remember();
+    Accumulator=StuckSeconds=0;PreviousAlong=Station*Track->Step;bStraightAeroRequest=false;ResetDrivingCamera();Jolt=0;LastTravel=Field.Player().Yaw;Dash=FDash();ReadDash();
+    Previous=Current=ReadPose();DrawRig(1);
+}
+/** Moves the Simcade car to where the race model lined the player up. */
+void AOctaneCar::PlaceOnGrid(){
+    const Race::Racer& p=Field.Player();const double Along=Field.Along(p);const int32 Station=int32(Along/Track->Step);const Simcade::Quat q=Track->Rotation(Station);
+    const Race::GridSlot Slot{p.S,p.Lat};PlaceAt(Station);Field.Sim.Stand(Field.Player(),Slot.S,Slot.Lat);Field.Settle();Field.Remember();
+    Sim.ResetOnSurface(Track->Point(Station)+q.Rotate({Slot.Lat,0,0}),q,Ground);PreviousAlong=Along;Previous=Current=ReadPose();DrawRig(1);
+}
+void AOctaneCar::StartRace(const FOctaneSettings& Settings,uint32 Seed){
+    CarSetup=Settings.Setup;Ground.bWet=Autopilot.bWet=Settings.Weather!=0;
+    const double Best=Lap.Best;Lap=FLapBoard();Lap.Best=Best;History.Reset();Trace.Reset();Ticks=0;
+    SimulatedSeconds=PeakKmh=MaxLateral=0;BarrierContacts=0;SinceImpact=1e9;bFun=bWantsFun||!OctaneCatalog::HasSimcade(CarIndex,CourseIndex);
+    // The live gap only makes sense against a lap in the same driving mode.
+    const int32 Mode=bFun?0:Settings.Mode;if(Mode!=TraceMode)BestTrace.Reset();TraceMode=Mode;
+    Field.LineUp(CarIndex,Settings,Settings.LapCount(),!bFun,Seed);PlaceOnGrid();Lap.Distance=Field.Distance(Field.Player());bRunning=true;bLocked=true;
+}
+void AOctaneCar::Recover(){
+    const int32 Station=RouteHint;auto& Racer=Field.Player();PlaceAt(Station);Lap.bClean=false;Field.Sim.Checked.Relocate(Racer.S,true);
+    Field.Sim.Events.push_back({Race::Event::Type::Rescue,0,-1,Racer.Pos});
+}
+
+Simcade::Controls AOctaneCar::ReadControls(Simcade::AnalogSources& Analog) const {
+    Simcade::Controls In;const auto* Player=Cast<APlayerController>(GetController());if(!Player)return In;
+    const auto Any=[Player](std::initializer_list<FKey> Keys){for(const FKey& k:Keys)if(Player->IsInputKeyDown(k))return true;return false;};
+    const double Gas=Player->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis),Stop=Player->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis),Stick=Player->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
+    const bool bGas=Any({EKeys::W,EKeys::Up}),bStop=Any({EKeys::S,EKeys::Down}),bLeft=Any({EKeys::A,EKeys::Left}),bRight=Any({EKeys::D,EKeys::Right});
+    Analog.bThrottle=!bGas&&Gas>.02;Analog.bBrake=!bStop&&Stop>.02;Analog.bSteer=!bLeft&&!bRight&&FMath::Abs(Stick)>.09;
+    In.Throttle=bGas?1:Gas;In.Brake=bStop?1:Stop;In.Steer=bLeft||bRight?double(bRight)-double(bLeft):Analog.bSteer?Stick:0;
+    In.Handbrake=Any({EKeys::SpaceBar,EKeys::Gamepad_FaceButton_Bottom})?1:0;return In;
+}
+void AOctaneCar::Advance(){
+    if(bFun)AdvanceFun();else AdvanceSimcade();
+    ReadDash();const Race::Racer& Me=Field.Player();MaxLateral=FMath::Max(MaxLateral,FMath::Abs(Me.Lat));PeakKmh=FMath::Max(PeakKmh,Dash.SpeedKmh());
+    if(bLocked)return;
+    SimulatedSeconds+=Simcade::StepSeconds;SinceImpact+=Simcade::StepSeconds;Lap.bSelfDriven|=bAutopilot;TimeLap(Field.Along(Me),TookLap());AddSample();
+}
+/** The race model decides when a lap counts: the car must pass every sector. */
+bool AOctaneCar::TookLap() const {
+    for(size_t i=EventMark;i<Field.Sim.Events.size();++i)if(Field.Sim.Events[i].What==Race::Event::Type::Lap&&!Field.Sim.Events[i].A)return true;return false;
+}
+void AOctaneCar::AdvanceFun(){
+    auto& Game=Field.Sim;EventMark=Game.Events.size();if(bLocked)return;
+    Simcade::AnalogSources Analog;Simcade::Controls In=bAutopilot?Simcade::Controls():ReadControls(Analog);if(Script){In.Throttle=Script->Throttle;In.Brake=Script->Brake;In.Steer=Script->Steer;In.Handbrake=Script->bHandbrake;}const bool bHand=In.Handbrake>0;
+    if(bHand&&!bWasHandbrake)Game.Kick();bWasHandbrake=bHand;
+    Game.bAssist=bAutopilot;Game.Step(Simcade::StepSeconds,{In.Throttle,In.Brake,In.Steer,bHand});RouteHint=int32(Field.Along(Field.Player())/Track->Step);
+    Dash.Throttle=In.Throttle;Dash.Brake=In.Brake;Dash.Steer=In.Steer;
+    if(bAutopilot||Game.bFinished){const auto Own=Game.SelfDrive();Dash.Throttle=Own.Throttle;Dash.Brake=Own.Brake;Dash.Steer=Own.Steer;}
+    for(size_t i=EventMark;i<Game.Events.size();++i){const auto& e=Game.Events[i];if(e.What==Race::Event::Type::Crash&&(!e.A||!e.B)){BarrierContacts+=e.B<0;LastImpact=e.Force;SinceImpact=0;}}
+    if(NeedsRescue(In))Recover();
+}
+void AOctaneCar::AdvanceSimcade(){
+    using namespace Simcade;
+    auto& Game=Field.Sim;EventMark=Game.Events.size();Controls In;
+    if(bLocked)In.Brake=1;
+    else if(bAutopilot){
+        In=Autopilot.Drive(Sim);const double Room=Race::SpeedBehind(Game,*Track,Ground.bWet)-Sim.ForwardSpeed();
+        // Ease off before the speed of the car ahead is reached; an on/off throttle upsets the car in traffic.
+        In.Throttle=FMath::Min(In.Throttle,Simcade::Clamp(.3+Room*.25,0,1));if(Room<-1)In.Brake=FMath::Max(In.Brake,Simcade::Clamp((-Room-1)*.2,0,1));
+    }else{
+        AnalogSources Analog;In=ReadControls(Analog);
+        // Same rule as the web game: braking, steering or sliding closes the flaps and clears the request.
+        if(In.Brake>.08||FMath::Abs(In.Steer)>.15||FMath::Abs(Sim.SideslipDeg())>5)bStraightAeroRequest=false;
+        In.bStraightAero=bStraightAeroRequest;In=Filter.Update(In,Sim,Analog,StepSeconds);
+    }
+    if(bLocked)In.bAllowReverse=false;
+    const Race::RigidState Before=FOctaneRace::StateOf(Sim);
+    Sim.Step(In,Ground);
+    if(!Sim.IsHealthy()){UE_LOG(LogTemp,Error,TEXT("Unstable vehicle state at station %d; recovering"),RouteHint);Recover();return;}
+    const BarrierHit Hit=ResolveBarrier(*Track,Sim,RouteHint);
+    if(Hit.bHit){++BarrierContacts;if(Hit.ImpactSpeed>1.5){LastImpact=Hit.ImpactSpeed;SinceImpact=0;}}
+    const Vec3 At=Sim.Chassis.Position();RouteHint=Track->Locate(-At.Z,At.X,RouteHint).Index;if(bLocked)return;
+    for(const auto& Push:Game.StepAround(StepSeconds,Before,FOctaneRace::StateOf(Sim),Sim.ForwardSpeed(),-Sim.SideslipDeg()*DegToRad)){
+        Sim.Chassis.ApplyImpulse(Push.Impulse,Push.Point);Sim.Chassis.Com=Sim.Chassis.Com+Push.Correction;if(Push.ImpactSpeed>1.5){LastImpact=Push.ImpactSpeed;SinceImpact=0;}
+    }
+    Race::Racer& Me=Field.Player();Me.bScraping=Hit.bHit;Me.Braking=In.Brake;
+    if(Hit.bHit&&Race::IsNewImpact(Me.Body,Me.Lat<0?Race::LeftWall:Race::RightWall,Game.Time)&&Hit.ImpactSpeed>1)
+        Game.Events.push_back({Race::Event::Type::Crash,0,-1,Hit.Point,Game.Road.Right[Me.Idx]*Simcade::Sign(Me.Lat),Hit.ImpactSpeed});
+    if(NeedsRescue(In))Recover();
+}
+/** On its roof, or pushing against something without moving. Same delays as the web game. */
+bool AOctaneCar::NeedsRescue(const Simcade::Controls& In){
+    const bool bOver=!bFun&&Sim.Chassis.DirToWorld({0,1,0}).Y<.35,bStuck=FMath::Abs(Dash.Speed)<1&&(bAutopilot||In.Throttle>.5)&&!Field.Sim.bFinished&&SimulatedSeconds>4;
+    StuckSeconds=bOver||bStuck?StuckSeconds+Simcade::StepSeconds:0;return StuckSeconds>(bOver?RolloverLimit:StuckLimit);
+}
+void AOctaneCar::ReadDash(){
+    if(!bFun){
+        Dash.Speed=Sim.ForwardSpeed();Dash.Rpm=Sim.Drive.Rpm;Dash.MaxRpm=Sim.Car.MaxRpm;Dash.ShiftRpm=Sim.Car.ShiftUpRpm;Dash.Gear=Sim.Drive.Gear;Dash.Gears=int32(Sim.Car.Gears.size());
+        Dash.Throttle=Sim.Input.Throttle;Dash.Brake=Sim.Input.Brake;Dash.Steer=Sim.Input.Steer;Dash.LateralG=Sim.LateralG();Dash.LongitudinalG=Sim.LongitudinalG();Dash.YawRate=-Sim.Chassis.Omega.Y;return;
+    }
+    // The Fun model has no forces, so the accelerations come from how speed and direction changed.
+    const Race::Racer& p=Field.Player();const double Travel=p.Yaw+p.Drift(),Turn=FMath::FindDeltaAngleRadians(LastTravel,Travel)/Simcade::StepSeconds,k=.12;
+    Dash.LongitudinalG+=(FMath::Clamp((p.Speed-Dash.Speed)/Simcade::StepSeconds/9.81,-6.,6.)-Dash.LongitudinalG)*k;Dash.LateralG+=(FMath::Clamp(-Turn*p.Speed/9.81,-6.,6.)-Dash.LateralG)*k;Dash.YawRate+=(FMath::Clamp(-Turn,-4.,4.)-Dash.YawRate)*k;
+    LastTravel=Travel;Dash.Speed=p.Speed;Dash.Gears=p.V.Gears;Dash.Gear=p.Speed<-.4?-1:FMath::Max(1,Race::GearFor(p.V,p.Speed));Dash.Rpm=Race::RpmOf(p.Model,Race::EngineRev(p.V,p.Speed));Dash.MaxRpm=Race::RpmOf(p.Model,1);Dash.ShiftRpm=Dash.MaxRpm*.95;
+}
+void AOctaneCar::AddSample(){
+    if(++Ticks%FTelemetryHistory::TicksPerSample==0)
+        History.Add({float(SimulatedSeconds),float(Dash.SpeedKmh()),float(Dash.Rpm),float(Dash.Throttle),float(Dash.Brake),float(Dash.Steer),float(Dash.LateralG),float(Dash.LongitudinalG)});
+}
+void AOctaneCar::TimeLap(double Along,bool bLapDone){
+    const double Length=Track->Length,Step=Along-PreviousAlong;PreviousAlong=Along;
+    Lap.Distance+=Step-Length*FMath::RoundToDouble(Step/Length);Lap.Current+=Simcade::StepSeconds;Lap.SincePassedLine+=Simcade::StepSeconds;
+    const int32 Mark=int32(Lap.Distance/TraceStep);
+    while(Lap.Distance>=0&&Trace.Num()<=Mark)Trace.Add(float(Lap.Current));
+    Lap.bHasDelta=BestTrace.IsValidIndex(Mark);if(Lap.bHasDelta)Lap.Delta=Lap.Current-BestTrace[Mark];
+    const bool bCounts=Lap.bClean&&!Lap.bSelfDriven;const int32 Sector=FMath::Clamp(int32(Lap.Distance/Length*FLapBoard::Sectors),0,FLapBoard::Sectors);
+    if(Sector>Lap.Sector){
+        const double Split=Lap.Current-Lap.SectorStart;Lap.SectorTime[Lap.Sector]=Split;Lap.SectorStart=Lap.Current;
+        double& Best=Lap.BestSector[Lap.Sector];if(bCounts&&(Best==0||Split<Best))Best=Split;Lap.Sector=Sector;
+    }
+    if(!bLapDone)return;
+    Lap.Last=Lap.Current;Lap.bNewBest=bCounts&&(Lap.Best==0||Lap.Last<Lap.Best);
+    if(Lap.bNewBest)Lap.Best=Lap.Last;
+    if(bCounts&&(BestTrace.IsEmpty()||Lap.Last<BestTrace.Last()))BestTrace=Trace;
+    ++Lap.Lap;Lap.Distance=Field.Distance(Field.Player());Lap.Current=Lap.SectorStart=Lap.SincePassedLine=0;Lap.Sector=0;Lap.bClean=true;Lap.bSelfDriven=false;Trace.Reset();
+}
+/** What the driver reads: numbers on the wheel or dash screen and the needles of round dials. */
+FString AOctaneCar::ReadoutText(const FString& Shows,const FString& Gear,const FString& Speed) const {
+    const auto Time=[](double s){return s>0?FString::Printf(TEXT("%d:%06.3f"),int32(s/60),FMath::Fmod(s,60.)):FString(TEXT("-:--.---"));};
+    if(Shows==TEXT("gear"))return Gear;if(Shows==TEXT("speed"))return Speed;if(Shows==TEXT("last"))return Time(Lap.Last);if(Shows==TEXT("best"))return Time(Lap.Best);
+    if(Shows==TEXT("lap"))return FString::FromInt(Lap.Lap);if(Shows==TEXT("delta"))return Lap.bHasDelta?FString::Printf(TEXT("%+.2f"),Lap.Delta):FString(TEXT("--"));
+    if(Shows==TEXT("place")){const std::vector<int> Order=Field.Sim.Order();for(size_t i=0;i<Order.size();++i)if(!Field.Sim.Racers[Order[i]].Index)return FString::Printf(TEXT("%d/%d"),int32(i+1),int32(Order.size()));return FString();}
+    return FString::FromInt(FMath::RoundToInt32(Dash.Rpm/10)*10);
+}
+void AOctaneCar::DrawInstruments(){
+    for(int32 i=0;i<FMath::Min(MaxNeedles,Rig.Needles.Num());++i){
+        const auto& n=Rig.Needles[i];const double Reading=n.Shows==TEXT("rpm")?Dash.Rpm:FMath::Abs(Dash.SpeedKmh());
+        Needles[i]->SetRelativeRotation(FQuat(n.Axis,FMath::DegreesToRadians(n.Sweep*FMath::Clamp(Reading/n.Max,0.,1.05))));
+    }
+    // Shift lights: green, red, then blue at the best moment to change up.
+    static const TPair<const TCHAR*,double> Lights[]={{TEXT("ShiftGreen"),.84},{TEXT("ShiftRed"),.91},{TEXT("ShiftBlue"),.97}};int32 Lit=0;for(const auto& l:Lights)Lit+=Dash.Rpm>=l.Value*Dash.ShiftRpm;
+    if(const int32 Off=SteeringWheel->GetMaterialIndex(TEXT("LedOff"));Off!=INDEX_NONE&&Lit!=ShiftLit){
+        ShiftLit=Lit;for(int32 i=0;i<3;++i)if(const int32 Slot=SteeringWheel->GetMaterialIndex(Lights[i].Key);Slot!=INDEX_NONE)SteeringWheel->SetMaterial(Slot,i<Lit?nullptr:SteeringWheel->GetMaterial(Off));
+    }
+    // Real displays refresh a few times a second; numbers that change every frame smear.
+    const double Now=GetWorld()->GetTimeSeconds();if(Now-NumbersDrawn<.25&&Now>=NumbersDrawn&&Dash.Gear==GearDrawn)return;
+    NumbersDrawn=Now;GearDrawn=Dash.Gear;
+    const FString Gear=Dash.Gear<0?TEXT("R"):Dash.Gear==0?TEXT("N"):FString::FromInt(Dash.Gear),Speed=FString::FromInt(FMath::RoundToInt32(FMath::Abs(Dash.SpeedKmh())*(bMph?MphPerKmh:1)));
+    if(Rig.bWheelDisplay)WheelDisplay->SetText(FText::FromString(Gear+TEXT("  ")+Speed));
+    for(int32 i=0;i<FMath::Min(MaxReadouts,Rig.Readouts.Num());++i){
+        Readouts[i]->SetText(FText::FromString(ReadoutText(Rig.Readouts[i].Shows,Gear,Speed)));
+    }
+}
+void AOctaneCar::DrawRig(double Alpha){
+    const FVector Location=FMath::Lerp(Previous.Location,Current.Location,Alpha);const FQuat Rotation=FQuat::Slerp(Previous.Rotation,Current.Rotation,Alpha);
+    SetActorLocationAndRotation(Location,Rotation,false);const Race::Racer& Me=Field.Player();
+    const double Steer=bFun?Me.WheelAngle:(Sim.Tyres[0].Steer+Sim.Tyres[1].Steer)*.5;Lamps.Set(Me.Braking,Night);
+    // From the driver's seat the body must stay fixed to the cockpit parts.
+    Body->SetRelativeTransform(bFun&&View!=EOctaneCamera::Cockpit?OctaneRig::LeanOf(Me,Rig.Size.Z):FTransform::Identity);
+    SteeringWheel->SetRelativeRotation(FQuat(FRotator(Rig.SteeringWheelTilt,0,0))*FQuat(FRotator(0,0,FMath::RadiansToDegrees(Steer)*Rig.SteeringWheelRatio)));
+    if(View==EOctaneCamera::Cockpit)DrawInstruments();
+    if(bFun){for(int32 i=0;i<FMath::Min(Wheels.Num(),Rig.Wheels.Num());++i)OctaneRig::PlaceWheel(*Uprights[i],*Wheels[i],Rig.Wheels[i],Me);return;}
+    const FTransform Pose(Current.Rotation,Current.Location);
+    for(int32 i=0;i<FMath::Min(Wheels.Num(),Rig.Wheels.Num());++i){
+        // The art decides where a wheel sits; the physics moves it up and down on its spring.
+        const auto& w=Sim.Tyres[i];FVector Hub=Rig.Wheels[i].At;Hub.Z=Pose.InverseTransformPosition(ToUnreal(Sim.Hub(i))*100.).Z;
+        Uprights[i]->SetRelativeLocationAndRotation(Hub,FRotator(0,FMath::RadiansToDegrees(w.Steer),Rig.Wheels[i].Lean));
+        Wheels[i]->SetRelativeRotation(FRotator(-FMath::RadiansToDegrees(FMath::Fmod(w.Spin,2*UE_DOUBLE_PI)),0,0));
+    }
+}
+void AOctaneCar::DrawCameras(double DeltaSeconds){
+    const auto Ease=[DeltaSeconds](double Rate){return 1-FMath::Exp(-DeltaSeconds*Rate);};
+    if(View==EOctaneCamera::Beauty){
+        BeautyTime+=DeltaSeconds;const double k=Ease(2.2);
+        EyeLocation=FMath::Lerp(EyeLocation,ShotLocation,k);EyeTarget=FMath::Lerp(EyeTarget,ShotTarget,k);EyeFov=FMath::Lerp(EyeFov,ShotFov,float(k));
+        const FVector Eye=(EyeLocation-EyeTarget).RotateAngleAxis(3.5*FMath::Sin(BeautyTime*.16),FVector::UpVector)+EyeTarget;
+        BeautyCamera->SetRelativeLocationAndRotation(Eye,(EyeTarget-Eye).Rotation());BeautyCamera->SetFieldOfView(EyeFov);
+        auto& p=BeautyCamera->PostProcessSettings;p.DepthOfFieldFstop=2.8f;p.CameraShutterSpeed=250.f*FMath::Square(8.f/2.8f);p.bOverride_DepthOfFieldFocalDistance=true;
+        p.bOverride_LumenFinalGatherQuality=true;p.LumenFinalGatherQuality=1.5f;p.bOverride_LumenReflectionQuality=true;p.LumenReflectionQuality=1.5f; // still shots can afford it
+        // wider lens, faster shutter: same brightness
+        p.DepthOfFieldFocalDistance=float((Eye-EyeTarget).Size()-60);return;
+    }
+    using namespace OctaneDrivingCamera;
+    const Race::Racer& Me=Field.Player();const auto& v=Me.V;
+    const bool McLaren=Me.Model==Race::Kind::McLaren,Rally=Race::IsRally(Me.Model);
+    const bool Sedan=Me.Model==Race::Kind::Mazda6||Me.Model==Race::Kind::Polo2009;
+    const double vr=Clamp(std::abs(Dash.Speed)/std::max(1.,v.Top),0.,1.);
+    const FVector Origin=GetActorLocation(),Forward=GetActorForwardVector(),Right=GetActorRightVector();
+    const double Pitch=std::atan2(Forward.Z,std::hypot(Forward.X,Forward.Y));
+    const double Yaw=-std::atan2(Forward.Y,Forward.X);
+    const double Roll=std::asin(Clamp(Right.Z/std::max(.0001,std::cos(Pitch)),-1.,1.));
+    const double Drift=bFun?Me.Drift():-Sim.SideslipDeg()*Simcade::DegToRad;
+    const double CameraPitch=McLaren?-.189:Sedan?-.162:-.153;
+    const double Impact=FMath::Max(Field.Sim.Shake,Jolt);
+    Jolt*=std::exp(-DeltaSeconds*7);
+    const double t=SimulatedSeconds;
+    const double blend=Blend(CameraSettings,DeltaSeconds);
+    Angles Stable{Pitch,Yaw,Roll};
+    if(!bFun){
+        const auto Feedback=CameraFeedback(Dash.LateralG,Dash.LongitudinalG,Sim.Chassis.LocalAcceleration.Y/9.81,CameraSettings,Impact,t);
+        Stable=StabilizedAngles(Stable,Sim.Chassis.Velocity,Feedback,CameraPitch);
+        const FVector Target=OctaneSpace::Point(Feedback.Seat*.25);
+        if(!bSdkCameraActive||CameraSettings.Shake==0)SeatOffset=Target;
+        else SeatOffset=FMath::Lerp(SeatOffset,Target,blend);
+    }
+    const auto WebRotation=[](Angles a){const auto q=Rotation(a);return FRotationMatrix::MakeFromXZ(OctaneSpace::Direction(q.Rotate({0,0,-1})),OctaneSpace::Direction(q.Rotate({0,1,0}))).ToQuat();};
+    const auto Fov=[&](UCameraComponent* camera,double degrees){
+        FVector2D Size(16,9);if(GEngine&&GEngine->GameViewport)GEngine->GameViewport->GetViewportSize(Size);
+        const double Aspect=Size.Y>0?Size.X/Size.Y:16./9.;
+        camera->SetFieldOfView(float(HorizontalFov(degrees,Aspect)));
+    };
+    if(View==EOctaneCamera::Cockpit){
+        bChaseActive=false;
+        FVector Eye;FQuat Orientation;
+        if(!bFun){
+            Eye=GetActorTransform().TransformPosition(Rig.Eye+SeatOffset);
+            const FQuat Target=WebRotation(Stable);
+            CameraOrientation=bSdkCameraActive?FQuat::Slerp(CameraOrientation,Target,blend):Target;
+            bSdkCameraActive=true;Orientation=CameraOrientation;
+        }else{
+            const double Heading=Yaw+Drift*(Rally?.16:.34);
+            const FVector Flat(std::cos(Yaw),-std::sin(Yaw),0),Side(std::sin(Yaw),std::cos(Yaw),0);
+            Eye=Origin+Flat*Rig.Eye.X+Side*Rig.Eye.Y+FVector(0,0,Rig.Eye.Z);
+            Eye.Z+=Me.Body.Compression*(McLaren||Rally?100.:74.);
+            Eye.Z+=std::sin(t*13.7)*(McLaren||Rally?.2:.9)*vr;
+            if(Field.Sim.Rule.bGravel)Eye.Z+=.7*vr*(std::sin(Me.S*1.7)+std::sin(Me.S*2.13));
+            Eye.Y+=(FMath::FRand()-.5)*Impact*22;Eye.Z+=(FMath::FRand()-.5)*Impact*22;
+            const FRotator Lean=OctaneRig::LeanOf(Me,Rig.Size.Z).GetRotation().Rotator();
+            const double BodyPitch=FMath::DegreesToRadians(Lean.Pitch),BodyRoll=-FMath::DegreesToRadians(Lean.Roll);
+            const double Slope=McLaren?Me.Body.Pitch+BodyPitch-.189:Rally?Me.Body.Pitch+BodyPitch-.153:Me.Body.Pitch*.85-(Sedan?.162:0);
+            Orientation=WebRotation({Slope,Heading,-Me.Steer*vr*.05+BodyRoll*.55+(FMath::FRand()-.5)*Impact*.03});
+        }
+        CockpitCamera->SetWorldLocationAndRotation(Eye,Orientation);
+        Fov(CockpitCamera.Get(),CockpitFov(McLaren,Sedan,Rally,!bFun,vr));return;
+    }
+    // Same world-space orbit and look-at point as the web camera; a chase view
+    // never inherits the chassis roll or pitch, including when countersteering.
+    const bool Close=View==EOctaneCamera::Close;
+    const auto Frame=ChaseFraming(Close,v.Mass,v.WheelRear,Me.Model==Race::Kind::Duck,Me.Model==Race::Kind::Comet||Me.Model==Race::Kind::Manta,vr,Drift);
+    const double Travel=bFun?Yaw+Drift:Stable.Yaw;
+    FVector Fwd(std::cos(Travel),-std::sin(Travel),0);
+    const FVector Desired=-Fwd*Frame.Distance*100+FVector(0,0,Frame.Height*100);
+    if(!bChaseActive||(bFun&&FVector::Dist(ChaseOffset,Desired)>350)){ChaseOffset=Desired;bChaseActive=true;}
+    ChaseOffset=FMath::Lerp(ChaseOffset,Desired,bFun?1-std::exp(-10*DeltaSeconds):blend);
+    if(!bFun){
+        FVector Horizontal(ChaseOffset.X,ChaseOffset.Y,0);
+        if(Horizontal.SizeSquared()>10){Horizontal=Horizontal.GetSafeNormal()*Frame.Distance*100;ChaseOffset.X=Horizontal.X;ChaseOffset.Y=Horizontal.Y;Fwd=-Horizontal.GetSafeNormal();}
+    }
+    FVector Eye=Origin+ChaseOffset;
+    Eye.Z-=Frame.Distance*100*(bFun?Me.Body.Pitch:Pitch)*(bFun?.72:.15);
+    Eye.Z+=Me.Body.Clearance*18.;
+    if(!bFun){Eye+=GetActorQuat().RotateVector(SeatOffset);bSdkCameraActive=true;}
+    const FVector Aim=Origin+Fwd*310+FVector(0,0,Frame.AimHeight*100);
+    ChaseCamera->SetWorldLocationAndRotation(Eye,FRotationMatrix::MakeFromXZ(Aim-Eye,FVector::UpVector).ToQuat());
+    Fov(ChaseCamera.Get(),Frame.VerticalFov);
+
+}
+void AOctaneCar::Tick(float DeltaSeconds){
+    Super::Tick(DeltaSeconds);
+    if(!Track||CarIndex==INDEX_NONE)return;
+    if(bRunning){
+        Accumulator+=FMath::Min(double(DeltaSeconds),MaxFrameSeconds);
+        for(int32 i=0;Accumulator>=Simcade::StepSeconds&&i<MaxTicksPerFrame;++i){Previous=Current;Field.Remember();Advance();Field.Settle();Current=ReadPose();Accumulator-=Simcade::StepSeconds;}
+        DrawRig(GetAlpha());
+    }
+    DrawCameras(DeltaSeconds);
+}
+
+void AOctaneCar::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult){
+    Super::CalcCamera(DeltaTime,OutResult);
+    // Three.js setViewOffset(aspect,1,0,-.108,aspect,1): raise the lens
+    // centre by 10.8% of the frame without tilting the McLaren driver's head.
+    if(View==EOctaneCamera::Cockpit&&CarIndex!=INDEX_NONE&&FCString::Strcmp(OctaneCatalog::Cars()[CarIndex].Key,TEXT("mclaren"))==0)
+        OutResult.OffCenterProjectionOffset.Y=.216;
+}

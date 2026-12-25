@@ -1,66 +1,72 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
-#include "GameFramework/Pawn.h"
-#include "GameFramework/HUD.h"
-#include "OctaneDrive.h"
+#include "OctaneTypes.h"
+#include "UI/Screens.h"
 #include "OctaneGameMode.generated.h"
 
-class UCameraComponent;
-class UStaticMeshComponent;
-class USceneComponent;
-class UTextRenderComponent;
-class UMaterialInterface;
+class AOctaneCar;
+class AOctaneEffects;
+class AOctaneItems;
+class AOctaneWeather;
+class AOctaneRival;
+class FOctaneFilm;
+class APlayerController;
+class FOctaneQA;
+class SOctaneOverlay;
+class UOctaneSession;
+class UOctaneMirrors;
 
-UCLASS()
-class AOctaneCar : public APawn {
-    GENERATED_BODY()
-public:
-    AOctaneCar();
-    virtual void BeginPlay() override;
-    virtual void Tick(float DeltaSeconds) override;
-    double GetSpeed() const { return Drive.Speed*3.6; }
-    double GetRpm() const { return Drive.Rpm; }
-    int32 GetGear() const { return Drive.Gear; }
-    double GetLapTime() const { return LapTime; }
-    int32 GetLaps() const { return Laps; }
-    bool IsCockpit() const { return bCockpit; }
-private:
-    UPROPERTY() TObjectPtr<USceneComponent> CarRoot;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> SteeringWheel;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> CockpitTrim;
-    UPROPERTY() TObjectPtr<UMaterialInterface> HiddenExterior;
-    UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> OriginalMaterials;
-    UPROPERTY() TObjectPtr<UTextRenderComponent> WheelDisplay;
-    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Uprights;
-    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Wheels;
-    UPROPERTY() TObjectPtr<UCameraComponent> CockpitCamera;
-    UPROPERTY() TObjectPtr<UCameraComponent> ChaseCamera;
-    Octane::State Drive;
-    double Accumulator=0, LapTime=0, PreviousAlong=0, DistanceComplete=0, CurrentAlong=0;
-    int32 RouteHint=0,Laps=0;
-    bool bCockpit=true,bViewHeld=false,bResetHeld=false;
-    FString PreviewDir;
-    FString PendingPreview;
-    double PreviewDeadline=0;
-    int32 PreviewIndex=0,PreviewSettledFrames=0;
-    void TickPreview();
-    void ApplyView();
-    void StartAtGrid();
-    void Advance(double dt);
-    void DrawRig();
-};
-UCLASS()
-class AOctaneHUD : public AHUD {
-    GENERATED_BODY()
-public:
-    virtual void DrawHUD() override;
-};
+/** Runs the game on the open map: pages, input, start lights, the race and its result. */
 UCLASS()
 class AOctaneGameMode : public AGameModeBase {
     GENERATED_BODY()
 public:
-    AOctaneGameMode();
+    AOctaneGameMode(const FObjectInitializer& Initializer);
+    AOctaneGameMode(FVTableHelper& Helper);
+    virtual ~AOctaneGameMode();
     virtual void StartPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    virtual void Tick(float DeltaSeconds) override;
+
+    void Show(EOctaneScreen Next);
+    void StartRace();
+    /** Plays the opening film, then shows the title page. */
+    void PlayFilm();
+    const FOctaneFilm* GetFilm() const {return Film.Get();}
+    void ApplySettings();void ApplyScreen();void FitResolution(bool bForce);int32 ScreenLines=0,ScreenAsked=INDEX_NONE;
+    AOctaneCar* GetCar() const {return Car;}
+    UOctaneSession& GetSession() const {return *Session;}
+    OctaneUI::FView& GetView() {return View;}
+    /** Skips the five lights; used by the silent checks. */
+    void Go();
+private:
+    UPROPERTY() TObjectPtr<AOctaneCar> Car;
+    UPROPERTY() TObjectPtr<UOctaneSession> Session;
+    UPROPERTY() TArray<TObjectPtr<AOctaneRival>> Rivals;
+    UPROPERTY() TObjectPtr<AOctaneEffects> Effects;
+    UPROPERTY() TObjectPtr<AOctaneItems> ItemView;
+    UPROPERTY() TObjectPtr<AOctaneWeather> Weather;
+    UPROPERTY() TObjectPtr<UOctaneMirrors> Mirrors;
+    TSharedPtr<SOctaneOverlay> Overlay;TUniquePtr<FOctaneQA> Checks;TUniquePtr<FOctaneFilm> Film;OctaneUI::FView View;
+    TFunction<void()> AfterCover;double Countdown=0;FVector2D LastMouse=FVector2D::ZeroVector;bool bQuitArmed=false;
+
+    void FillItems();
+    void Navigate(APlayerController& Player);
+    void Drive(APlayerController& Player,float DeltaSeconds);
+    void Move(int32 Step);
+    void Change(int32 Step);
+    void ChoosePaint(int32 Index);
+    void Accept();
+    void Back();
+    void OpenCourse(int32 Course,bool bRace);
+    void Cover(TFunction<void()> Then){AfterCover=MoveTemp(Then);}
+    void FrameCar(bool bCut);
+    void EndFilm();
+    void Finish();
+    void SpawnRivals();
+    void Rank();
+    void ShowEvents();
+    void Notice(const FString& Text){View.Notice=Text;View.NoticeAge=0;}
+    void Publish();
 };

@@ -7,30 +7,29 @@ LEVELS=ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 TOOLS=ue.AssetToolsHelpers.get_asset_tools()
 
 
+SUN=(-33.,-128.)     # pitch, yaw: low side light across the main straight
+
+def ensure(cls,label):
+    found=next((a for a in ACTORS.get_all_level_actors() if a.get_actor_label()==label),None)
+    if found is None:
+        found=ACTORS.spawn_actor_from_class(cls,ue.Vector(0,0,0),ue.Rotator(0,0,0));found.set_actor_label(label)
+    return found
+
+def configure(target,**values):
+    for key,value in values.items():target.set_editor_property(key,value)
+
 def apply():
-    actors={a.get_actor_label():a for a in ACTORS.get_all_level_actors()}
-    sun=actors['Octane_Sun'];sun.set_actor_rotation(ue.Rotator(pitch=-48,yaw=-38,roll=0),False)
-    d=sun.get_component_by_class(ue.DirectionalLightComponent)
-    d.set_editor_property('intensity',44000.)
-    d.set_editor_property('temperature',6500.)
-    d.set_editor_property('light_source_angle',1.3)
-    sky=actors['Octane_Sky'].get_component_by_class(ue.SkyLightComponent)
-    sky.set_editor_property('intensity',2.6)
-    sky.set_editor_property('indirect_lighting_intensity',1.15)
-    fog=actors['Octane_Fog'].get_component_by_class(ue.ExponentialHeightFogComponent)
-    fog.set_editor_property('fog_density',.008)
-    cloud=actors.get('Octane_Clouds')
-    if cloud is None:
-        cloud=ACTORS.spawn_actor_from_class(ue.VolumetricCloud,ue.Vector(0,0,0),ue.Rotator(0,0,0))
-        cloud.set_actor_label('Octane_Clouds')
-    component=cloud.get_component_by_class(ue.VolumetricCloudComponent)
-    component.set_editor_property('layer_bottom_altitude',1.7)
-    component.set_editor_property('layer_height',3.0)
-    component.set_editor_property('view_sample_count_scale',.38)
-    component.set_editor_property('shadow_view_sample_count_scale',.32)
+    sun=ensure(ue.DirectionalLight,'Octane_Sun');sun.set_actor_rotation(ue.Rotator(pitch=SUN[0],yaw=SUN[1],roll=0),False)
+    configure(sun.get_component_by_class(ue.DirectionalLightComponent),mobility=ue.ComponentMobility.MOVABLE,intensity=118000.,use_temperature=True,temperature=6600.,atmosphere_sun_light=True,light_source_angle=.6,cast_cloud_shadows=False,contact_shadow_length=.02,volumetric_scattering_intensity=1.)
+    ensure(ue.SkyAtmosphere,'Octane_Atmosphere')
+    configure(ensure(ue.SkyLight,'Octane_Sky').get_component_by_class(ue.SkyLightComponent),mobility=ue.ComponentMobility.MOVABLE,real_time_capture=True,intensity=1.35,indirect_lighting_intensity=1.1)
+    fog=ensure(ue.ExponentialHeightFog,'Octane_Fog');fog.set_actor_location(ue.Vector(0,0,-200),False,False)
+    configure(fog.get_component_by_class(ue.ExponentialHeightFogComponent),fog_density=.0055,fog_height_falloff=.045,enable_volumetric_fog=True,volumetric_fog_scattering_distribution=.45,volumetric_fog_extinction_scale=.7,volumetric_fog_distance=9000.)
+    cloud=ensure(ue.VolumetricCloud,'Octane_Clouds').get_component_by_class(ue.VolumetricCloudComponent)
+    configure(cloud,layer_bottom_altitude=2.6,layer_height=3.2,view_sample_count_scale=.6,shadow_view_sample_count_scale=.4)
     material=E.load_asset('/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst')
     if not material:raise RuntimeError('Missing bundled UE volumetric cloud material')
-    component.set_material(material)
+    cloud.set_material(material)
     if not LEVELS.save_current_level():raise RuntimeError('Could not save calibrated level')
     ue.log('OCTANE_DAYLIGHT_OK')
 
