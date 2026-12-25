@@ -1,18 +1,16 @@
-import {pathToFileURL} from 'node:url';
+// Samples every web course with the web game's own code. The driven routes stay identical.
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {writeFileSync} from 'node:fs';
-const here=dirname(fileURLToPath(import.meta.url));
-const repo=resolve(process.argv[2] ?? resolve(here,'../..'));
-const {COURSES}=await import(pathToFileURL(resolve(repo,'src/tracks/courses.mjs')));
-const {buildTrackData}=await import(pathToFileURL(resolve(repo,'src/tracks/track-data.js')));
-const {createRaceConfig,configureCourse}=await import(pathToFileURL(resolve(repo,'src/race/config.js')));
-const c=createRaceConfig();
-configureCourse(c,COURSES.lake);
-const t=buildTrackData(COURSES.lake,c);
-const rows=t.pos.map((p,i)=>[ -p.z,p.x,p.y,t.cum[i],i>175&&i<386 ? 1 : 0 ]);
-writeFileSync(resolve(here,'../Source/OctaneNative/LakeRoute.inl'),
-  '// Generated from the existing Lakeside GP control points and sampled curve; meters.\n'
-  +'static constexpr double LakeLength = '+t.length.toFixed(8)+';\n'
-  +'static constexpr FRouteSample LakeSamples[] = {\n'+rows.map(r=>'  {'+r.map(x=>x.toFixed(6)).join(', ')+'},').join('\n')+'\n};\n');
-console.log('Route:',rows.length,'samples,',t.length,'m');
+import {fileURLToPath,pathToFileURL} from 'node:url';
+const here=dirname(fileURLToPath(import.meta.url)),repo=resolve(process.argv[2]??resolve(here,'../..'));
+const load=file=>import(pathToFileURL(resolve(repo,file)));
+const [{COURSES},{buildTrackData},{createRaceConfig,configureCourse}]=await Promise.all(['src/tracks/courses.mjs','src/tracks/track-data.js','src/race/config.js'].map(load));
+const out=resolve(here,'../GeneratedInput/routes');mkdirSync(out,{recursive:true});
+for(const [key,course] of Object.entries(COURSES)){
+  const config=createRaceConfig();configureCourse(config,course);const track=buildTrackData(course,config);
+  const {name,setting,width,gravel=false,snow=false,night=false}=course;
+  // Unreal metres: X = -web z, Y = web x, Z = web y; the fourth value is the distance along the lap.
+  const samples=track.pos.map((p,i)=>[-p.z,p.x,p.y,track.cum[i]].map(v=>+v.toFixed(6)));
+  writeFileSync(resolve(out,`${key}.json`),JSON.stringify({key,name,setting,width,gravel,snow,night,length:track.length,jumps:track.jumps,samples}));
+  console.log(`${key}: ${samples.length} samples, ${track.length.toFixed(1)} m`);
+}

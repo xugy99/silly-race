@@ -22,7 +22,7 @@ def usage(mat, name):
     if not ML.has_material_usage(mat,flag): raise RuntimeError(f'{mat.get_name()} missing {name}')
     E.save_asset(mat.get_path_name())
 
-def material(name,base,rough,spec,normal=None,masked=False,instanced=False,nanite=False,uv_window=None,two_sided=False):
+def material(name,base,rough,spec,normal=None,masked=False,instanced=False,nanite=False,uv_window=None,two_sided=False,world_uv=None):
     path=TARGET+'/'+name
     mat=E.load_asset(path) if E.does_asset_exist(path) else None
     if not mat: mat=TOOLS.create_asset(name,TARGET,ue.Material,ue.MaterialFactoryNew())
@@ -40,8 +40,25 @@ def material(name,base,rough,spec,normal=None,masked=False,instanced=False,nanit
     if uv_window:
         # Sample only the chosen region of the photo: no baked sky or lake pixels on 3D mountains.
         scale,offset=uv_window
-        uv=ML.create_material_expression(mat,ue.MaterialExpressionTextureCoordinate,-950,-400)
-        uv.set_editor_property('u_tiling',scale[0]);uv.set_editor_property('v_tiling',scale[1])
+        if world_uv:
+            # Project in metric world XY, not the stretched radial mesh UVs. Fractional repeats remain inside the photo's valid forest band.
+            world=ML.create_material_expression(mat,ue.MaterialExpressionWorldPosition,-1450,-400)
+            mask=ML.create_material_expression(mat,ue.MaterialExpressionComponentMask,-1230,-400)
+            mask.set_editor_property('r',True);mask.set_editor_property('g',True);mask.set_editor_property('b',False);mask.set_editor_property('a',False)
+            ML.connect_material_expressions(world,'',mask,'Input')
+            repeat=ML.create_material_expression(mat,ue.MaterialExpressionConstant2Vector,-1450,-240)
+            repeat.set_editor_property('r',1/world_uv[0]);repeat.set_editor_property('g',1/world_uv[1])
+            projected=ML.create_material_expression(mat,ue.MaterialExpressionMultiply,-1050,-400)
+            ML.connect_material_expressions(mask,'',projected,'A');ML.connect_material_expressions(repeat,'',projected,'B')
+            frac=ML.create_material_expression(mat,ue.MaterialExpressionFrac,-850,-400)
+            ML.connect_material_expressions(projected,'',frac,'Input')
+            crop=ML.create_material_expression(mat,ue.MaterialExpressionConstant2Vector,-1050,-240)
+            crop.set_editor_property('r',scale[0]);crop.set_editor_property('g',scale[1])
+            uv=ML.create_material_expression(mat,ue.MaterialExpressionMultiply,-675,-400)
+            ML.connect_material_expressions(frac,'',uv,'A');ML.connect_material_expressions(crop,'',uv,'B')
+        else:
+            uv=ML.create_material_expression(mat,ue.MaterialExpressionTextureCoordinate,-950,-400)
+            uv.set_editor_property('u_tiling',scale[0]);uv.set_editor_property('v_tiling',scale[1])
         bias=ML.create_material_expression(mat,ue.MaterialExpressionConstant2Vector,-950,-230)
         bias.set_editor_property('r',offset[0]);bias.set_editor_property('g',offset[1])
         add=ML.create_material_expression(mat,ue.MaterialExpressionAdd,-675,-400)

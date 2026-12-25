@@ -10,15 +10,23 @@ IN=ROOT/'GeneratedInput'
 E=ue.EditorAssetLibrary
 TOOLS=ue.AssetToolsHelpers.get_asset_tools()
 ACTORS=ue.get_editor_subsystem(ue.EditorActorSubsystem)
-MESH=ue.get_editor_subsystem(ue.StaticMeshEditorSubsystem)
 LEVELS=ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 
 def put(obj, key, value):
     try: obj.set_editor_property(key,value)
     except Exception as exc: ue.log_warning(f'Optional setting {key}: {exc}')
 
-def import_glb(filename, dest, names):
-    if os.environ.get('OCTANE_REUSE_IMPORTED')=='1' or (filename=='McLarenRig.glb' and os.environ.get('OCTANE_REUSE_CAR')=='1'):
+def pipeline(distance_fields=1.,precise_uvs=False,build_nanite=True):
+    """glTF import settings, applied before the first build so nothing is built twice."""
+    folder='/Game/Generated/Pipelines';name=f'GLTF_{int(distance_fields*100)}_{int(precise_uvs)}_{int(build_nanite)}';path=f'{folder}/{name}'
+    assets=E.load_asset(path) if E.does_asset_exist(path) else TOOLS.duplicate_asset(name,folder,ue.load_asset('/Interchange/Pipelines/DefaultGLTFAssetsPipeline'))
+    mesh=assets.get_editor_property('mesh_pipeline')
+    for key,value in dict(build_nanite=build_nanite,collision=False,generate_lightmap_u_vs=False,distance_field_resolution_scale=distance_fields).items():mesh.set_editor_property(key,value)
+    assets.get_editor_property('common_meshes_properties').set_editor_property('use_full_precision_u_vs',precise_uvs)
+    stack=ue.InterchangePipelineStackOverride();stack.add_pipeline(assets);stack.add_pipeline(ue.load_asset('/Interchange/Pipelines/DefaultGLTFPipeline'));return stack
+
+def import_glb(filename, dest, names, options=None):
+    if filename in os.environ.get('OCTANE_REUSE','').split(','):
         assets={name:E.load_asset(dest+'/'+name) for name in names}
         if not all(isinstance(a,ue.StaticMesh) for a in assets.values()):
             raise RuntimeError('Cannot reuse: expected imported meshes are missing')
@@ -29,6 +37,7 @@ def import_glb(filename, dest, names):
     task.set_editor_property('automated',True)
     task.set_editor_property('replace_existing',True)
     task.set_editor_property('save',True)
+    if options:task.set_editor_property('options',options)
     # The UE GLTF default pipeline imports separate static mesh assets. Verify
     # every name rather than accidentally accepting a combined mesh.
     TOOLS.import_asset_tasks([task])
@@ -62,19 +71,12 @@ def probe_axis(m):
     if any(abs(a-b)>2 for a,b in zip(actual,expected)):
         raise RuntimeError(f'Unreal GLTF axis/scale mismatch: got {actual}, expected {expected}. Do not launch a rotated track.')
 
-def nanite(mesh,enabled):
-    try:
-        if MESH:
-            settings=MESH.get_nanite_settings(mesh)
-            settings.set_editor_property('enabled',enabled)
-            MESH.set_nanite_settings(mesh,settings,True)
-        else:
-            settings=mesh.get_editor_property('nanite_settings')
-            settings.set_editor_property('enabled',enabled)
-            mesh.set_editor_property('nanite_settings',settings)
-            E.save_asset(mesh.get_path_name())
-    except Exception as exc:
-        ue.log_warning(f'Nanite fallback for {mesh.get_name()}: {exc}')
+def nanite(mesh,enabled,shape=None):
+    settings=mesh.get_editor_property('nanite_settings')
+    if settings.get_editor_property('enabled')==enabled and not shape:return
+    settings.set_editor_property('enabled',enabled)
+    if shape:settings.set_editor_property('shape_preservation',shape)
+    mesh.set_editor_property('nanite_settings',settings)
 
 def spawn(cls, label, xyz=(0,0,0), rot=(0,0,0)):
     a=ACTORS.spawn_actor_from_class(cls,ue.Vector(*xyz),ue.Rotator(*rot))
@@ -82,126 +84,63 @@ def spawn(cls, label, xyz=(0,0,0), rot=(0,0,0)):
     a.set_actor_label(label)
     return a
 
-def water_material():
-    target='/Game/Generated/Water'
-    task=ue.AssetImportTask()
-    task.set_editor_property('filename',str(IN/'LakeNormals.png'))
-    task.set_editor_property('destination_path',target)
-    task.set_editor_property('automated',True)
-    task.set_editor_property('replace_existing',True)
-    TOOLS.import_asset_tasks([task])
-    texture=E.load_asset(target+'/LakeNormals')
-    if texture is None: raise RuntimeError('Lake normal texture import failed')
-    texture.set_editor_property('compression_settings',ue.TextureCompressionSettings.TC_NORMALMAP)
-    texture.set_editor_property('srgb',False)
-    E.save_asset(target+'/LakeNormals')
-    mat=E.load_asset(target+'/M_Lake')
-    if mat is None:mat=TOOLS.create_asset('M_Lake',target,ue.Material,ue.MaterialFactoryNew())
-    ml=ue.MaterialEditingLibrary
-    ml.delete_all_material_expressions(mat)
-    def constant(v,x,y):
-        n=ml.create_material_expression(mat,ue.MaterialExpressionConstant,x,y)
-        n.set_editor_property('r',v);return n
-    c=ml.create_material_expression(mat,ue.MaterialExpressionConstant3Vector,-380,-250)
-    c.set_editor_property('constant',ue.LinearColor(.009,.043,.055,1))
-    ml.connect_material_property(c,'',ue.MaterialProperty.MP_BASE_COLOR)
-    ml.connect_material_property(constant(.14,-380,-100),'',ue.MaterialProperty.MP_ROUGHNESS)
-    ml.connect_material_property(constant(.5,-380,0),'',ue.MaterialProperty.MP_SPECULAR)
-    waves=[]
-    for i,(sx,sy) in enumerate(((.008,.013),(-.016,.006))):
-        p=ml.create_material_expression(mat,ue.MaterialExpressionPanner,-650,130+i*190)
-        p.set_editor_property('speed_x',sx);p.set_editor_property('speed_y',sy)
-        t=ml.create_material_expression(mat,ue.MaterialExpressionTextureSample,-380,130+i*190)
-        t.set_editor_property('texture',texture)
-        t.set_editor_property('sampler_type',ue.MaterialSamplerType.SAMPLERTYPE_NORMAL)
-        ml.connect_material_expressions(p,'',t,'UVs')
-        waves.append(t)
-    blend=ml.create_material_expression(mat,ue.MaterialExpressionAdd,-130,150)
-    ml.connect_material_expressions(waves[0],'RGB',blend,'A')
-    ml.connect_material_expressions(waves[1],'RGB',blend,'B')
-    norm=ml.create_material_expression(mat,ue.MaterialExpressionNormalize,40,150)
-    ml.connect_material_expressions(blend,'',norm,'VectorInput')
-    ml.connect_material_property(norm,'',ue.MaterialProperty.MP_NORMAL)
-    ml.recompile_material(mat);E.save_asset(target+'/M_Lake')
-    return mat
+CAR=['McLarenBody','WheelFL','WheelFR','WheelRL','WheelRR']
+SWEPT=('RaceRoad','Kerbs','CircuitSigns','CircuitVerge')   # flat strips with lap-length UVs, no Nanite needed
+OFF_MAP=('AxisProbe','SteeringWheel')
 
-def main():
-    names=[f'Terrain_{x}_{y}' for x in range(4) for y in range(4)]
-    names+=['RaceRoad','Lake','CircuitStructures','DistantRidges','Pine0','Pine1','Pine2','AxisProbe','SteeringWheel']
-    # The source mesh manifest defines exact names; ensure we're not guessing.
+def clear_level(path):
+    if E.does_asset_exist(path):
+        if not LEVELS.load_level(path):raise RuntimeError('Cannot load generated lake level')
+        for a in ACTORS.get_all_level_actors():
+            if a.get_actor_label().startswith('Octane_'):ACTORS.destroy_actor(a)
+    elif not LEVELS.new_level(path):raise RuntimeError('Cannot create generated lake level')
+
+def import_world():
     import prepare_car
-    manifest,_=prepare_car.read_glb(IN/'Lakeside.glb')
-    actual=[m['name'] for m in manifest['meshes']]
-    names=[n for n in actual if n.startswith('Terrain_') or n in names or n.startswith('Circuit')]
-    if len(names)!=len(actual):
-        raise RuntimeError(f'Mesh manifest changed: {set(actual)-set(names)}')
-    world=import_glb('Lakeside.glb','/Game/Generated/World',names)
-    probe_axis(world['AxisProbe'])
-    car=import_glb('McLarenRig.glb','/Game/Generated/Car',['McLarenBody','WheelFL','WheelFR','WheelRL','WheelRR'])
+    manifest,_=prepare_car.read_glb(IN/'Lakeside.glb');names=[m['name'] for m in manifest['meshes']]
+    world=import_glb('Lakeside.glb','/Game/Generated/World',names,pipeline(precise_uvs=True));probe_axis(world['AxisProbe'])
+    for key,mesh in world.items():
+        nanite(mesh,key not in SWEPT+OFF_MAP+('Lake',))
+    # Mountains are too far away to matter for distance-field lighting.
+    return world|import_glb('Skyline.glb','/Game/Generated/World',[f'DistantRidges_{i}' for i in range(16)],pipeline(distance_fields=0.))
+
+def import_foliage():
+    from prepare_foliage import FIRS,GRASS,ROCKS
+    foliage=import_glb('Foliage.glb','/Game/Generated/Foliage',[*FIRS,*ROCKS,*GRASS],pipeline(distance_fields=0.))
+    # Distant crowns become voxels; grass is culled before that matters and only needs its blade area kept.
+    for key,mesh in foliage.items():nanite(mesh,True,ue.NaniteShapePreservation.VOXELIZE if key in FIRS else ue.NaniteShapePreservation.PRESERVE_AREA if key in GRASS else None)
+    return foliage
+
+def import_car():
+    car=import_glb('McLarenRig.glb','/Game/Generated/Car',CAR)
     for k,m in car.items():
         lo,hi=bounds(m)
-        if k.startswith('Wheel') and max(abs(lo.x),abs(hi.x),abs(lo.y),abs(hi.y),abs(lo.z),abs(hi.z))>60:
-            raise RuntimeError(f'Wheel pivot/scale invalid for {k}: {lo} / {hi}')
-        # Car preserves translucent glass and decals; avoid forcing Nanite on
-        # material sections that don't yet support it.
+        if k.startswith('Wheel') and max(abs(lo.x),abs(hi.x),abs(lo.y),abs(hi.y),abs(lo.z),abs(hi.z))>60:raise RuntimeError(f'Wheel pivot/scale invalid for {k}: {lo} / {hi}')
         nanite(m,False)
+    return car
+
+def place(world):
     for key,m in world.items():
-        if key.startswith('Terrain_') or key in ('CircuitStructures','DistantRidges'):
-            nanite(m,True)
-    from native_materials import apply
-    apply(world,car)
-    from terrain_native import apply as ridge_pass
-    ridge_pass(world)
+        if key in OFF_MAP:continue
+        component=spawn(ue.StaticMeshActor,'Octane_'+key).get_component_by_class(ue.StaticMeshComponent)
+        component.set_static_mesh(m);component.set_collision_enabled(ue.CollisionEnabled.NO_COLLISION);component.set_mobility(ue.ComponentMobility.STATIC)
+
+def main():
+    from scene_materials import assign,build,load_textures
     from import_cockpit import apply as cockpit
-    cockpit_meshes=cockpit()
-    path='/Game/Maps/Lakeside'
-    if E.does_asset_exist(path):
-        if not LEVELS.load_level(path): raise RuntimeError('Cannot load generated lake level')
-        for a in ACTORS.get_all_level_actors():
-            if a.get_actor_label().startswith('Octane_'): ACTORS.destroy_actor(a)
-    elif not LEVELS.new_level(path): raise RuntimeError('Cannot create generated lake level')
-    lake_material=water_material()
-    for key,m in world.items():
-        if key.startswith('Pine') or key in ('AxisProbe','SteeringWheel'): continue
-        a=spawn(ue.StaticMeshActor,'Octane_'+key)
-        component=a.get_component_by_class(ue.StaticMeshComponent)
-        component.set_static_mesh(m)
-        if key=='Lake': component.set_material(0,lake_material)
-        component.set_collision_enabled(ue.CollisionEnabled.NO_COLLISION)
-        component.set_mobility(ue.ComponentMobility.STATIC)
-    sun=spawn(ue.DirectionalLight,'Octane_Sun')
-    sun.set_actor_rotation(ue.Rotator(pitch=-34,yaw=-38,roll=0),False)
-    light=sun.get_component_by_class(ue.DirectionalLightComponent)
-    put(light,'mobility',ue.ComponentMobility.MOVABLE)
-    put(light,'intensity',58000.0)
-    put(light,'use_temperature',True)
-    put(light,'temperature',5900.0)
-    put(light,'atmosphere_sun_light',True)
-    put(light,'light_source_angle',0.65)
-    spawn(ue.SkyAtmosphere,'Octane_Atmosphere')
-    sky=spawn(ue.SkyLight,'Octane_Sky')
-    sc=sky.get_component_by_class(ue.SkyLightComponent)
-    put(sc,'mobility',ue.ComponentMobility.MOVABLE)
-    put(sc,'real_time_capture',True)
-    put(sc,'intensity',1.0)
-    fog=spawn(ue.ExponentialHeightFog,'Octane_Fog',xyz=(0,0,-200))
-    fc=fog.get_component_by_class(ue.ExponentialHeightFogComponent)
-    put(fc,'fog_density',.012)
-    put(fc,'fog_height_falloff',.25)
-    put(fc,'enable_volumetric_fog',True)
-    put(fc,'volumetric_fog_scattering_distribution',.23)
-    pp=spawn(ue.PostProcessVolume,'Octane_Film')
-    pp.set_editor_property('unbound',True)
-    s=pp.get_editor_property('settings')
-    for key,val in [('auto_exposure_min_brightness',11.0),('auto_exposure_max_brightness',15.0),('auto_exposure_bias',0.0),('motion_blur_amount',.15),('motion_blur_max',3.0),('bloom_intensity',.26),('vignette_intensity',.08)]:
-        put(s,'override_'+key,True);put(s,key,val)
-    pp.set_editor_property('settings',s)
-    spawn(ue.PlayerStart,'Octane_Grid')
     from lighting_native import apply as light_pass,lcd_material
-    light_pass();lcd_material()
+    import car_materials
+    path='/Game/Maps/Lakeside';clear_level(path)
+    world,foliage,car=import_world(),import_foliage(),import_car()
+    if 'textures' not in os.environ.get('OCTANE_REUSE','').split(','):load_textures()
+    unknown=assign([*world.values(),*foliage.values()],build())
+    unknown={u for u in unknown if u[0] not in OFF_MAP}
+    if unknown:raise RuntimeError(f'Mesh slots without a native surface: {sorted(unknown)}')
+    car_materials.apply(car);cockpit_meshes=cockpit();place(world)
+    spawn(ue.PlayerStart,'Octane_Grid');light_pass();lcd_material()
     if not LEVELS.save_current_level():raise RuntimeError('Cannot save map')
-    E.save_directory('/Game/Generated',only_if_is_dirty=False,recursive=True)
-    (IN/'import-success.json').write_text(json.dumps({'level':path,'car':list(car),'world':list(world),'cockpit':list(cockpit_meshes)},indent=2))
+    E.save_directory('/Game/Generated',only_if_is_dirty=True,recursive=True)
+    (IN/'import-success.json').write_text(json.dumps({'level':path,'car':list(car),'world':list(world),'cockpit':list(cockpit_meshes),'foliage':list(foliage)},indent=2))
     ue.log('OCTANE_NATIVE_IMPORT_OK')
 
 if __name__=='__main__':
