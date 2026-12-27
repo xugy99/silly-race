@@ -5,6 +5,7 @@
 | Start the game | [Repository README](../README.md) |
 | Know the defaults or change one setting | [Launch options](launch-options.md) |
 | Drive, drift, switch cameras or use a gamepad | [Player guide](game-guide.md) |
+| Cross-platform keyboard and controller mappings | [Controls](controls.md) |
 | Pick a course | [Track guide](tracks.md) |
 | Change or test the game | [Contributor instructions and code map](../AGENTS.md), then [testing and packaging](development.md) |
 | Check the physics project status | [Simcade design and acceptance](simcade/README.md) |

@@ -12,6 +12,8 @@ import { createLighting } from './render/lighting.js';
 import { createParticles } from './render/particles.js';
 import { makeCar as buildCar } from './vehicles/car-factory.js';
 import { createSimulation, resetDrift } from './race/simulation.js';
+import { drivingShortcut, menuShortcut, unavailableDrivingAction } from './race/controller-actions.mjs';
+import { navigateControls } from './ui/controller-navigation.mjs';
 import { createDrivingControls } from './race/driving-controls.mjs';
 import { createSimcadePreferences } from './race/simcade-preferences.mjs';
 import { isRallyCar, presetIds, selectPhysicsEngine, supportsDrivingModes } from './race/engine-selection.mjs';
@@ -504,7 +506,7 @@ function onPress(code) {
   if(code==='Space' && engine==='arcade' && G.mode==='racing' && !G.assist && player.speed>=DRIFT_MIN_SPEED){
     player.kick=.15;
   }
-  if(code==='Space'&&engine==='simcade'&&G.mode==='racing'&&player.car.kind==='mclaren'){
+  if((code==='Space'||code==='KeyF')&&engine==='simcade'&&G.mode==='racing'&&player.car.kind==='mclaren'){
     simulation.toggleAero();
     return;
   }
@@ -513,7 +515,7 @@ function onPress(code) {
     else if(playerTelemetry.visible)playerTelemetry.toggleDetail(simulation.playerDriver.getTelemetry(),G.camMode,performance.now());
     return;
   }
-  if(code==='Backspace'&&engine==='simcade'&&G.mode==='racing'){
+  if(code==='Backspace'&&G.mode==='racing'){
     simulation.requestRescue();
     return;
   }
@@ -553,7 +555,7 @@ window.addEventListener('keydown', (e) => {
   }
   if(e.target.closest?.('button,a,summary') && (e.code==='Space'||e.code==='Enter'))return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  if(e.code==='Backspace'&&engine==='simcade'&&G.mode==='racing')e.preventDefault();
+  if(e.code==='Backspace'&&G.mode==='racing')e.preventDefault();
   if(e.code==='Enter' && G.mode==='menu')e.preventDefault();
   if (!e.repeat) onPress(e.code);
   keys[e.code] = true;
@@ -670,7 +672,7 @@ function prepareWorld(){
   buildGrid();
   refreshRallySetup();
   ui.hint.textContent=ui.hint.textContent.replace(/  Backspace rescue/g,'')
-    .replace(/Space (?:drift|aero)/,engine==='simcade'&&selKind==='mclaren'?'Space aero':'Space drift')
+    .replace(/Space (?:drift|aero)/,engine==='simcade'&&selKind==='mclaren'?'F / Space aero':'Space drift')
     +(engine==='simcade'?'  Backspace rescue  T telemetry':'');
   let groundQuery,barriers;
   const assistSettings=simcadePreferences.assists(selKind);
@@ -1011,12 +1013,50 @@ function frame(now) {
     G.fpsEst = Math.round(G.frames * 1000 / (now - G.fpsT));
     G.frames = 0; G.fpsT = now;
   }
+  const { input, gamepadButtons } = controls.sample();
+  if(movie?.active&&gamepadButtons.length){
+    movie.skip?.();
+    return;
+  }
   if(movie?.update(now))return;
+  for(const button of gamepadButtons){
+    if(G.mode==='menu'){nativeMenus?.gamepad(button);if(loading.active||G.mode!=='menu')break;continue;}
+    if(G.mode==='paused'){
+      if(button==='B'||button==='MENU'){
+        if(ui.paused.classList.contains('graphics'))uiById('pauseGraphicsBack').click();else togglePause();
+        break;
+      }
+      const code=menuShortcut(button);
+      if(code)navigateControls(ui.paused,code);
+      if(G.mode!=='paused'||loading.active)break;
+      continue;
+    }
+    if(G.mode==='finished'){
+      if(button==='B')backToGarage();
+      else if(button==='A'||button==='MENU')restartRace();
+      break;
+    }
+    const capabilities={items:itemsEnabled,physical:engine==='simcade',mclaren:player.car.kind==='mclaren'};
+    const unavailable=unavailableDrivingAction(button,capabilities);
+    if(unavailable&&G.mode==='racing')showToast(unavailable,900);
+    else if(capabilities.physical&&(button==='UP'||button==='DOWN')){
+      const detailed=button==='DOWN',status=playerTelemetry.status;
+      const args=[simulation.playerDriver.getTelemetry(),G.camMode,performance.now()];
+      if(status.visible&&status.detailed===detailed)playerTelemetry.toggle(...args);
+      else {
+        if(!status.visible)playerTelemetry.toggle(...args);
+        if(playerTelemetry.status.detailed!==detailed)playerTelemetry.toggleDetail(...args);
+      }
+    }else {
+      const code=drivingShortcut(button,capabilities);
+      if(code)onPress(code);
+    }
+    if(G.mode==='paused'||loading.active)break;
+  }
   const reelFrame=director&&window.frameElement;
   if(reelFrame?.dataset.ready&&(!reelFrame.dataset.play||(director.info.done&&!director.info.holding)||document.hidden))return;
   const sdt=dt*(director?director.advance(reelFrame.dataset.play?Math.min(elapsed,.35):0):G.timeScale);
-  const { input, gamepadHandbrakePressed } = controls.sample();
-  if(gamepadHandbrakePressed && G.mode==='racing')onPress('Space');
+
 
   // Limit travel per contact check, even on slow frames and fast replays.
   if(engine==='simcade'){
@@ -1062,7 +1102,6 @@ function frame(now) {
   }
 
   if(G.mode==='menu'){
-    if(!loading.active)nativeMenus?.gamepad();
     renderGarage(dt);
     return;
   }

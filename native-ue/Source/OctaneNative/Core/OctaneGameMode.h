@@ -60,7 +60,7 @@ private:
     UPROPERTY() TObjectPtr<AOctaneWeather> Weather;
     UPROPERTY() TObjectPtr<UOctaneMirrors> Mirrors;
     TSharedPtr<SOctaneOverlay> Overlay;TUniquePtr<FOctaneQA> Checks;TUniquePtr<FOctaneFilm> Film;OctaneUI::FView View;
-    TFunction<void()> AfterCover;double Countdown=0;FVector2D LastMouse=FVector2D::ZeroVector;bool bQuitArmed=false;
+    TFunction<void()> AfterCover;double Countdown=0;FVector2D LastMouse=FVector2D::ZeroVector;bool bQuitArmed=false;int32 LastAudibleVolume=8;
     bool bBooting=true,bBootFailed=false,bVegetationReady=false,bRacePreparing=false,bRaceRenderWarming=false,bPreparingFilm=false,bTraveling=false,bTravelRace=false,bSetupFlow=false,bConfirmGarage=false,bWeatherPending=false;
     int32 WarmRaceFrames=0,BootStep=0,ActiveCourse=INDEX_NONE,PendingGarageCar=INDEX_NONE,MapRequested=INDEX_NONE,TravelCourse=INDEX_NONE,LastQuality=INDEX_NONE,LastRenderScale=INDEX_NONE,LastSharpness=INDEX_NONE,LastBlur=INDEX_NONE,LastVSync=INDEX_NONE,LastFrameLimit=INDEX_NONE;TArray<int32> LastGraphicsLevels;
     double LoadingSince=0;TUniquePtr<OctaneVegetation::FPreparation> Vegetation;

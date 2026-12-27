@@ -505,7 +505,9 @@ void AOctaneGameMode::Rank(){
     }
 }
 void AOctaneGameMode::Navigate(APlayerController& Player){
+    if((View.Screen==EOctaneScreen::Paused||View.Screen==EOctaneScreen::PauseGraphics)&&Pressed(Player,{EKeys::Gamepad_Special_Right})){Back();return;}
     if(View.Screen==EOctaneScreen::Paused&&Pressed(Player,{EKeys::M}))ToggleMirrors();
+    if(View.Screen==EOctaneScreen::Setup&&Pressed(Player,{EKeys::Gamepad_LeftShoulder})){Show(EOctaneScreen::Options);return;}
     if(View.Screen==EOctaneScreen::Setup&&Pressed(Player,{EKeys::P,EKeys::Gamepad_RightShoulder})){bReturnToSetup=true;Show(EOctaneScreen::Car);return;}
     if(Pressed(Player,{EKeys::Up,EKeys::W,EKeys::Gamepad_DPad_Up,EKeys::Gamepad_LeftStick_Up})){if(View.Screen==EOctaneScreen::Setup)MoveSetup(-1);else if(OctaneUI::IsStrip(View.Screen))ChoosePaint(Session->Settings.Paint()-1);else Move(-1);}
     if(Pressed(Player,{EKeys::Down,EKeys::S,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_LeftStick_Down})){if(View.Screen==EOctaneScreen::Setup)MoveSetup(1);else if(OctaneUI::IsStrip(View.Screen))ChoosePaint(Session->Settings.Paint()+1);else Move(1);}
@@ -533,20 +535,26 @@ void AOctaneGameMode::Drive(APlayerController& Player,float DeltaSeconds){
     if(Car->bLocked){Countdown+=DeltaSeconds;View.Lights=FMath::Min(StartLamps,int32(Countdown/LightInterval));if(Countdown>StartLamps*LightInterval+LightHold)Go();}
     if(Pressed(Player,{EKeys::Escape,EKeys::P,EKeys::Gamepad_Special_Right})){Show(EOctaneScreen::Paused);return;}
     if(Pressed(Player,{EKeys::C,EKeys::Gamepad_FaceButton_Top}))Car->CycleCamera();
-    if(Car->IsFun()){
-        // Items take over the buttons that Simcade uses for its wings and for the rescue.
-        auto& Race=Car->Field.Sim;const bool bReady=!Car->bLocked&&Race.bItems;
-        if(bReady&&Pressed(Player,{EKeys::F,EKeys::Gamepad_FaceButton_Right}))Race.UseItem(Car->Field.Player());
-        if(bReady&&Pressed(Player,{EKeys::E,EKeys::Gamepad_FaceButton_Left}))if(const char* Why=Race.Special.Use(Car->Field.Player());*Why)Notice(Why);
-        if(Pressed(Player,{EKeys::R,EKeys::Gamepad_Special_Left})&&!Car->bLocked)Car->Recover();
-    }else{
-        if(Pressed(Player,{EKeys::F,EKeys::Gamepad_RightShoulder}))Car->bStraightAeroRequest=!Car->bStraightAeroRequest;
-        if(Pressed(Player,{EKeys::R,EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_Special_Left})&&!Car->bLocked)Car->Recover();
+    auto& Race=Car->Field.Sim;const bool bFun=Car->IsFun(),bItems=bFun&&Race.bItems;
+    if(!Car->bLocked){
+        if(Pressed(Player,{EKeys::Gamepad_FaceButton_Right})||(bFun&&Pressed(Player,{EKeys::F}))){
+            if(bItems)Race.UseItem(Car->Field.Player());else Notice(TEXT("ITEMS DISABLED IN THIS RACE"));
+        }
+        if(Pressed(Player,{EKeys::E,EKeys::Gamepad_FaceButton_Left})){
+            if(bItems){if(const char* Why=Race.Special.Use(Car->Field.Player());*Why)Notice(Why);}
+            else Notice(TEXT("ITEMS DISABLED IN THIS RACE"));
+        }
+        if(Pressed(Player,{EKeys::Gamepad_RightShoulder})||(!bFun&&Pressed(Player,{EKeys::F}))){
+            if(!bFun&&Car->Sim.Car.bActiveAero)Car->bStraightAeroRequest=!Car->bStraightAeroRequest;
+            else Notice(TEXT("ACTIVE AERO NOT AVAILABLE"));
+        }
+        if(Pressed(Player,{EKeys::R,EKeys::Gamepad_Special_Left}))Car->Recover();
     }
-    if(Pressed(Player,{EKeys::B}))ToggleAssist();
-    if(Pressed(Player,{EKeys::M}))ToggleMirrors();
-    if(Pressed(Player,{EKeys::T,EKeys::Gamepad_DPad_Up}))s.Telemetry=s.Telemetry==1?0:1;
-    if(Pressed(Player,{EKeys::Y,EKeys::Gamepad_DPad_Down}))s.Telemetry=s.Telemetry==2?0:2;
+    if(Pressed(Player,{EKeys::B,EKeys::Gamepad_DPad_Left}))ToggleAssist();
+    if(Pressed(Player,{EKeys::M,EKeys::Gamepad_DPad_Right}))ToggleMirrors();
+    if(Pressed(Player,{EKeys::Gamepad_LeftShoulder})){if(s.Volume>0){LastAudibleVolume=s.Volume;s.Volume=0;}else s.Volume=LastAudibleVolume;Notice(s.Volume?TEXT("SOUND ON"):TEXT("SOUND OFF"));s.Save();}
+    if(Pressed(Player,{EKeys::T,EKeys::Gamepad_DPad_Up})){if(bFun)Notice(TEXT("TELEMETRY REQUIRES SIMCADE"));else s.Telemetry=s.Telemetry==1?0:1;}
+    if(Pressed(Player,{EKeys::Y,EKeys::Gamepad_DPad_Down})){if(bFun)Notice(TEXT("TELEMETRY REQUIRES SIMCADE"));else s.Telemetry=s.Telemetry==2?0:2;}
     if(Car->Lap.bNewBest&&Car->Lap.SincePassedLine<.5)Session->SetPersonalBest(Car->Lap.Best);
 }
 void AOctaneGameMode::Publish(){View.Rear=Mirrors?Mirrors->Strip():nullptr;if(Overlay)Overlay->View=View;}
@@ -570,7 +578,7 @@ void AOctaneGameMode::Tick(float DeltaSeconds){
     View.ScreenAge+=DeltaSeconds;View.NoticeAge+=DeltaSeconds;View.SelectionAge+=DeltaSeconds;if(!Car->bLocked)View.SinceGo+=DeltaSeconds;
     if(Checks)Checks->Tick(DeltaSeconds);
     else if(auto* Player=UGameplayStatics::GetPlayerController(this,0)){
-        for(const FKey& k:{EKeys::Gamepad_FaceButton_Bottom,EKeys::Gamepad_DPad_Up,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_RightTrigger,EKeys::Gamepad_Special_Right})if(Player->WasInputKeyJustPressed(k))View.bGamepad=true;
+        for(const FKey& k:{EKeys::Gamepad_FaceButton_Bottom,EKeys::Gamepad_FaceButton_Right,EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_DPad_Up,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_DPad_Left,EKeys::Gamepad_DPad_Right,EKeys::Gamepad_LeftShoulder,EKeys::Gamepad_RightShoulder,EKeys::Gamepad_RightTrigger,EKeys::Gamepad_LeftTrigger,EKeys::Gamepad_Special_Left,EKeys::Gamepad_Special_Right})if(Player->WasInputKeyJustPressed(k))View.bGamepad=true;
         for(const FKey& k:{EKeys::Enter,EKeys::W,EKeys::Up,EKeys::Down,EKeys::LeftMouseButton})if(Player->WasInputKeyJustPressed(k))View.bGamepad=false;
         if(!AfterCover){if(View.Screen==EOctaneScreen::Race)Drive(*Player,DeltaSeconds);else Navigate(*Player);}
         if((View.Screen==EOctaneScreen::Title||View.Screen==EOctaneScreen::Menu)&&Session->Settings.Demo&&FMath::Min(View.ScreenAge,View.SelectionAge)>FilmAfterIdle)PlayFilm();

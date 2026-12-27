@@ -326,22 +326,23 @@ void PauseControls(FPainter& P,const FView& v){
         {TEXT("Steering"),TEXT("A / D / LEFT / RIGHT"),TEXT("LEFT STICK")},
         {bFun?TEXT("Drift"):TEXT("Handbrake"),TEXT("SPACE"),TEXT("A")},
         {TEXT("Cycle camera"),TEXT("C"),TEXT("Y")},
-        {TEXT("Self driving / assist"),TEXT("B"),TEXT("NOT MAPPED")},
-        {TEXT("Cockpit mirrors"),TEXT("M"),TEXT("NOT MAPPED")},
-        {TEXT("Recover car"),TEXT("R"),bFun?TEXT("VIEW"):TEXT("VIEW / X")},
+        {TEXT("Self driving / assist"),TEXT("B"),TEXT("D-PAD LEFT")},
+        {TEXT("Cockpit mirrors"),TEXT("M"),TEXT("D-PAD RIGHT")},
+        {TEXT("Recover car"),TEXT("R"),TEXT("VIEW")},
     };
     if(bFun){
         Controls.Add({bItems?TEXT("Use item"):TEXT("Use item (disabled)"),TEXT("F"),TEXT("B"),bItems});
         Controls.Add({bItems?TEXT("Car power"):TEXT("Car power (disabled)"),TEXT("E"),TEXT("X"),bItems});
     }else{
-        Controls.Add({TEXT("Straight-line wings*"),TEXT("F"),TEXT("RB")});
+        Controls.Add({TEXT("Straight-line wings*"),TEXT("F"),TEXT("RB"),v.Car&&v.Car->Sim.Car.bActiveAero});
     }
     Controls.Add({TEXT("Compact / detail telemetry"),TEXT("T / Y"),TEXT("D-PAD UP / DOWN"),!bFun});
+    Controls.Add({TEXT("Sound on/off"),TEXT("OPTIONS"),TEXT("LB")});
     Controls.Add({TEXT("Pause"),TEXT("ESC / P"),TEXT("MENU")});
 
     const bool bNarrow=P.W<1280;
     const float x=bNarrow?Margin:Margin+RowWidth+48,right=P.W-Margin,width=right-x;
-    const float top=bNarrow?286:145,pad=bNarrow?16:28,rowH=bNarrow?27:54;
+    const float top=bNarrow?286:145,pad=bNarrow?16:28,rowH=bNarrow?26:50;
     const float titleH=bNarrow?40:68,headerH=bNarrow?32:45,footerH=bNarrow?30:68;
     const float bottom=top+titleH+headerH+rowH*Controls.Num()+footerH;
     P.Raise();P.Rect(x,top,width,bottom-top,Theme::Fade(Theme::Ink,.92f));P.Raise();

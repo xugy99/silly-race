@@ -1,3 +1,4 @@
+import { controllerEdges } from './controller-actions.mjs';
 import { normalizeDriverInput } from './vehicle-driver.mjs';
 
 function button(pad, index) {
@@ -16,7 +17,7 @@ export function sampleDrivingInput(keys, pad) {
   return normalizeDriverInput({
     throttle: Math.max(keys.KeyW || keys.ArrowUp ? 1 : 0, button(pad, 7)),
     brake: Math.max(keys.KeyS || keys.ArrowDown ? 1 : 0, button(pad, 6)),
-    steering: left || right ? Number(right) - Number(left) : axis,
+    steering: left || right ? Number(right) - Number(left) : Math.abs(axis)>.09?axis:0,
     handbrake: Math.max(keys.Space ? 1 : 0, button(pad, 0))
   });
 }
@@ -25,6 +26,7 @@ export function createDrivingControls(keys, getGamepads) {
   let active = true;
   let current = normalizeDriverInput();
   let previousHandbrake = false;
+  const edges=controllerEdges();
   let padConnected=false;
   let revision=0;
   let sources={steering:'keyboard',throttle:'keyboard'};
@@ -50,7 +52,7 @@ export function createDrivingControls(keys, getGamepads) {
       brake:pad&&!keys.KeyS&&!keys.ArrowDown?'gamepad':'keyboard',
       handbrake:pad&&!keys.Space?'gamepad':'keyboard'
     };
-    return { input: current, gamepadHandbrakePressed };
+    return { input: current, gamepadHandbrakePressed, gamepadButtons:edges(pad) };
   }
 
   function clear() {
