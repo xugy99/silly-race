@@ -69,6 +69,7 @@ function jets(car,spec){
 
 export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=true){
   const field=[player,...rivals];
+  const remoteMissiles=[],visualMissiles=[];
   const fx=abilityFX(scene,field,pose);
   const skills=abilities(field,track.length,(type,p,other)=>{
     fx.event(type,p,other);
@@ -125,9 +126,38 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
     emit(target,egg);
   }
   return {
-    use,skills, get count(){return eggs.filter(e=>e.owner===player&&e.life>0).length;},
+    use,skills,
+    applyNetworkEvent(e,byID){
+      const source=byID(e.source),target=byID(e.target);
+      if(!source)return;
+      if(e.action==='activate'){
+        source.item.wait=0;source.item.stun=0;use(source);
+      }else if(e.action==='cast'){
+        const spec=SPECIALS[source.car.kind];source.special.wait=spec.reload;source.special.uses++;
+        if(spec.type==='shield')source.special.shield=e.duration;
+        fx.event('cast',source,e.side);
+        if(source===player)notify(spec.name.toUpperCase(),635);
+      }else if(e.action==='warning'&&target){
+        target.special.incoming++;remoteMissiles.push({owner:source,q:target,gap:(target.s-source.s+track.length)%track.length,lat:source.lat,age:0,duration:e.duration});
+        if(target===player)notify('INCOMING MISSILE',185);
+      }else if(e.action==='arc'&&target)fx.event('arc',source,target);
+      else if(e.action==='block'&&target){target.special.pulse=.42;target.special.blocks++;if(target===player)notify('SHIELD BLOCK',817);}
+      else if(target&&['ice','bolt','missile','egg','flame'].includes(e.action)){
+        if(e.action==='egg'||e.action==='flame'){
+          target.item.stun=0;strike(target,e.action==='egg',e.side);emit(target,e.action==='egg');
+          if(e.action==='egg'){const egg=eggs.find(x=>x.life&&x.owner===source);if(egg)egg.life=0;}
+        }else{
+          target.item.stun=e.duration;target.item.active=0;target.special.immune=e.duration+.65;target.speed*=e.factor;
+          if(e.action==='ice')target.special.ice=e.duration;else if(e.action==='bolt')target.special.shock=e.duration;
+          else{target.motion.rear=Math.max(.65,target.motion.rear);target.motion.spin=e.side*.55;target.motion.side=target.motion.spin*4;}
+          fx.event('hit',target,source);
+        }
+        if(target===player)notify(({ice:'FROZEN',bolt:'POWER CUT',missile:'MISSILE HIT',egg:'EGG SLIP',flame:'FLAME HIT'})[e.action],124);
+      }
+    },
+    get count(){return eggs.filter(e=>e.owner===player&&e.life>0).length;},
     reset(){
-      skills.reset();fx.reset();
+      skills.reset();fx.reset();remoteMissiles.length=0;visualMissiles.length=0;
       field.forEach((p,i)=>{p.item=itemState(i===0?0:3+i*.67);flames[i]?.(0,0);});
       for(const e of eggs){e.mesh.visible=false;e.life=0;}
     },
@@ -168,7 +198,8 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
         }
         e.mesh.visible=e.life>0;
       }
-      fx.update(time,dt,skills.missiles);
+      for(let i=remoteMissiles.length-1;i>=0;i--){const m=remoteMissiles[i];m.age+=dt;if(m.age>=m.duration){m.q.special.incoming=Math.max(0,m.q.special.incoming-1);remoteMissiles.splice(i,1);}}
+      visualMissiles.splice(0,visualMissiles.length,...skills.missiles,...remoteMissiles);fx.update(time,dt,visualMissiles);
     }
   };
 }

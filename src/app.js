@@ -1,3 +1,5 @@
+import {multiplayerMenu} from './ui/multiplayer-menu.js';
+import {engineRev,gearFor} from './vehicles/instruments.js';
 import {nativeCars,nativeCourses} from './ui/native-menu-catalog.mjs';
 import {makeNativeMenus} from './ui/native-menus.js';
 import {VEHICLE_ASSETS} from '../assets/vehicles/catalog.mjs';
@@ -246,6 +248,7 @@ const courseKeys=solo?soloTracks.map(button=>button.dataset.course):Object.keys(
 let courseKey=courseKeys.includes(launch.track)?launch.track:'lake';
 let gravel=false, night=false, worldReady=false;
 let world, mirror, cityRoad, tireMarks, particles, simulation, physicsDebug;
+let onlineMenu,onlineRace=null,onlineBar,onlineSubject,onlineCamera,onlinePaused=false,onlineHandoff=false;
 let lighting, drivingCamera;
 function selectCourse(key,direction=1){
   if(worldReady || (G.mode==='menu' && loading.active) || !courseKeys.includes(key))return false;
@@ -277,7 +280,9 @@ function cycleCourse(step){
   selectCourse(courseKeys[index],step);
 }
 function backToGarage(){
+  if(onlineRace)onlineRace.session.leave();
   const url=new URL(location.href);
+  if(onlineRace){url.searchParams.delete('room');url.searchParams.delete('server');}
   url.searchParams.set('resume','garage');
   url.searchParams.set('track',courseKey);
   url.searchParams.set('car',selKind);
@@ -493,7 +498,10 @@ function cycleCar(d) {
 
 function onPress(code) {
   if(loading.active || G.mode==='boot')return;
+  if(onlineMenu&&!document.getElementById('onlinePanel').classList.contains('hidden')){if(code==='Escape')uiById('netClose').click();return;}
+  if(onlinePaused){if(code==='Escape'||code==='KeyP'){if(ui.paused.classList.contains('graphics'))uiById('pauseGraphicsBack').click();else togglePause();}return;}
   // Catch a quick key tap even when it falls between two animation frames.
+  if(onlineRace&&G.mode==='racing'&&(code==='KeyE'||(code==='KeyF'&&engine==='arcade'))){if(itemsEnabled&&onlineRace.role==='player'&&!onlinePaused&&!player.motion.air)onlineRace.session.send({type:code==='KeyE'?'special':'item'});return;}
   if(code==='KeyE'&&G.mode==='racing'&&itemsEnabled){
     const reason=itemSystem.skills.use(player);
     if(reason)showToast(reason,550);
@@ -540,7 +548,9 @@ function onPress(code) {
   } else if (code === 'KeyR') {
     if (G.mode === 'racing' || G.mode === 'finished' || G.mode === 'paused') restartRace();
   } else if (code === 'KeyB') {
+    if(onlineRace&&(!onlineRace.config.assist||onlineRace.role!=='player'))return;
     G.assist = !G.assist;
+    if(onlineRace&&G.assist)onlineRace.session.send({type:'assist'});
     ui.assist.classList.toggle('hidden', !G.assist);
     showToast(G.assist ? 'DRIVE ASSIST ON' : 'DRIVE ASSIST OFF', 1100);
   }
@@ -550,7 +560,7 @@ window.addEventListener('keydown', (e) => {
   if(e.target.matches?.('input[type=radio]')){
     if(e.code==='Space'||e.code.startsWith('Arrow'))return;
   }else if(e.target.closest?.('select,input')){
-    if(G.mode==='paused'&&e.code==='KeyP'){e.target.blur();if(!e.repeat)togglePause();}
+    if((G.mode==='paused'||onlinePaused)&&e.code==='KeyP'){e.target.blur();if(!e.repeat)togglePause();}
     return;
   }
   if(e.target.closest?.('button,a,summary') && (e.code==='Space'||e.code==='Enter'))return;
@@ -574,12 +584,13 @@ const minimap = createMinimap(ui);
 function placeCarOnTrack(carObj, s, lat) {
   const i = track.sToIdx(s);
   const position = track.pos[i].clone().addScaledVector(track.right[i], lat);
+  const yaw=onlineRace?track.trackPose(s,lat,position).yaw:track.yaw[i];
   if(carObj===player){
-    const quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(0,track.yaw[i],0));
+    const quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0));
     simulation.resetPlayer({position,quaternion});
   }else{
     carObj.pos.copy(position);
-    carObj.yaw = track.yaw[i];
+    carObj.yaw = yaw;
     carObj.speed = 0;
     carObj.steer = 0;
     carObj.slide = 0;
@@ -590,8 +601,8 @@ function placeCarOnTrack(carObj, s, lat) {
   carObj.car.setBrakeLights(false);
   for(const pad of carObj.car.pads)pad.visible=true;
   carObj.idx = i;
-  carObj.s = track.cum[i];
-  carObj.sPrev = track.cum[i];
+  carObj.s = onlineRace?s:track.cum[i];
+  carObj.sPrev = carObj.s;
   carObj.lat = lat;
   carObj.lap = 0;
   carObj.lapTimes = [];
@@ -633,10 +644,10 @@ function resetRace() {
   player.car.chassis.position.y=0;
   G.shake=0;
 
-  const last=gridSlot(ais.length);
+  const last=gridSlot(onlineRace?.local.slot??ais.length);
   placeCarOnTrack(player,last.s,last.lat);
   ais.forEach((ai,k)=>{
-    const slot=gridSlot(k);
+    const slot=gridSlot(ai.onlineSlot??k);
     placeCarOnTrack(ai,slot.s,slot.lat);
     ai.passTarget=null;ai.passSide=0;
     ai.latBase = ai.lat;
@@ -690,12 +701,12 @@ function prepareWorld(){
     itemSystem, tireMarks, particles, AudioSys, mapPts:minimap.points, finishRace, showToast, engine, groundQuery, barriers, physicsDebug:debugEnabled,
     assistMode:assistSettings.mode,assistOverrides:assistSettings.overrides,
     rallySetup:engine==='simcade'&&isRallyCar(selKind)?simcadePreferences.rallySetup(selKind,COURSES[courseKey]):undefined,
-    canRecordBest:()=>engine!=='simcade'||fixedClock.eligible });
+    networked:!!onlineRace,canRecordBest:()=>!onlineRace&&(engine!=='simcade'||fixedClock.eligible) });
 }
 
 function buildGrid(){
-  const rivals=solo?[]:(filming?chapterCast(courseKey):BASE_VEHICLE_ORDER).filter(kind=>kind!==selKind);
-  for(let i=rivals.length-1;i>0;i--){
+  const rivals=onlineRace?onlineRace.roster.filter(a=>a.id!==onlineRace.local.id).map(a=>a.car):solo?[]:(filming?chapterCast(courseKey):BASE_VEHICLE_ORDER).filter(kind=>kind!==selKind);
+  for(let i=onlineRace?0:rivals.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
     [rivals[i],rivals[j]]=[rivals[j],rivals[i]];
   }
@@ -708,7 +719,7 @@ function buildGrid(){
   rivals.forEach((kind,i)=>{
     const v=VEHICLES[kind],colorHex=paintFor(kind);
     ais.push({
-      name:DRIVERS[i],colorHex,skill:level.pace*(1-.012*i),car:makeCar(colorHex,kind,{raceNumber:i+1}),
+      name:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.nick??DRIVERS[i],onlineID:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.id,onlineSlot:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.slot,colorHex,skill:level.pace*(1-.012*i),car:makeCar(colorHex,kind,{raceNumber:i+1}),
       top:v.top,accel:v.accel,brake:v.brake,gripFrac:Math.min(1,Math.sqrt(v.grip/CFG.alatMax)),
       pos:new THREE.Vector3(),yaw:0,speed:0,idx:0,s:0,sPrev:0,lat:0,latBase:0,phase:0,
       lap:0,lapStart:0,best:0,finished:false,totalTime:0,
@@ -767,7 +778,7 @@ async function startRace() {
       for(const ai of ais){
         if(!importedCars[ai.car.kind])continue;
         const fit=await importedCars[ai.car.kind]();
-        await fit(ai.car,renderer.capabilities.getMaxAnisotropy(),undefined,true);
+        await fit(ai.car,renderer.capabilities.getMaxAnisotropy(),undefined,onlineRace?.role!=='spectator');
         if(cityRoad)ai.car.group.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.layers.enable(2);});
       }
       report(94,'Preparing the grid');
@@ -786,7 +797,7 @@ async function startRace() {
     resetRace();
     if(engine==='simcade'&&preferredTelemetry!=='off'){const t=simulation.playerDriver.getTelemetry(),now=performance.now();if(!playerTelemetry.visible)playerTelemetry.toggle(t,G.camMode,now);if(preferredTelemetry==='detail'&&!playerTelemetry.status.detailed)playerTelemetry.toggleDetail(t,G.camMode,now);}
     for(const ai of ais)ai.car.group.visible=true;
-    G.mode = 'countdown';
+    G.mode = onlineRace?'online-wait':'countdown';
     G.countdown = 4.0;
     ui.lights.classList.remove('hidden');
     G.lastCountInt = 5;
@@ -806,12 +817,14 @@ async function startRace() {
       await loading.reveal();
       lastNow=performance.now();
     }
+    if(onlineRace){itemsEnabled=onlineRace.config.items&&engine==='arcade';onlineRace.ready=true;onlineRace.session.send({type:'loaded'});onlineMenu.hide();onlineBar.classList.remove('hidden');}
   }catch(error){
     showError(new Error(phase+': '+(error?.message??error),{cause:error}));
   }
 }
 
 function restartRace() {
+  if(onlineRace){backToGarage();return;}
   ui.results.classList.add('hidden');
   ui.paused.classList.add('hidden');
   startRace();
@@ -861,6 +874,7 @@ function bindNativeGraphics(){
 }
 
 function togglePause() {
+  if(onlineRace){if(G.mode!=='racing'||onlineRace.role!=='player')return;onlinePaused=!onlinePaused;if(!onlinePaused)onlineHandoff=true;onlineRace.session.send({type:onlinePaused?'takeover':'drive'});ui.paused.classList.toggle('hidden',!onlinePaused);uiById('pauseCourse').textContent=COURSES[courseKey].name.toUpperCase();uiById('pauseRestart').disabled=true;uiById('pauseGraphicsPanel').classList.add('hidden');ui.paused.classList.remove('graphics');syncGraphics();if(onlinePaused)uiById('pauseResume').focus();return;}
   fixedClock.discardRemainder();
   simulation?.clearInterpolation();
   if (G.mode === 'paused') {
@@ -884,6 +898,7 @@ function togglePause() {
 }
 
 function finishRace() {
+  if(onlineRace)return;
   finishedRecordEligible=engine!=='simcade'||fixedClock.eligible;
   if(!finishedRecordEligible)clearBestLaps();
   G.mode = 'finished';
@@ -977,10 +992,9 @@ function stepRace(h) {
     if(engine==='simcade'){
       if(G.mode==='racing')G.time=++sdkRaceTicks*FIXED_STEP;
     }else G.time += h;
-    simulation.updatePlayer(h);
-    simulation.updateAIs(h);
-    simulation.resolveCollisions(h);
-    itemSystem.update(G.time,h,itemsEnabled && G.mode==='racing');
+    if(!onlineRace){simulation.updatePlayer(h);simulation.updateAIs(h);simulation.resolveCollisions(h);}
+    else if(onlineRace.role==='player'&&!onlinePaused&&!onlineHandoff){simulation.updatePlayer(h);simulation.resolveCollisions(h);}
+    itemSystem.update(G.time,h,!onlineRace&&itemsEnabled && G.mode==='racing');
     if(tireMarks && engine==='arcade'){
       player.driftDistance=Math.abs(player.drift)>.085?player.driftDistance+player.speed*h:0;
       tireMarks.update(player,h,ais);
@@ -1007,6 +1021,7 @@ function frame(now) {
   const dt = Math.min(elapsed, director ? .12 : .05);
   lastNow = now;
   if(loading.active || G.mode==='boot')return;
+  if(onlineRace?.ready)onlineFrame(now,dt);
   G.frames++;
   if (!G.fpsT) G.fpsT = now;
   if (now - G.fpsT > 1000) {
@@ -1020,15 +1035,20 @@ function frame(now) {
   }
   if(movie?.update(now))return;
   for(const button of gamepadButtons){
-    if(G.mode==='menu'){nativeMenus?.gamepad(button);if(loading.active||G.mode!=='menu')break;continue;}
-    if(G.mode==='paused'){
+    if(G.mode==='menu'){
+      const panel=document.getElementById('onlinePanel');
+      if(panel&&!panel.classList.contains('hidden')){if(button==='B')uiById('netClose').click();else {const code=menuShortcut(button);if(code)navigateControls(panel,code);}break;}
+      if(button==='X'&&nativeMenus?.page==='setup'){uiById('nativeOnlineSetup').click();break;}
+      nativeMenus?.gamepad(button);if(loading.active||G.mode!=='menu')break;continue;
+    }
+    if(G.mode==='paused'||onlinePaused){
       if(button==='B'||button==='MENU'){
         if(ui.paused.classList.contains('graphics'))uiById('pauseGraphicsBack').click();else togglePause();
         break;
       }
       const code=menuShortcut(button);
       if(code)navigateControls(ui.paused,code);
-      if(G.mode!=='paused'||loading.active)break;
+      if((G.mode!=='paused'&&!onlinePaused)||loading.active)break;
       continue;
     }
     if(G.mode==='finished'){
@@ -1051,7 +1071,7 @@ function frame(now) {
       const code=drivingShortcut(button,capabilities);
       if(code)onPress(code);
     }
-    if(G.mode==='paused'||loading.active)break;
+    if(G.mode==='paused'||onlinePaused||loading.active)break;
   }
   const reelFrame=director&&window.frameElement;
   if(reelFrame?.dataset.ready&&(!reelFrame.dataset.play||(director.info.done&&!director.info.holding)||document.hidden))return;
@@ -1063,23 +1083,24 @@ function frame(now) {
     const active=!document.hidden && ['countdown','racing','finished'].includes(G.mode);
     const frame=fixedClock.advance(elapsed,stepRace,{active,timeScale:G.timeScale});
     if(G.mode==='racing'&&!frame.eligible)clearBestLaps();
-    simulation.drawInterpolated(active?frame.alpha:1,dt);
+    if(!onlineRace||onlineRace.role==='player'&&!onlinePaused&&!onlineHandoff)simulation.drawInterpolated(active?frame.alpha:1,dt);
     physicsDebug?.update(simulation.debugSnapshot(),now,{fps:G.fpsEst,clock:fixedClock});
   }else{
     const steps = sdt>0?clamp(Math.ceil(sdt * 60), 1, 12):0;
     for (let i = 0; i < steps; i++) stepRace(sdt / steps);
   }
   G.rankTimer -= dt;
-  if (G.rankTimer <= 0 && G.mode === 'racing') {
+  if (!onlineRace&&G.rankTimer <= 0 && G.mode === 'racing') {
     simulation.updateRanking();
     G.rankTimer = 0.2;
   }
 
+  if(onlineRace?.ready&&onlineRace.session.room?.phase==='racing'&&G.mode==='racing')G.time=Math.max(0,(onlineRace.session.serverNow-onlineRace.session.room.startAt)/1000);
   if (G.mode !== 'paused') {
     const telemetry=engine==='simcade'?simulation?.playerDriver.getTelemetry():null;
     G.shake *= Math.exp(-3.5 * dt);
     if(director)director.camera();
-    else if(G.mode!=='menu')updateDrivingCamera(sdt,telemetry);
+    else if(G.mode!=='menu'){if(onlineRace?.role==='spectator')spectatorView(sdt);else updateDrivingCamera(sdt,telemetry);}
     tireMarks?.render(camera);
 
     let thr = 0;
@@ -1151,6 +1172,114 @@ function showError(e) {
   window.__errors.push(msg);
 }
 
+function bindOnline(){
+  const current=()=>({car:selKind,track:courseKey,mode:simcadePreferences.assists(selKind).mode,time:conditions.time,weather:conditions.weather,difficulty:uiById('difficulty').value,laps:CFG.laps,grid:GRID_SIZE,items:itemsRequested});
+  onlineMenu=multiplayerMenu({vehicles:Object.fromEntries(VEHICLE_ORDER.map(k=>[k,VEHICLES[k]])),courses:COURSES,current,onRoom:prepareOnline,onContact:applyOnlineContact,onHandoff:applyHandoff,onResults:onlineResults,onItem:e=>{if(onlineRace&&itemSystem)itemSystem.applyNetworkEvent(e,id=>id===onlineRace.local.id?player:ais.find(a=>a.onlineID===id));}});
+  for(const id of ['nativeOnline','nativeOnlineSetup'])$(id).onclick=()=>onlineMenu.open();
+  onlineBar=document.createElement('div');onlineBar.className='onlineRaceBar hidden';
+  onlineBar.innerHTML='<span id="onlineRaceStatus"></span> <span id="spectatorStats" hidden></span> <select id="onlineTarget" hidden></select> <select id="onlineView" hidden><option>chase</option><option>cockpit</option><option>close</option><option>trackside</option><option>free</option></select> <select id="onlineQuick"><option value="">QUICK MESSAGE</option><option value="ready">Ready!</option><option value="nice">Nice driving!</option><option value="thanks">Thanks</option><option value="sorry">Sorry</option><option value="gg">GG</option></select> <button id="onlineQuitRace">LEAVE</button>';
+  document.body.append(onlineBar);
+  $('onlineQuitRace').onclick=backToGarage;
+  $('onlineQuick').onchange=e=>{if(e.target.value){onlineRace?.session.send({type:'quick',message:e.target.value});e.target.value='';e.target.blur();}};
+  $('onlineTarget').onchange=()=>{onlineSubject=null;onlineCamera=null;};
+  $('onlineView').onchange=()=>{onlineCamera=null;if(onlineRace){onlineRace.free=null;onlineRace.shot=null;}if($('onlineView').value==='free')showToast('FREE CAMERA: WASD MOVE · Q/E HEIGHT · ARROWS LOOK',2200);};
+  if(new URLSearchParams(location.search).has('room'))onlineMenu.open();
+  try{const saved=JSON.parse(sessionStorage.getItem('octane.online')||'null');if(saved?.url&&saved.room&&saved.token){onlineMenu.open();onlineMenu.session.connect(saved.url,{type:'resume',room:saved.room,token:saved.token});}}catch{}
+}
+const $=id=>document.getElementById(id);
+async function prepareOnline(room,session,me){
+  if(onlineRace||!me)return;
+  const local=room.racers.find(a=>a.id===session.id)||room.racers[0];
+  if(!local)throw Error('Missing race roster');
+  onlineRace={session,role:me.role,config:room.config,roster:room.racers,local,ready:false};
+  selKind=local.car;GRID_SIZE=room.config.grid;
+  chosenTime=room.config.time;conditions.weather=room.config.weather;
+  for(const k of Object.keys(presetIds))simcadePreferences.setAssists(k,room.config.mode,{});
+  selectCourse(room.config.track);
+  CFG.laps=room.config.laps;level=LEVELS[room.config.difficulty];
+  itemsRequested=room.config.items;await applyCarSel();
+  G.assist=false;
+  if(me.role==='spectator'){
+    for(const id of ['onlineTarget','onlineView','spectatorStats'])$(id).hidden=false;
+    for(const a of room.racers)$('onlineTarget').append(new Option(a.nick,a.id));
+    G.mirror=false;G.camMode='chase';
+  }
+  await startRace();
+  if(me.role==='spectator')ui.hud.classList.add('hidden');
+}
+function applyOnlineContact(e){
+  if(!onlineRace||onlineRace.role!=='player'||!simulation||onlinePaused||onlineHandoff)return;
+  const id=onlineRace.local.id,sign=e.a===id?-1:e.b===id?1:0;if(!sign)return;
+  const impulse={x:e.x*sign*e.impulse*playerV.mass,y:0,z:e.z*sign*e.impulse*playerV.mass};
+  simulation.playerDriver.applyImpulse({impulse,point:{x:Number.isFinite(e.px)?e.px:player.pos.x,y:Number.isFinite(e.py)?e.py:player.pos.y+.3,z:Number.isFinite(e.pz)?e.pz:player.pos.z}});G.shake=Math.max(G.shake,.13);
+}
+function applyHandoff(p){
+  if(!onlineRace||!simulation||!p)return;
+  const quaternion=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,p.Yaw,0));
+  const position={x:p.X,y:p.Y,z:p.Z};
+  const spawn={position,quaternion,linearVelocity:{x:-Math.sin(p.Yaw)*p.Speed,y:0,z:-Math.cos(p.Yaw)*p.Speed}};
+  if(engine==='simcade')simulation.resetSdkPose({...spawn,surfacePoint:position});else simulation.resetPlayer(spawn);
+  onlineHandoff=false;
+}
+function drawRemote(a,p,dt){
+  a.pos.set(p.x,p.y,p.z);a.yaw=p.yaw;a.speed=p.speed;a.steer=p.steer;a.s=p.s;a.lat=p.lat;a.lap=p.lap;a.idx=track.sToIdx(p.s);
+  a.finished=!!(p.flags&4);a.motion??=dynamics();if(a!==player)a.drift=0;a.car.group.position.copy(a.pos);a.car.group.rotation.set(0,a.yaw,0);
+  for(const q of a.car.steerPivots)q.rotation.y=-a.steer*.35;
+  for(const w of a.car.spinners)w.rotation.x-=a.speed*dt/Math.max(.08,w.userData.radius);
+  a.car.turnWheel?.(-a.steer*1.65,0,false,dt);a.car.setBrakeLights?.(false);
+  a.gear=a.speed<-.5?-1:gearFor(a.car.v,a.speed);a.rev=engineRev(a.car.v,a.speed);a.car.paintInstruments?.(a.speed,a.rev,a.gear,minimap.points,a.idx);
+}
+function onlineFrame(now,dt){
+  const {session,role,local}=onlineRace,r=session.room;if(!r)return;
+  if(G.mode==='online-wait'&&['countdown','racing'].includes(r.phase)){G.mode='countdown';G.countdown=Math.max(0,(r.startAt-session.serverNow)/1000);G.lastCountInt=5;fixedClock.reset();}
+  if(G.mode==='countdown'&&r.phase==='countdown')G.countdown=Math.max(.02,(r.startAt-session.serverNow)/1000);
+  if(G.mode==='countdown'&&r.phase==='racing')G.countdown=0;
+  const poses=session.poses(now),mine=poses.find(p=>p.id===local.id);
+  if(r.phase==='racing'&&G.mode==='racing')G.time=Math.max(0,(session.serverNow-r.startAt)/1000);
+  if(mine){
+    G.rank=1+poses.filter(p=>p.id!==mine.id&&(p.lap>mine.lap||p.lap===mine.lap&&p.s>mine.s)).length;
+    if(role==='spectator'||onlinePaused||onlineHandoff||(mine.flags&2)){
+      drawRemote(player,mine,dt);
+      if(role==='player'&&!onlinePaused&&!onlineHandoff&&(mine.flags&2)&&session.connected&&r.phase==='racing'){onlineHandoff=true;session.send({type:'drive'});}
+    }
+    if(role==='player'&&r.phase==='racing'&&!onlinePaused&&!onlineHandoff&&!(mine.flags&6)){
+      session.publish({x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,speed:player.speed,steer:player.steer},now);
+    }
+  }
+  for(const a of ais){const p=poses.find(p=>p.id===a.onlineID);if(p)drawRemote(a,p,dt);}
+  $('onlineRaceStatus').textContent=(session.connected?'ONLINE':'RECONNECTING')+' · '+r.phase.toUpperCase()+' · '+r.members.filter(m=>m.online).length+' connected';
+  if(!session.connected&&role==='player'){onlineHandoff=true;onlineRace.resumePending=true;}
+  if(session.connected&&onlineRace.resumePending&&r.phase==='racing'&&role==='player'&&!onlinePaused){onlineRace.resumePending=false;session.send({type:'drive'});}
+}
+function spectatorView(dt){
+  const id=Number($('onlineTarget').value),target=id===onlineRace.local.id?player:ais.find(a=>a.onlineID===id)||player;
+  const view=$('onlineView').value;
+  if(onlineSubject!==target||!onlineCamera){
+    if(onlineSubject){for(const p of onlineSubject.car.interior)p.visible=false;for(const p of onlineSubject.car.driverParts)p.visible=true;onlineSubject.car.setDriverView?.('chase');}
+    onlineSubject=target;onlineCamera=createDrivingCamera(camera,G,target);
+  }
+  const source=target===player?onlineRace.local:onlineRace.roster.find(a=>a.id===target.onlineID);$('spectatorStats').textContent=(source?.nick??'')+' · '+Math.round(Math.abs(target.speed)*3.6)+' km/h · LAP '+Math.min(target.lap+1,CFG.laps)+'/'+CFG.laps;
+  if(view==='trackside'||view==='free'){
+    G.camMode='chase';camera.clearViewOffset();camera.fov=view==='trackside'?36:65;
+    if(view==='trackside'){
+      if(!onlineRace.shot||Math.abs(target.s-onlineRace.shot.s)>45||onlineRace.shot.target!==id){const i=track.sToIdx(target.s+24);onlineRace.shot={s:target.s,target:id,pos:track.pos[i].clone().addScaledVector(track.right[i],CFG.trackHalfWidth+5).add(new THREE.Vector3(0,7,0))};}
+      camera.position.copy(onlineRace.shot.pos);camera.lookAt(target.pos.x,target.pos.y+.8,target.pos.z);
+    }else{
+      if(!onlineRace.free){const delta=new THREE.Vector3(10,8,14);const pos=target.pos.clone().add(delta);camera.position.copy(pos);camera.lookAt(target.pos);const orient=new THREE.Euler().setFromQuaternion(camera.quaternion,'YXZ');onlineRace.free={pos,yaw:orient.y,pitch:orient.x};}
+      const f=onlineRace.free;f.yaw+=dt*((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0));f.pitch=clamp(f.pitch+dt*((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)),-1.35,1.35);
+      const v=new THREE.Vector3(Math.sin(f.yaw),0,-Math.cos(f.yaw)),right=new THREE.Vector3(Math.cos(f.yaw),0,Math.sin(f.yaw));
+      f.pos.addScaledVector(v,dt*24*((keys.KeyW?1:0)-(keys.KeyS?1:0))).addScaledVector(right,dt*24*((keys.KeyD?1:0)-(keys.KeyA?1:0)));f.pos.y+=dt*12*((keys.KeyE?1:0)-(keys.KeyQ?1:0));camera.position.copy(f.pos);camera.rotation.set(f.pitch,f.yaw,0,'YXZ');
+    }
+    camera.updateProjectionMatrix();return;
+  }
+  onlineCamera.setCamera(view);if(view==='close')G.camMode='close';onlineCamera.updateCamera(dt,VEHICLES[target.car.kind],gravel);
+}
+function onlineResults(r){
+  if(!onlineRace)return;G.mode='finished';ui.results.classList.remove('hidden');ui.resultsummary.textContent='ONLINE · RACE RESULTS';ui.againbtn.textContent='BACK TO GARAGE';
+  ui.resultstable.replaceChildren();for(const a of [...r.racers].sort((a,b)=>(a.finish||Infinity)-(b.finish||Infinity)||b.progress-a.progress)){
+    const tr=ui.resultstable.insertRow();for(const v of [a.nick,a.car,a.dnf?'DNF':a.finish?fmtTime(a.finish):'Running'])tr.insertCell().textContent=v;
+  }
+}
 /* ================= Boot ================= */
 async function boot() {
   fitScreen();
@@ -1226,6 +1355,7 @@ async function boot() {
     if(ui.startbtn.disabled)return;
     ui.startbtn.addEventListener('click', startRace);
     ui.againbtn.addEventListener('click', restartRace);
+    bindOnline();
 
   }
   if(filming){
@@ -1267,6 +1397,7 @@ async function boot() {
         fog:scene.fog.density,roadReflection:scene.getObjectByName('racing-surface')?.material.envMapIntensity};
     },
     get course(){return courseKey;},
+    get online(){return onlineRace?{id:onlineRace.session.id,role:onlineRace.role,phase:onlineRace.session.room?.phase,ready:onlineRace.ready,remote:ais.map(a=>({id:a.onlineID,x:a.pos.x,z:a.pos.z,s:a.s,speed:a.speed})),spectator:onlineSubject?.onlineID}:null;},
     get soundEnabled(){return AudioSys.enabled;},
     get engineAudio(){return {kind:AudioSys.voiceKind,status:AudioSys.voiceStatus,context:AudioSys.ctx?.state,
       active:AudioSys.voice?.node.parameters.get('active').value??null,

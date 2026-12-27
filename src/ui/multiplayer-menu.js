@@ -1,0 +1,77 @@
+import {createMultiplayer,validateServerEndpoint} from '../net/multiplayer.mjs';
+const $=id=>document.getElementById(id);
+export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHandoff,onResults,onItem}){
+ const panel=document.createElement('section');panel.id='onlinePanel';panel.className='onlinePanel hidden';panel.setAttribute('aria-label','Multiplayer');
+ panel.innerHTML=`<header><div><small>OCTANE GP / ONLINE</small><h1>FRIENDS <em>RACE</em></h1></div><button id="netClose">BACK</button></header>
+ <div id="netConnect"><p>Private password-protected race · 8 drivers + 8 spectators</p>
+ <label>SERVER <input id="netEndpoint" type="url" placeholder="wss://server.example/ws"></label>
+ <label>YOUR NAME <input id="netNick" maxlength="24" autocomplete="nickname"></label>
+ <label>ROOM NAME <input id="netName" maxlength="40" placeholder="New room"></label>
+ <label>ROOM CODE <input id="netCode" maxlength="16" placeholder="Join an existing room"></label>
+ <label>PASSWORD <input id="netPassword" type="password" minlength="4" maxlength="64" autocomplete="off"></label>
+ <details id="netOwnerAccess"><summary>OWNER ACCESS · CREATE ONLY</summary><label>OWNER CREATION KEY <input id="netCreatorKey" type="password" maxlength="128" autocomplete="off" placeholder="Only the server owner needs this"></label></details>
+ <div class="onlineActions"><button id="netCreate">CREATE ROOM (OWNER)</button><button id="netJoin">JOIN RACE</button><button id="netWatch">SPECTATE</button></div></div>
+ <div id="netLobby" hidden><h2 id="netRoom"></h2><p id="netPhase"></p><div id="netPlayers" class="onlinePlayers"></div>
+ <div class="onlineConfig"><label>CAR <select id="netCar"></select></label><label>CIRCUIT <select id="netTrack"></select></label>
+ <label>DRIVING <select id="netMode"><option>fun</option><option>sport</option><option>pro</option><option>simulation</option></select></label>
+ <label>LAPS <select id="netLaps"></select></label><label>GRID <select id="netGrid"></select></label>
+ <label>DIFFICULTY <select id="netDifficulty"><option>Easy</option><option>Normal</option><option>Hard</option><option>Expert</option></select></label>
+ <label>TIME <select id="netTime"><option>day</option><option>dusk</option><option>night</option></select></label><label>WEATHER <select id="netWeather"><option>clear</option><option>rain</option><option>snow</option></select></label>
+ <label><input type="checkbox" id="netItems"> FUN ITEMS</label><label><input type="checkbox" id="netAssist"> DRIVE ASSIST</label><label><input type="checkbox" id="netSpectate"> SPECTATORS</label></div>
+ <div class="onlineActions"><button id="netReady">READY</button><button id="netStart">START RACE</button><button id="netCopy">COPY ROOM LINK</button><button id="netLeave">LEAVE</button></div></div>
+ <div id="netStatus" role="status"></div>`;
+ document.body.append(panel);
+ const opts=(id,entries)=>{for(const [value,label] of entries){const o=new Option(label,value);$(id).append(o);}};
+ opts('netCar',Object.entries(vehicles).map(([k,v])=>[k,v.label]));opts('netTrack',Object.entries(courses).map(([k,v])=>[k,v.name]));opts('netLaps',[1,2,3,4,5,8,10].map(v=>[v,v]));opts('netGrid',Array.from({length:7},(_,i)=>[i+2,i+2]));
+ const controlIds={Track:'netTrack',Mode:'netMode',Laps:'netLaps',Grid:'netGrid',Difficulty:'netDifficulty',Time:'netTime',Weather:'netWeather',Items:'netItems',Assist:'netAssist',Spectate:'netSpectate'};
+ const setStatus=s=>{$('netStatus').textContent=s};
+ let session,loading=false,priorPhase;
+ function config(){return Object.fromEntries(Object.entries(controlIds).map(([k,id])=>[k.toLowerCase(),['Laps','Grid'].includes(k)?Number($(id).value):['Items','Assist','Spectate'].includes(k)?$(id).checked:$(id).value]));}
+ function applyConfig(c){for(const [k,id] of Object.entries(controlIds)){const val=c[k.toLowerCase()];if($(id).type==='checkbox')$(id).checked=val;else $(id).value=String(val);}}
+ function event(e){
+  if(e.type==='joined'){$('netCreatorKey').value='';$('netOwnerAccess').open=false;setStatus('Connected');}
+  if(e.type==='room'){
+   $('netConnect').hidden=true;$('netLobby').hidden=false;
+   $('netRoom').textContent=e.name+' / '+e.room;$('netPhase').textContent=e.phase.toUpperCase()+' · '+e.members.filter(m=>m.role==='player').length+'/'+e.config.grid+' drivers';
+   const me=e.members.find(m=>m.id===session.id),host=e.host===session.id,lobby=e.phase==='lobby';applyConfig(e.config);
+   $('netPlayers').replaceChildren(...e.members.map(m=>{const d=document.createElement('div');d.textContent=m.nick+(m.id===e.host?' · HOST':'')+' · '+(m.role==='spectator'?'WATCHING':m.car.toUpperCase())+' · '+(!m.online?'OFFLINE':m.loaded?'LOADED':m.ready?'READY':'WAITING');return d;}));
+   for(const id of Object.values(controlIds))$(id).disabled=!host||!lobby;
+   $('netCar').disabled=!lobby||me?.role!=='player';if(me?.car)$('netCar').value=me.car;
+   $('netReady').disabled=!lobby||me?.role!=='player';$('netReady').textContent=me?.ready?'NOT READY':'READY';
+   $('netStart').disabled=!lobby||!host||e.members.filter(m=>m.role==='player').length<2||!e.members.filter(m=>m.role==='player').every(m=>m.ready&&m.online);
+   if(['preparing','countdown','racing'].includes(e.phase)&&!loading){loading=true;onRoom(e,session,me).catch(err=>setStatus(err.message));}
+   if(e.phase==='lobby'&&loading){setStatus('Preparation ended; return to the garage to retry.');}
+   if(e.phase==='results'&&priorPhase!=='results')onResults(e);priorPhase=e.phase;
+  }else if(e.type==='error'||e.type==='status'){setStatus(e.message);if(e.type==='error'&&e.message.includes('resume token'))sessionStorage.removeItem('octane.online');}
+  else if(e.type==='contact')onContact(e);
+  else if(e.type==='item')onItem(e);
+  else if(e.type==='handoff')onHandoff(e.pose);
+  else if(e.type==='quick'){setStatus(e.nick+' · '+e.message.toUpperCase());const badge=$('onlineRaceStatus');if(badge){badge.dataset.quick=e.nick+' · '+e.message.toUpperCase();setTimeout(()=>delete badge.dataset.quick,2500);}}
+ }
+ session=createMultiplayer(event);
+ function open(){
+  const c=current();$('netCar').value=c.car;applyConfig({...c,grid:Math.max(2,Math.min(8,c.grid)),assist:true,spectate:true});
+  const p=new URLSearchParams(location.search);$('netEndpoint').value=p.get('server')||localStorage.getItem('octane.server')||(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'ws://127.0.0.1:8080/ws':'');$('netCode').value=p.get('room')||'';$('netNick').value=localStorage.getItem('octane.nick')||'';
+  panel.classList.remove('hidden');
+ }
+ function connect(type,role){try{
+  const c=current();const url=validateServerEndpoint($('netEndpoint').value.trim(),location),nick=$('netNick').value.trim();
+  if(session.connected&&!session.id&&session.endpoint!==url)throw Error('Server changed. Reload the page before connecting to the new server.');
+  const q={type,role,nick,room:$('netCode').value.trim(),name:$('netName').value.trim(),password:$('netPassword').value,car:c.car,config:config()};
+  if(type==='create'){
+   const key=$('netCreatorKey').value;
+   if(!key){$('netOwnerAccess').open=true;$('netCreatorKey').focus();throw Error('Only the server owner can create a room. Enter the owner creation key.');}
+   q.creatorKey=key;$('netCreatorKey').value='';
+  }
+  localStorage.setItem('octane.server',url);localStorage.setItem('octane.nick',nick);
+  if(session.connected&&!session.id)session.send(q);else session.connect(url,q);setStatus('Connecting…');
+ }catch(e){setStatus(e.message);}}
+ $('netCreate').onclick=()=>connect('create','player');$('netJoin').onclick=()=>connect('join','player');$('netWatch').onclick=()=>connect('join','spectator');
+ $('netClose').onclick=()=>{if(!loading)panel.classList.add('hidden');};$('netLeave').onclick=()=>{session.leave();location.reload();};
+ $('netCopy').onclick=async()=>{const url=new URL(location.href);url.searchParams.set('room',session.room.room);url.searchParams.set('server',$('netEndpoint').value);url.searchParams.set('demo','0');await navigator.clipboard.writeText(url.href);setStatus('Room link copied. Share password separately.');};
+ $('netCar').onchange=()=>session.send({type:'choose',car:$('netCar').value});
+ for(const id of Object.values(controlIds))$(id).onchange=()=>session.send({type:'configure',config:config()});
+ $('netReady').onclick=()=>session.send({type:'ready',ready:!session.room.members.find(m=>m.id===session.id)?.ready});
+ $('netStart').onclick=()=>session.send({type:'prepare'});
+ return {open,hide:()=>panel.classList.add('hidden'),session,setStatus};
+}
