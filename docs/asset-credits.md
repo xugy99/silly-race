@@ -36,7 +36,16 @@ by Rob Tuytel and [Dirty Carpet](https://polyhaven.com/a/dirty_carpet) by Rohit
 Seervi, [CC0](https://polyhaven.com/license); the game derives ivory leather,
 black soft trim, perforations and neutral carpet from the scans. The six scanned maps are bundled.
 
-The other nine vehicles use procedural game art. The McLaren gloves use an original OpenAI-generated fabric texture in `assets/mclaren/glove.webp`.
+### Comet 36 and Manta 82
+
+The two independently modeled, fan-inspired racers use original Blender geometry
+and rigged GLBs shared by the browser and native game. No meshes were extracted
+from a cartoon or third-party game. The repository owner approved publication of
+these reviewed models (Comet V20 and Manta V25). No third-party character rights,
+license or official endorsement are claimed. See [Comet credit](../assets/vehicle-previews/comet-credit.txt)
+and [Manta credit](../assets/vehicle-previews/manta-credit.txt).
+
+The other seven vehicles use procedural game art. The McLaren gloves use an original OpenAI-generated fabric texture in `assets/mclaren/glove.webp`.
 
 ## Local asset credits
 

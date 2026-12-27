@@ -19,7 +19,9 @@ if [[ -n "$car" ]]; then
     detailed) [[ "$source" == detailed ]] || { echo "$car has no separate native-detail source" >&2; exit 2; } ;;
     *) echo 'MODEL_SOURCE must be default, shared, or detailed' >&2; exit 2 ;;
   esac
-  if [[ "$source" == shared ]]; then
+  if [[ "$source" == shared && "$(node --input-type=module -e 'import {vehicleAsset} from "../assets/vehicles/catalog.mjs"; console.log(vehicleAsset(process.argv[1]).nativeSource||"")' "$car")" == rigged-glb ]]; then
+    python3 Tools/prepare_pig_source.py "$car"
+  elif [[ "$source" == shared ]]; then
     python3 Tools/export_web_car.py "${WEB_GAME:-..}" "$car"
     bash Tools/blender.sh Tools/cars/web_car.py -- "$car"
   else

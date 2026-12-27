@@ -1,0 +1,97 @@
+import * as T from 'three';
+import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
+import {rpmFor} from './instruments.js';
+import {loadModel} from './vehicle-finish.js';
+
+// Blender's authored +X-forward rig maps to the browser's -Z-forward frame.
+const uePoint = ([x,y,z])=>new T.Vector3(y/100,z/100,-x/100);
+const nodes=['Body','Cockpit','SteeringWheel','WheelFL','WheelFR','WheelRL','WheelRR'];
+const sourceRotation=Math.PI/2;
+const rad=Math.PI/180;
+
+export async function fitPigShared(car,anisotropy,progress,preview=false) {
+  const model=await loadModel(vehicleModelURL(car.kind),anisotropy,progress,false);
+  const rig=model.userData.pigRig;
+  if(!rig||!Array.isArray(rig.wheels)||rig.wheels.length!==4)throw Error('Invalid shared pig rig');
+  const parts=Object.fromEntries(nodes.map(n=>[n,model.getObjectByName('Export_'+n)]));
+  if(nodes.some(n=>!parts[n]))throw Error('Shared pig GLB missing a rig part');
+  const hide=new Set(rig.hidden_in_cockpit.map(n=>n.replace('M_'+car.kind+'_','')));
+  const brakes=[],mirrors=[];
+  car.interior=[];car.driverParts=[];
+  const prepare=(part,body=false)=>{
+    part.rotation.y=sourceRotation;
+    part.traverse(m=>{
+      if(!m.isMesh)return;
+      m.castShadow=!m.material.transparent;m.receiveShadow=true;
+      if(m.castShadow)m.layers.enable(6);
+      m.material.side=m.material.transparent?T.DoubleSide:T.FrontSide;
+      const spec=JSON.parse(m.material.userData.octane||'{}');
+      if(body&&hide.has(m.material.name))car.driverParts.push(m);
+      if(body&&spec.role==='brake')brakes.push({m:m.material,glow:m.material.emissiveIntensity||1});
+      if(body&&m.material.name==='MirrorGlass'){
+        // Two lens islands use the rear camera, not a dark metallic fallback.
+        const g=m.geometry.clone(),p=g.attributes.position,uv=new Float32Array(p.count*2);
+        const bounds=[new T.Box2(),new T.Box2()];
+        const q=new T.Vector2();
+        for(let i=0;i<p.count;i++)bounds[Number(p.getZ(i)>0)].expandByPoint(q.set(p.getZ(i),p.getY(i)));
+        for(let i=0;i<p.count;i++){
+          const b=bounds[Number(p.getZ(i)>0)];
+          uv[2*i]=1-(p.getZ(i)-b.min.x)/Math.max(.0001,b.max.x-b.min.x);
+          uv[2*i+1]=(p.getY(i)-b.min.y)/Math.max(.0001,b.max.y-b.min.y);
+        }
+        g.setAttribute('uv',new T.BufferAttribute(uv,2));m.geometry=g;
+        mirrors.push({mesh:m,off:m.material,live:new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false})});
+      }
+    });
+  };
+  prepare(parts.Body,true);
+  car.chassis.add(parts.Body);
+  for(const w of rig.wheels){
+    const id=w.mesh.split('/').at(-1);
+    const at=uePoint(w.at);
+    const spinner=car.spinners.find(s=>s.userData.front===w.front&&Math.sign(s.parent.position.x)===Math.sign(at.x));
+    if(!spinner)throw Error('No wheel pivot for '+id);
+    spinner.parent.position.copy(at);
+    prepare(parts[id]);spinner.add(parts[id]);
+  }
+  // Native-authored cockpit mesh and independent steering wheel; exterior
+  // driver is hidden only in first person, not garage, chase or replays.
+  const cockpit=parts.Cockpit;prepare(cockpit);car.chassis.add(cockpit);cockpit.visible=false;car.interior.push(cockpit);
+  const tilt=new T.Group();tilt.position.copy(uePoint(rig.steering_wheel_at));tilt.rotation.x=rig.steering_wheel_tilt*rad;
+  const spin=new T.Group();tilt.add(spin);prepare(parts.SteeringWheel);spin.add(parts.SteeringWheel);
+  car.chassis.add(tilt);tilt.visible=false;car.interior.push(tilt);
+  car.turnWheel=angle=>{spin.rotation.z=angle;};
+  car.resetHands=()=>{spin.rotation.z=0;};
+  const displays=[];
+  for(const r of rig.readouts||[]){
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');
+    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+    const plane=new T.Mesh(new T.PlaneGeometry(r.size/100*3.7,r.size/100),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
+    plane.position.copy(uePoint(r.at));plane.rotation.x=-r.pitch*rad;plane.rotation.y=r.yaw*rad;
+    car.chassis.add(plane);plane.visible=false;car.interior.push(plane);displays.push({r,ctx,texture,last:''});
+  }
+  car.paintInstruments=(speed,rev,gear,_map,_index,_note,rpm)=>{
+    for(const d of displays){
+      const value=d.r.shows==='wheel'?((gear<0?'R':gear===0?'N':gear)+'  '+Math.round(Math.abs(speed)*3.6)):d.r.shows==='speed'?Math.round(Math.abs(speed)*3.6):d.r.shows==='gear'?(gear<0?'R':gear):Math.round(rpm??rpmFor(car.kind,rev));
+      const label=String(value);if(label===d.last)continue;d.last=label;
+      d.ctx.clearRect(0,0,256,64);d.ctx.font='bold 52px monospace';d.ctx.textAlign='center';d.ctx.textBaseline='middle';d.ctx.fillStyle='#55f8ff';d.ctx.fillText(label,128,32);d.texture.needsUpdate=true;
+    }
+  };
+  if(rig.wheel_display){
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
+    const ctx=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+    const panel=new T.Mesh(new T.PlaneGeometry(.105,.028),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
+    panel.position.copy(uePoint([-.15,0,3.5]));panel.rotation.x=31.5*rad;
+    spin.add(panel);
+    displays.push({r:{shows:'wheel'},ctx,texture,last:''});
+  }
+  car.sideMirrors=map=>{
+    for(const {mesh,off,live} of mirrors){
+      if(map&&live.map!==map){live.map=map;live.needsUpdate=true;}
+      mesh.material=map?live:off;
+    }
+  };
+  car.setBrakeLights=on=>{for(const {m,glow} of brakes)m.emissiveIntensity=on?Math.max(2,glow):glow*.2;};
+  car.group.userData.vehicleArt=car.kind+'-review-v'+model.userData.artVersion;
+  car.setBrakeLights(false);car.paintInstruments(0,0,1);
+}

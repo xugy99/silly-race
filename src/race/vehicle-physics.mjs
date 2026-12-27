@@ -36,6 +36,18 @@ DATA.pelican={...DATA.ferrari,mass:157,kw:61,cda:.074,base:1.58,tires:[.41,.41]}
 export function onSurface(kind, gravel, snow=false){
   const v=DATA[kind];
   if(!gravel)return v;
+  // These fantasy racers are Arcade/Fun-only. Give them loose-road tires and
+  // a lower loose-road speed ceiling; keep their distinct asphalt profiles.
+  if(kind==='comet'||kind==='manta'){
+    const red=kind==='comet';
+    return {...v,gravel:true,
+      mu:snow?(red?.97:.91):(red?1.12:1.05),
+      brakeMu:snow?(red?1.04:.98):(red?1.20:1.14),
+      launch:snow?(red?.78:.82):(red?.88:.93),
+      top:snow?(red?45:48):(red?58:61),
+      angle:red?.58:.54,steer:red?10.2:9.4,
+      aero:v.aero*(snow?.21:.27),roll:v.roll+(snow?.034:.026)};
+  }
   const prepared=isRallyCar(kind);
   if(snow)return {...v,gravel:true,mu:prepared?.78:Math.min(.57,v.mu*.58),
     brakeMu:prepared?.82:Math.min(.61,v.brakeMu*.59),

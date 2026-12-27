@@ -1,6 +1,7 @@
 // Portable source catalog. GLBs are stored once, in the existing asset tree.
 // Both game renderers use metres, +Y up and -Z forward at the interchange boundary.
 const imported=(model,credit,loader,fit,garage=null)=>Object.freeze({source:'glb',model,garage,credit,loader,fit,nativeDefault:'shared'});
+const pig=(id)=>Object.freeze({...imported('pig-'+id+'.glb',id,'pig-shared-art.js','fitPigShared'),nativeSource:'rigged-glb'});
 const authored=(nativeDefault='detailed')=>Object.freeze({source:'web-procedural',nativeDefault});
 export const VEHICLE_ASSETS=Object.freeze({
   mclaren:imported('mclaren-mcl39.glb','mclaren-mcl39','mclaren-art.js','fitMcLaren','mclaren-mcl39-garage.glb'),
@@ -9,7 +10,7 @@ export const VEHICLE_ASSETS=Object.freeze({
   polo:imported('polo.glb','polo','rally-art.js','fitRally','polo-garage.glb'),
   mazda6:imported('mazda6.glb','mazda6','mazda-art.js','fitMazda','mazda6-garage.glb'),
   polo2009:imported('polo2009.glb','polo2009','polo2009-art.js','fitPolo2009'),
-  f1:authored(),ferrari:authored(),golf:authored(),comet:authored(),manta:authored(),duck:authored(),pelican:authored(),
+  f1:authored(),ferrari:authored(),golf:authored(),comet:pig('comet'),manta:pig('manta'),duck:authored(),pelican:authored(),
   van:authored('unsupported'),truck:authored('unsupported'),
 });
 export function vehicleAsset(id){

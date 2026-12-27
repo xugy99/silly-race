@@ -97,16 +97,16 @@ const ART = {
     cock: [1.119,-.12], wheelC: [.862,-.277], seatX: -.319,
   },
   comet: {
-    label: 'Comet 36', tint: 0xdf4825,
+    label: 'Comet 36', tint: 0xdf4825, fixedPaint:true,
     smoke: 6, smokeCol: [0.53,0.49,0.48], exhaust: [0.349,0.35,1.51],
     wheelX: 0.812, wheelFZ: -0.93, wheelRZ: 0.93,
-    cock: [1.39,0.015], wheelC: [0.975,-0.49],
+    cock: [1.315,-.17], wheelC: [.985,-.355],
   },
   manta: {
-    label: 'Manta 82', tint: 0x4053d7,
+    label: 'Manta 82', tint: 0x4053d7, fixedPaint:true,
     smoke: 6, smokeCol: [0.49,0.54,0.57], exhaust: [0.349,0.35,1.67],
     wheelX: 0.856, wheelFZ: -1.03, wheelRZ: 1.03,
-    cock: [1.39,0.015], wheelC: [0.975,-0.49],
+    cock: [1.315,-.17], wheelC: [.985,-.355],
   },
   duck: {
     label: 'Duck Kart · F1', tint: 0xffb91c,

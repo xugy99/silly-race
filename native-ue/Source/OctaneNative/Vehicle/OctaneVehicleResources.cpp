@@ -16,7 +16,14 @@ namespace {
 FSoftObjectPath PartPath(const FString& Path){
     return FSoftObjectPath(Path+TEXT(".")+FPaths::GetBaseFilename(Path));
 }
+// Editor builds can generate mesh render data/LODs on the first use of
+// newly imported, high-detail source assets. Keep the shipping gate at
+// 60 seconds; the editor cold path remains bounded by TickBoot's 240s.
+#if WITH_EDITOR
+constexpr double WarmTimeout=180.;
+#else
 constexpr double WarmTimeout=60.;
+#endif
 constexpr float ResidentWindow=5.f;
 bool TextureReady(UTexture& Texture,bool bFullMips){
     if(Texture.IsCompiling()||!Texture.GetResource()||Texture.HasPendingRenderResourceInitialization())return false;
