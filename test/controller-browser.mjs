@@ -27,6 +27,13 @@ try{
  await wait("window.__game?.ready && !document.getElementById('startbtn').disabled");
  await wait("__game.menuPreview?.course==='lake' && __game.menuPreview?.car===__game.vehicle.kind && !__game.menuPreview.loading");
  await ev("window.virtualPad={connected:true,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[virtualPad]});");
+ if(process.env.OCTANE_RAW_BETOP==='1')await ev(`Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>{
+   const p=virtualPad, buttonOrder=[12,13,14,15,9,8,10,11,4,5,null,0,1,2,3];
+   return [{id:'045e-028e-[BETOP (GAME FOR WINDOWS)]',index:0,mapping:'',connected:true,
+     buttons:buttonOrder.map(i=>i===null?{value:0,pressed:false}:p.buttons[i]),
+     axes:[p.axes[0],-p.axes[1],0,0,2*p.buttons[6].value-1,2*p.buttons[7].value-1]}];
+ }})`);
+
  async function tap(n){
    await ev(`virtualPad.buttons[${n}]={pressed:true,value:1}`);await sleep(180);
    await ev(`virtualPad.buttons[${n}]={pressed:false,value:0}`);await sleep(180);
@@ -47,6 +54,12 @@ try{
  const assist=await ev('__game.player.assist');await tap(14);assert.notEqual(await ev('__game.player.assist'),assist);await tap(14);
  if(process.env.OCTANE_DRIVE_ONLY==='1'){
    const physical=await ev("__game.engine==='simcade'");
+   if(physical&&process.env.OCTANE_RAW_BETOP==='1'){
+     await ev("virtualPad.buttons[7]={pressed:true,value:.75};virtualPad.axes[0]=.37");
+     await wait("__game.driverTelemetry.input.throttle>.70&&__game.driverTelemetry.input.steering>.3");
+     await ev("virtualPad.buttons[7]={pressed:false,value:0};virtualPad.axes[0]=0");
+     await wait("__game.driverTelemetry.input.throttle<.1");
+   }
    if(physical){
      // Both telemetry buttons open directly from hidden, matching UE.
      await tap(13);await wait("!document.getElementById('playerTelemetry').classList.contains('hidden')&&document.getElementById('playerTelemetry').dataset.detail==='true'");
