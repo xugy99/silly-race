@@ -1,8 +1,9 @@
+import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
 import * as T from 'three';
 import {loadModel,reflectCoat,reflectionProbe} from './vehicle-finish.js';
 import {cockpit} from './puma-cockpit.js';
 
-const asset='./assets/vehicle-previews/ford-puma-rally1.glb';
+const asset=vehicleModelURL('puma');
 
 // The GLB faces +X. Bake its nested transforms once so pivots, contact
 // shadows and the driver's hands all work in the car's metre coordinates.

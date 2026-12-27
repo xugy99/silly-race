@@ -2,15 +2,21 @@
 
 ## Scope and workflow
 
-- Octane GP is a static Three.js browser game. Use the existing modules; do not
-  add a framework or bundler for incidental changes.
+- Octane GP has two independent games in one repository: the static Three.js
+  browser edition (`src/`) and Unreal Engine native edition (`native-ue/`).
+  Use the existing modules; do not add a framework or bundler for incidental changes.
+- Use the [shared vehicle asset contract](docs/shared-vehicle-assets.md) and
+  `assets/vehicles/catalog.mjs` for vehicle IDs, source paths, and import choices.
+  Do not duplicate or commit generated GLBs, Unreal packages, builds, logs, or caches.
+  Existing native high-detail variants must not be downgraded silently.
+- For UE-specific rules read [native-ue/AGENTS.md](native-ue/AGENTS.md).
 - Check the branch and working tree before editing. Keep changes on the
   requested branch, preserve unrelated work, and do not commit, push, deploy,
   or change repository visibility unless explicitly requested.
 - Use the [documentation index](docs/README.md) for player help, launch options,
-  tests and asset credits. Keep the root README limited to startup instructions.
+  tests and asset credits. Keep the root README focused on starting both editions and actual gameplay screenshots.
 
-## Simcade integration workflow
+## Browser Simcade integration workflow
 
 Read [current Simcade design and acceptance](docs/simcade/README.md)
 before changing physics, handling, controls or their tests.
@@ -34,7 +40,7 @@ before changing physics, handling, controls or their tests.
 - Preserve the current approved launch defaults and car/course support.
   Default enablement does not close the separate formal human/release gates.
 
-## Architecture and code map
+## Browser architecture and code map
 
 The browser loads native ES modules. Default play is a McLaren race at Lakeside GP with eight total cars and the full garage.
 Explicit `?full=0` is the original restricted solo-practice garage; `grid=2..11`

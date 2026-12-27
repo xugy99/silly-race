@@ -1,3 +1,4 @@
+import {vehicleAsset} from '../../assets/vehicles/catalog.mjs';
 import { hexString } from '../shared/art.js';
 import * as THREE from 'three';
 import { WORLD_UP } from '../shared/math.js';
@@ -8,7 +9,7 @@ import { pigRacer } from './pig-racers.js';
 import { loft, interpolateRows, coachwork, instrumentCluster, putBadge, aerodynamicWing } from './car-detail.js';
 
 export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false, preview=false, raceNumber=17}={}) {
-  const imported=['mclaren','puma','skoda','polo','mazda6','polo2009'].includes(kind);
+  const imported=vehicleAsset(kind).source==='glb';
   const contactMap=canvasTexture(128,128,(c,w,h)=>{const grad=c.createRadialGradient(w/2,h/2,12,w/2,h/2,w/2);grad.addColorStop(0,'rgba(0,0,0,.82)');grad.addColorStop(.55,'rgba(0,0,0,.53)');grad.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=grad;c.fillRect(0,0,w,h);});
   if(kind==='pelican'){
     const bike=pelicanBike(VEHICLES[kind],colorHex,contactMap,preview);

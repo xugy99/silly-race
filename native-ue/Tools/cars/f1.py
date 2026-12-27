@@ -65,4 +65,6 @@ def build():
     markings(body,m,shell,halo);cockpit(tops);face_out(tops.values(),keep=('Shell','Halo'));return tops
 
 if __name__=='__main__':
-    args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [];build();pit.show(args[0] if args else str(OUT/'preview'));kit.export('f1',pit.rig(size=[562.5,200,113.4],hidden_in_cockpit=pit.hidden()))
+    args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [];build();
+    if 'quiet' not in args:pit.show(next((a for a in args if a not in ('export','quiet')),str(OUT/'preview')))
+    kit.export('f1',pit.rig(size=[562.5,200,113.4],hidden_in_cockpit=pit.hidden()))

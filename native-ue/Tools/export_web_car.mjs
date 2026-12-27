@@ -2,7 +2,7 @@
 // then writes every visible mesh, material and texture to a GLB, with the parts that move kept apart.
 import * as T from 'three';
 
-const LOADERS={mclaren:['mclaren-art.js','fitMcLaren'],puma:['puma-art.js','fitPuma'],skoda:['rally-art.js','fitRally'],polo:['rally-art.js','fitRally'],polo2009:['polo2009-art.js','fitPolo2009'],mazda6:['mazda-art.js','fitMazda']};
+import {vehicleAsset} from '/assets/vehicles/catalog.mjs';
 // Camera of the driving view, from src/render/driving-camera.js: vertical field of view, pitch, and the McLaren's own eye point.
 const VIEW={mclaren:{fov:50,pitch:-.189,eye:[0,1.082,-.273]},mazda6:{fov:72,pitch:-.162},polo2009:{fov:72,pitch:-.162},rally:{fov:68,pitch:-.153}};
 const SAMPLE={speed:20,rpm:3000,angle:.3};       // readings used to find what moves
@@ -24,7 +24,7 @@ CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...rest){
 
 function paint(car,{speed=0,rpm=0,gear=1}){
   ink.on=true;ink.counts.clear();ink.calls=[];
-  car.paintInstruments?.(speed,rpm/9000,gear,[],0,null,rpm);
+  car.paintInstruments?.(speed,rpm/9000,gear,vehicleAsset(car.kind).source==='glb'?[]:undefined,0,null,rpm);
   ink.on=false;return ink.calls;
 }
 /** Numbers that follow the car. The final picture is drawn without them, for the game to write its own. */
@@ -58,7 +58,7 @@ function visible(car){
 
 const EPS=1e-6;
 // Poses are taken inside the car group: the McLaren group is narrowed, which would hide a plain rotation.
-const poses=(car,meshes)=>{car.group.updateMatrixWorld(true);const own=car.group.matrixWorld.clone().invert();return new Map(meshes.map(m=>[m,own.clone().multiply(m.matrixWorld)]));};
+const poses=(car,meshes)=>{car.group.updateMatrixWorld(true);const own=(vehicleAsset(car.kind).source==='web-procedural'&&car.chassis?car.chassis:car.group).matrixWorld.clone().invert();return new Map(meshes.map(m=>[m,own.clone().multiply(m.matrixWorld)]));};
 const same=(a,b)=>a.elements.every((v,i)=>Math.abs(v-b.elements[i])<EPS);
 /** Rotation that takes one pose to another: axis, angle and whether the size stayed. */
 function turn(from,to){
@@ -76,8 +76,9 @@ function pivotOf(mesh,before,after){
 function findMovers(car,all){
   const nodes=[];car.group.traverse(n=>nodes.push(n));
   const at=(fn)=>{fn();return poses(car,nodes);};
-  const rest=()=>{car.resetHands?.();car.turnWheel(0);paint(car,{});},still=at(rest);
-  const wheel=at(()=>car.turnWheel(SAMPLE.angle));rest();
+  const steer=angle=>{if(car.kind==='pelican')car.steerPivots[0].rotation.y=angle;else car.turnWheel(angle);};
+  const rest=()=>{car.resetHands?.();steer(0);paint(car,{});},still=at(rest);
+  const wheel=at(()=>steer(SAMPLE.angle));rest();
   const label=new Map(),pivots={};
   const spin=turnOfLargest(all,still,wheel);
   if(!spin)throw new Error('The steering wheel does not turn');
@@ -98,8 +99,10 @@ function findMovers(car,all){
     const moved=at(()=>{for(let i=0;i<6;i++)car.turnWheel(0,shift,held,.04,{gear:3});});rest();
     for(const m of all)if(!label.has(m)&&!same(still.get(m),moved.get(m)))label.set(m,'lever '+(pivotOf(m,still,moved).name||'control'));
   }
+  const wheelNames=new Map();
   car.spinners.forEach(w=>{
-    const at=w.getWorldPosition(new T.Vector3()),name='wheel_'+(w.userData.front?'F':'R')+(at.x<0?'L':'R');
+    const at=w.getWorldPosition(new T.Vector3()),base='wheel_'+(w.userData.front?'F':'R')+(at.x<=0?'L':'R');
+    const count=wheelNames.get(base)??0;wheelNames.set(base,count+1);const name=count?base+(count+1):base;
     pivots[name]={node:w,axis:[1,0,0],lean:w.rotation.z};
     w.traverse(m=>{if(m.isMesh)label.set(m,name);});
   });
@@ -217,9 +220,11 @@ function place(live,meshes,label){
 }
 
 export async function exportWebCar(key){
-  const [{makeCar},{createVehicleCatalog},art]=await Promise.all(['car-factory.js','catalog.js',LOADERS[key][0]].map(f=>import('/src/vehicles/'+f)));
+  const entry=vehicleAsset(key);
+  const [{makeCar},{createVehicleCatalog}]=await Promise.all(['car-factory.js','catalog.js'].map(f=>import('/src/vehicles/'+f)));
+  const art=entry.loader?await import('/src/vehicles/'+entry.loader):null;
   const catalog=createVehicleCatalog(),v=catalog[key],car=makeCar(new T.Scene(),catalog,v.tint,key,{player:true});
-  await art[LOADERS[key][1]](car,8,undefined,false);car.resetPose?.();car.setBrakeLights(false);car.sideMirrors?.(null);
+  if(art)await art[entry.fit](car,8,undefined,false);car.resetPose?.();car.setBrakeLights(false);car.sideMirrors?.(null);
   car.driverParts??=[];car.interior??=[];
   setView(car,true);const live=liveNumbers(car),inside=visible(car);
   setView(car,false);const outside=visible(car);
