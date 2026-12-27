@@ -31,7 +31,7 @@ const LOW_GRIP_SURFACES = new Set(['grass','gravel_loose','dirt_mud','snow_ice',
 export function createSimulation({
   G, player, ais, track, CFG, playerV, level, controls, gravel, snow = false, weather = 'clear',
   itemSystem, tireMarks, particles, AudioSys, mapPts, finishRace, showToast, engine = 'arcade', groundQuery, barriers,
-  physicsDebug = false, rallySetup, assistMode, assistOverrides, canRecordBest = () => true
+  physicsDebug = false, rallySetup, assistMode, assistOverrides, canRecordBest = () => true, networked = false
 }) {
   const { locateIdx, sToIdx, trackPose } = track;
   const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
@@ -740,7 +740,7 @@ export function createSimulation({
   }
 
   function resolveMixedCollisions(dt){
-    const racers=rescue.waiting?aiContacts:[playerContact,...aiContacts];
+    const racers=networked?[]:rescue.waiting?aiContacts:[playerContact,...aiContacts];
     for(let i=0;i<racers.length;i++)for(let j=i+1;j<racers.length;j++){
       const a=racers[i],b=racers[j];
       const p=a.racer.pos,q=b.racer.pos;
@@ -776,7 +776,7 @@ export function createSimulation({
 
   function resolveCollisions(dt){
     if(sdkMode){resolveMixedCollisions(dt);return;}
-    const racers=[player,...ais];
+    const racers=networked?[]:[player,...ais];
     for(let i=0;i<racers.length;i++)for(let j=i+1;j<racers.length;j++){
       const a=racers[i],b=racers[j];
       if(a.pos.distanceToSquared(b.pos)>105)continue;

@@ -7,6 +7,7 @@
 <title>Octane GP · Circuit and Rally</title>
 <link rel="stylesheet" href="./src/ui/game.css">
 <link rel="stylesheet" href="./src/ui/native-menus.css">
+<link rel="stylesheet" href="./src/ui/multiplayer.css">
 </head>
 <body>
 <div id="screen">
@@ -230,12 +231,12 @@
   <section class="nativeDock" aria-label="Select car and circuit">
     <div class="nativeChoice" id="nativeCarChoice"><h3>CAR</h3><div><button id="nativeCarPrev" aria-label="Previous car"></button><button id="nativeCarCurrent" aria-label="Selected car"></button><button id="nativeCarNext" aria-label="Next car"></button></div></div>
     <div class="nativeChoice" id="nativeTrackChoice"><h3>CIRCUIT</h3><div><button id="nativeTrackPrev" aria-label="Previous circuit"></button><button id="nativeTrackCurrent" aria-label="Selected circuit"></button><button id="nativeTrackNext" aria-label="Next circuit"></button></div></div>
-    <button id="nativeConfigure">CONFIGURE RACE &rsaquo;</button>
+    <button id="nativeConfigure">CONFIGURE RACE &rsaquo;</button><button id="nativeOnlineSetup">MULTIPLAYER</button>
   </section>
   <div class="nativeHints" id="nativeHints"><kbd>↑ ↓ / D-PAD</kbd> Focus / change <kbd>Enter / A</kbd> Configure <kbd>P / RB</kbd> Garage <kbd>LB</kbd> Options <kbd>Esc / B</kbd> Back</div>
   <div class="nativeTitle"><h1>OCTANE <em>GP</em></h1><span id="nativeTitleCircuit"></span><button id="nativeTitleStart">PRESS ENTER TO START</button></div>
   <div class="nativeMain" aria-label="Main menu">
-    <h1>OCTANE <em>GP</em></h1><button id="nativeRace">RACE</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
+    <h1>OCTANE <em>GP</em></h1><button id="nativeRace">RACE</button><button id="nativeOnline">MULTIPLAYER</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
   </div>
   <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><p id="nativeDetailStory"></p><div id="nativePaintChips"><span>PAINT <b id="nativePaintName">Factory</b></span><div></div></div><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure><img id="nativeTrackDetailPhoto" alt="Native track preview"><figcaption>TRACK PREVIEW &nbsp; <button id="nativeTrack3D">3D TRACK + CAR</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div><canvas id="nativeElevation" width="500" height="38"></canvas><div class="nativeElevationLabel">ELEVATION <b id="nativeElevationRange"></b></div></aside></div><div id="nativeDetailStrip"></div></div>
   <div class="nativeEvent"><span>02 / 02 &nbsp; CONFIGURE &nbsp; / &nbsp; <b id="nativeEventTrack"></b></span><h1>RACE</h1><p id="nativeEventCar"></p><figure><img id="nativeEventPhoto" alt="Circuit preview"><figcaption>CIRCUIT PREVIEW</figcaption></figure></div>
