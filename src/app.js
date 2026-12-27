@@ -1,3 +1,4 @@
+import {nativeCars,nativeCourses} from './ui/native-menu-catalog.mjs';
 import {makeNativeMenus} from './ui/native-menus.js';
 import {VEHICLE_ASSETS} from '../assets/vehicles/catalog.mjs';
 import { WIDTH, HEIGHT, fitScreen, showSpecs, bindHelp, loadingScreen, nextPaint, loadCourse } from './ui/garage.js';
@@ -49,6 +50,7 @@ window.addEventListener('error', (e) => window.__errors.push(String(e.message ||
 
 // low-fx mode for headless/software rendering tests: ?lowfx=1
 const launch=readLaunchOptions(location.search,{embedded:window.parent!==window});
+try{if(!new URLSearchParams(location.search).has('demo')&&!launch.reel){const saved=localStorage.getItem('octane.openingFilm');if(saved==='on'||saved==='off')launch.demo=saved==='on';}}catch{}
 const LOWFX=launch.lowfx;
 const filming=launch.reel;
 const solo=!filming&&!launch.full;
@@ -69,7 +71,7 @@ const VEHICLES = createVehicleCatalog();
 const importedCars=Object.fromEntries(Object.entries(VEHICLE_ASSETS).filter(([,entry])=>entry.loader).map(([id,entry])=>[id,async()=> (await import('./vehicles/'+entry.loader))[entry.fit]]));
 const soloCars=['mclaren','puma','skoda','polo'];
 const hasPolo2009=await polo2009Available({full:launch.full||launch.car==='polo2009'});
-const VEHICLE_ORDER = solo ? [...soloCars,...(hasPolo2009?['polo2009']:[])] : ['f1',...soloCars,...BASE_VEHICLE_ORDER.slice(1).filter(kind=>!soloCars.includes(kind)),...(hasPolo2009?['polo2009']:[])];
+const VEHICLE_ORDER = solo ? [...soloCars,...(hasPolo2009?['polo2009']:[])] : [...Object.keys(nativeCars).filter(kind=>kind!=='polo2009'||hasPolo2009),'van','truck'];
 let GRID_SIZE=configuredGridSize(launch,DRIVERS.length+1);
 let playerV = VEHICLES.f1;
 const gridSlot=i=>({s:10+(GRID_SIZE-1-i)*8.1,lat:i%2===0?-2.4:2.4});
@@ -111,11 +113,11 @@ function refreshRallySetup(){
   const option=document.getElementById('pumaSetupOption');
   const select=document.getElementById('pumaSetup');
   option.classList.toggle('hidden',!visible);
+  document.getElementById('nativeRallyAutoRow').classList.toggle('hidden',visible);
   select.disabled=worldReady;
   if(visible){
     select.value=simcadePreferences.rallySetup(selKind,COURSES[courseKey]);
-    const names={puma:'Puma',polo:'Polo',skoda:'Fabia'};
-    document.getElementById('rallySetupLabel').textContent=names[selKind]+' setup';
+    document.getElementById('rallySetupLabel').textContent='Car setup';
   }
 }
 function setSdkSetup(value){
@@ -132,12 +134,13 @@ function refreshSdkAssistControls(){
   const panel=document.getElementById('sdkAssistSettings');
   const available=drivingModesAvailable();
   panel.classList.toggle('hidden',!available);
-  if(!available){panel.open=false;return;}
+  const nativeMode=document.getElementById('nativeModeSelect');nativeMode.disabled=!available;document.getElementById('nativeAdvanced').disabled=!available;
+  if(!available){panel.open=false;nativeMode.value='fun';return;}
   const settings=simcadePreferences.assists(selKind);
   const sdk=selectedEngine()==='simcade';
   const mode=document.getElementById('sdkAssistMode');
-  mode.value=settings.mode;
-  mode.disabled=worldReady&&!sdk;
+  mode.value=settings.mode;nativeMode.value=settings.mode;
+  mode.disabled=worldReady&&!sdk;nativeMode.disabled=mode.disabled;
   mode.querySelector('[value=fun]').disabled=worldReady&&sdk;
   document.getElementById('sdkAssistSummary').textContent='Driving mode: '+mode.selectedOptions[0].textContent+(sdk?' / Camera':' / Arcade');
   document.getElementById('drivingModeHelp').textContent=worldReady
@@ -172,6 +175,8 @@ function changeSdkAssists(mode,overrides){
 function setupRaceOptions(){
   const assistPanel=document.getElementById('sdkAssistSettings');
   const assistMode=document.getElementById('sdkAssistMode');
+  document.getElementById('nativeModeSelect').onchange=e=>{changeSdkAssists(e.target.value,{});e.target.blur();};
+  document.getElementById('nativeAdvanced').onclick=()=>{if(!assistPanel.classList.contains('hidden'))assistPanel.open=!assistPanel.open;};
   assistMode.onchange=()=>{changeSdkAssists(assistMode.value,{});assistMode.blur();};
   for(const input of assistPanel.querySelectorAll('[data-assist]')){
     input.oninput=()=>{
@@ -233,9 +238,9 @@ function setupRaceOptions(){
   for(const control of [laps,difficulty,paint,items])control.onchange=()=>{save();control.blur();};
 }
 
-let movie,director,expose,nativeMenus,manualRenderScale=null;
+let movie,director,expose,nativeMenus,manualRenderScale=null,preferredTelemetry='off';
 const soloTracks=[...document.querySelectorAll('#soloTracks button')];
-const courseKeys=solo?soloTracks.map(button=>button.dataset.course):Object.keys(COURSES);
+const courseKeys=solo?soloTracks.map(button=>button.dataset.course):Object.keys(nativeCourses);
 let courseKey=courseKeys.includes(launch.track)?launch.track:'lake';
 let gravel=false, night=false, worldReady=false;
 let world, mirror, cityRoad, tireMarks, particles, simulation, physicsDebug;
@@ -304,6 +309,7 @@ const G = {
   timeScale: 1,
   assist: false,
   mirror: !LOWFX,
+  speedUnit:'km/h',
   camMode: 'cockpit',  // cockpit | chase | close
   shake: 0,
   rank: GRID_SIZE,
@@ -776,6 +782,7 @@ async function startRace() {
     ui.menu.classList.add('hidden');
     ui.hud.classList.remove('hidden');
     resetRace();
+    if(engine==='simcade'&&preferredTelemetry!=='off'){const t=simulation.playerDriver.getTelemetry(),now=performance.now();if(!playerTelemetry.visible)playerTelemetry.toggle(t,G.camMode,now);if(preferredTelemetry==='detail'&&!playerTelemetry.status.detailed)playerTelemetry.toggleDetail(t,G.camMode,now);}
     for(const ai of ais)ai.car.group.visible=true;
     G.mode = 'countdown';
     G.countdown = 4.0;
@@ -813,20 +820,41 @@ function syncGraphics(){
   for(const id of ['nativeScale','pauseScale'])uiById(id).value=String(renderer.getPixelRatio());
   for(const id of ['nativeShadows','pauseShadows'])uiById(id).value=renderer.shadowMap.enabled?'on':'off';
   uiById('nativeMirrors').value=G.mirror?'on':'off';
-  uiById('nativeSound').value=AudioSys.enabled?'on':'off';
-  uiById('pauseMirror').textContent='MIRRORS   '+(G.mirror?'ON':'OFF');
+  uiById('nativeSound').value=String(AudioSys.enabled?Math.round(AudioSys.volume*10):0);
+  uiById('nativeAssist').value=G.assist?'on':'off';
+  uiById('nativeCam').value=G.camMode;
+  uiById('nativeCam').options[2].disabled=!soloCars.includes(selKind)&&selKind!=='polo2009';
+  const settings=simcadePreferences.camera(selKind);
+  for(const [id,name] of [['nativeSmoothing','smoothing'],['nativeShake','shake']]){
+    const input=uiById(id);input.value=Math.round(settings[name]*100);input.nextElementSibling.value=input.value;input.disabled=!drivingModesAvailable();
+  }
+  uiById('nativeTelemetry').value=preferredTelemetry;uiById('nativeTelemetry').disabled=!drivingModesAvailable();
+  uiById('nativeUnits').value=G.speedUnit;
+  uiById('nativeDemo').value=launch.demo?'on':'off';
+  uiById('pauseMirror').querySelector('span').textContent=G.mirror?'On':'Off';
+  uiById('pauseGraphics').querySelector('span').textContent=renderer.getPixelRatio()>=1.5?'High':'Balanced';
+  for(const id of ['nativeBlur','pauseBlur']){const input=uiById(id);input.value=launch.blur?'on':'off';input.disabled=!['lake','alpine'].includes(courseKey)||(id==='pauseBlur'&&!expose);}
 }
 function bindNativeGraphics(){
   const pair=(ids,apply)=>ids.forEach(id=>uiById(id).onchange=()=>{apply(uiById(id).value);syncGraphics();});
   pair(['nativeScale','pauseScale'],v=>{manualRenderScale=Number(v);renderer.setPixelRatio(manualRenderScale);renderer.setSize(WIDTH,HEIGHT,false);});
   pair(['nativeShadows','pauseShadows'],v=>{renderer.shadowMap.enabled=v==='on';renderer.shadowMap.needsUpdate=true;});
   pair(['nativeMirrors'],v=>{G.mirror=v==='on';});
-  pair(['nativeSound'],v=>{if(AudioSys.enabled!==(v==='on'))AudioSys.toggle();});
+  pair(['nativeSound'],v=>{const n=Number(v);if(n>0)AudioSys.setVolume(n/10);if(AudioSys.enabled!==(n>0))AudioSys.toggle();});
+  pair(['nativeAssist'],v=>{G.assist=v==='on';});
+  pair(['nativeCam'],v=>{if(player.car)setCamera(v);});
+  pair(['nativeTelemetry'],v=>{preferredTelemetry=v;});
+  pair(['nativeUnits'],v=>{G.speedUnit=v;playerTelemetry.setUnits(v);});
+  pair(['nativeBlur','pauseBlur'],v=>{launch.blur=v==='on';expose?.setSharp?.(!launch.blur);});
+  pair(['nativeDemo'],v=>{launch.demo=v==='on';movie?.setAuto?.(launch.demo);try{localStorage.setItem('octane.openingFilm',v);}catch{}});
+  for(const [id,name] of [['nativeSmoothing','smoothing'],['nativeShake','shake']]){
+    uiById(id).oninput=()=>{const input=uiById(id);simcadePreferences.setCamera(selKind,{...simcadePreferences.camera(selKind),[name]:Number(input.value)/100});input.nextElementSibling.value=input.value;refreshSdkAssistControls();};
+  }
   uiById('pauseResume').onclick=togglePause;
   uiById('pauseRestart').onclick=restartRace;
   uiById('pauseMirror').onclick=()=>{G.mirror=!G.mirror;if(!G.mirror)player.car.sideMirrors?.(null);syncGraphics();};
-  uiById('pauseGraphics').onclick=()=>{syncGraphics();uiById('pauseGraphicsPanel').classList.remove('hidden');};
-  uiById('pauseGraphicsBack').onclick=()=>uiById('pauseGraphicsPanel').classList.add('hidden');
+  uiById('pauseGraphics').onclick=()=>{syncGraphics();uiById('pauseGraphicsPanel').classList.remove('hidden');ui.paused.classList.add('graphics');};
+  uiById('pauseGraphicsBack').onclick=()=>{uiById('pauseGraphicsPanel').classList.add('hidden');ui.paused.classList.remove('graphics');};
   syncGraphics();
 }
 
@@ -836,7 +864,7 @@ function togglePause() {
   if (G.mode === 'paused') {
     G.mode = G.prevMode || 'racing';
     ui.paused.classList.add('hidden');
-    uiById('pauseGraphicsPanel').classList.add('hidden');
+    uiById('pauseGraphicsPanel').classList.add('hidden');ui.paused.classList.remove('graphics');
   } else if (G.mode === 'racing' || G.mode === 'countdown') {
     G.prevMode = G.mode;
     G.mode = 'paused';
@@ -847,6 +875,7 @@ function togglePause() {
       panel.open=true;
       refreshSdkAssistControls();
     }
+    uiById('pauseCourse').textContent=COURSES[courseKey].name.toUpperCase();
     syncGraphics();
     ui.paused.classList.remove('hidden');
   }
@@ -1138,7 +1167,7 @@ async function boot() {
     document.getElementById('trackModel').onclick=()=>nativeMenus.show('track3d');
     document.getElementById('carModel').onclick=()=>nativeMenus.show('garage');
     document.getElementById('backToCar').onclick=()=>nativeMenus.show('setup');
-    nativeMenus=makeNativeMenus({cycleCar,cycleTrack:cycleCourse,garage:preview.car,track:viewTrack,start:startRace,syncGraphics,refresh:()=>nativeMenus?.update({car:selKind,course:courseKey,carKeys:VEHICLE_ORDER,courseKeys,vehicles:VEHICLES,courses:COURSES,track}),selectTrack:selectCourse,selectCar:k=>{selKind=k;applyCarSel();}});
+    nativeMenus=makeNativeMenus({cycleCar,cycleTrack:cycleCourse,garage:preview.car,track:viewTrack,start:startRace,syncGraphics,refresh:()=>nativeMenus?.update({car:selKind,course:courseKey,carKeys:VEHICLE_ORDER,courseKeys,vehicles:VEHICLES,courses:COURSES,track}),selectTrack:selectCourse,selectCar:k=>{selKind=k;applyCarSel();},paintDisabled:k=>!!importedCars[k]||!!VEHICLES[k].fixedPaint,paint:color=>{const input=uiById('paintColor');input.value=color??hexString(VEHICLES[selKind].tint);input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));}});
     if(launch.view==='track')nativeMenus.show('track3d');
     bindHelp(ui.menu);
     // Pointer users can press Enter to start after clicking a selector.
@@ -1181,6 +1210,7 @@ async function boot() {
       history.replaceState(null,'',url.href);
     }
     const inGarage=()=>G.mode==='menu'&&!loading.active;
+    if(!returning&&launch.demo&&!launch.captureDemo)nativeMenus?.show('title');
     movie=launch.captureDemo?idleMovie(inGarage,!returning&&launch.demo,LOWFX):videoMovie(inGarage,!returning&&launch.demo);
   }
   requestAnimationFrame(frame);

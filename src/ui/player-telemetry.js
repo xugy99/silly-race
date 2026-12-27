@@ -51,6 +51,7 @@ export function createPlayerTelemetry(history) {
   const bars = [...panel.querySelectorAll('[data-input]')];
   const rpmLights=Array.from({length:12},()=>panel.querySelector('#telemetryRpmLights').appendChild(document.createElement('i')));
   const dot = panel.querySelector('.gDot');
+  let speedUnits="km/h";
   let visible = false, detailed=false, lastUpdate = -Infinity, lastGraph=-Infinity, updates = 0, graphUpdates=0, sample = null;
 
   function set(name, value) { fields.get(name).textContent = value; }
@@ -82,7 +83,7 @@ export function createPlayerTelemetry(history) {
     lastUpdate = now;
     updates++;
     const { chassis, drivetrain, input, assists, assistSettings, aerodynamics } = t;
-    set('speed',Math.round(chassis.speedKmh));
+    set('speed',Math.round(chassis.speedKmh*(speedUnits==='mph'?.621371:1)));
     set('rpm',Math.round(drivetrain.rpm));
     set('gear',drivetrain.gearLabel);
     set('mode',assistSettings.mode);
@@ -143,7 +144,7 @@ export function createPlayerTelemetry(history) {
       set('air',chassis.airborneTimeSec.toFixed(2)+' s');
     }
     if(detailed){
-      set('speedScale','km/h 0–'+(f1?360:240));
+      set('speedScale',speedUnits+' 0–'+Math.round((f1?360:240)*(speedUnits==='mph'?.621371:1)));
       set('rpmScale','RPM 0–'+drivetrain.maxRpm);
       for(const wheel of t.wheels){
         const row=detailWheels.get(wheel.id);
@@ -161,6 +162,7 @@ export function createPlayerTelemetry(history) {
   }
 
   return {
+    setUnits(value){speedUnits=value;document.getElementById('telemetrySpeedUnits').textContent=value;lastUpdate=lastGraph=-Infinity;},
     toggle(t,view,now){
       visible=!visible;
       panel.classList.toggle('hidden',!visible);

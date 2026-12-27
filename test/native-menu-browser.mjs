@@ -26,11 +26,15 @@ try{
  await wait("window.__game?.ready && !document.getElementById('startbtn').disabled");
  await wait("document.getElementById('nativeLandscape').naturalWidth>0 && document.getElementById('nativeHero').naturalWidth>0");
  await shot('01-setup-mclaren');
+ await click('nativeMenu');await shot('11-main-menu');await click('nativeQuit');await shot('12-title');await click('nativeTitleStart');
+ await click('nativeCarPage');await shot('13-car-mclaren-lake');await key('Escape',27);
+ await click('nativeMenu');await click('nativeTrackPage');await shot('14-track-lake');await key('Escape',27);
+ await click('nativeOptions');await shot('15-driving-options');await click('nativeGraphicsPage');await shot('16-graphics-options');await choose('nativeScale','1');await click('nativeGraphicsBack');await click('nativeOptionsBack');await key('Enter',13);await shot('17-race-config-lake');await click('nativeEventBack');
  await ev("__game.select('mazda6')");await wait("document.getElementById('nativeLandscape').src.includes('lake-mazda6.jpg')&&document.getElementById('nativeLandscape').naturalWidth>0&&!document.getElementById('carStage').hasAttribute('aria-busy')");await shot('02-setup-mazda6');
  await click('nativeTrackNext');await wait("document.getElementById('nativeLandscape').naturalWidth>0");await shot('03-circuit-changed');
  await click('nativeGarage');await shot('04-garage');await key('Escape',27);
  await click('nativeTrackCurrent');await shot('05-circuit');await key('Escape',27);
- await click('nativeOptions');await shot('06-options');await choose('nativeScale','1');await click('nativeOptionsBack');
+ await click('nativeOptions');await shot('06-options');await click('nativeGraphicsPage');await choose('nativeScale','1');await click('nativeGraphicsBack');await click('nativeOptionsBack');
  await key('Enter',13);await wait("document.getElementById('menu').dataset.page==='event'");await shot('07-configure');
  await choose('gridCount','3');assert.equal(await ev('__game.settings.gridSize'),3);
  await click('startbtn');await wait("__game.mode==='racing'");assert.equal(await ev('__game.ai.length'),2);await shot('08-race');

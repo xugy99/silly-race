@@ -48,7 +48,7 @@
   <div id="speedo" class="panel">
     <div id="shiftLights" aria-hidden="true"></div>
     <div id="gear">N</div>
-    <div id="velocity"><span id="speed">0</span> <small>km/h</small></div>
+    <div id="velocity"><span id="speed">0</span> <small id="hudSpeedUnits">km/h</small></div>
     <div id="revs"><span id="rpm">1800</span> rpm</div>
   </div>
   <canvas id="minimap" width="432" height="288" aria-label="Forward route and nearby rivals"></canvas>
@@ -70,7 +70,7 @@
     <section id="telemetryPanel" class="telemetryPanel">
       <h3>Telemetry <kbd>T</kbd><output class="telemetryMode" data-value="mode"></output><span class="telemetryAuto">AUTO</span><kbd id="telemetryDetailKey">Y detail</kbd></h3>
       <div class="telemetrySummary">
-        <div class="telemetryPower"><strong data-value="speed"></strong><small>km/h</small></div>
+        <div class="telemetryPower"><strong data-value="speed"></strong><small id="telemetrySpeedUnits">km/h</small></div>
         <div class="telemetryGear"><span>GEAR</span><b data-value="gear"></b></div>
         <div class="telemetryRpm"><span>RPM</span><output data-value="rpm"></output><div id="telemetryRpmLights" aria-hidden="true"></div></div>
       </div>
@@ -233,18 +233,24 @@
     <button id="nativeConfigure">CONFIGURE RACE &rsaquo;</button>
   </section>
   <div class="nativeHints" id="nativeHints"><kbd>P</kbd> 3D garage / paint <kbd>↑ ↓</kbd> Focus <kbd>← →</kbd> Change <kbd>Enter</kbd> Configure <kbd>Esc</kbd> Back</div>
+  <div class="nativeTitle"><h1>OCTANE <em>GP</em></h1><span id="nativeTitleCircuit"></span><button id="nativeTitleStart">PRESS ENTER TO START</button></div>
   <div class="nativeMain" aria-label="Main menu">
-    <h1>OCTANE <em>GP</em></h1><button id="nativeRace">RACE</button><button id="nativeCarPage">CAR</button><button id="nativeTrackPage">CIRCUIT</button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch">WATCH DEMO</button>
+    <h1>OCTANE <em>GP</em></h1><button id="nativeRace">RACE</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
   </div>
-  <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure><img id="nativeTrackDetailPhoto" alt="Native track preview"><figcaption>TRACK PREVIEW &nbsp; <button id="nativeTrack3D">3D TRACK + CAR</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div></aside></div><div id="nativeDetailStrip"></div></div>
+  <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><p id="nativeDetailStory"></p><div id="nativePaintChips"><span>PAINT <b id="nativePaintName">Factory</b></span><div></div></div><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure><img id="nativeTrackDetailPhoto" alt="Native track preview"><figcaption>TRACK PREVIEW &nbsp; <button id="nativeTrack3D">3D TRACK + CAR</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div><canvas id="nativeElevation" width="500" height="38"></canvas><div class="nativeElevationLabel">ELEVATION <b id="nativeElevationRange"></b></div></aside></div><div id="nativeDetailStrip"></div></div>
   <div class="nativeEvent"><span>02 / 02 &nbsp; CONFIGURE &nbsp; / &nbsp; <b id="nativeEventTrack"></b></span><h1>RACE</h1><p id="nativeEventCar"></p><figure><img id="nativeEventPhoto" alt="Circuit preview"><figcaption>CIRCUIT PREVIEW</figcaption></figure></div>
-  <div class="nativeOptionsPanel"><span>DRIVING AND SOUND &nbsp; / &nbsp; GRAPHICS</span><h1>OPTIONS</h1><div class="nativeSettings">
-    <label>Sound <select id="nativeSound"><option value="on">On</option><option value="off">Off</option></select></label>
-    <label>Render scale <select id="nativeScale"><option value="0.75">Performance · 75%</option><option value="1">Balanced · 100%</option><option value="1.5">High · 150%</option><option value="2">Ultra · 200%</option></select></label>
-    <label>Shadows <select id="nativeShadows"><option value="on">On</option><option value="off">Off</option></select></label>
-    <label>Rear-view mirrors <select id="nativeMirrors"><option value="on">On</option><option value="off">Off</option></select></label>
-    <button id="nativeOptionsBack">BACK</button>
+  <div class="nativeOptionsPanel"><span>DRIVING AND SOUND</span><h1>OPTIONS</h1><div class="nativeSettings">
+    <label>Self driving <select id="nativeAssist"><option value="off">Off</option><option value="on">On</option></select></label>
+    <label>Driving view <select id="nativeCam"><option value="cockpit">Cockpit</option><option value="chase">Chase</option><option value="close">Close</option></select></label>
+    <label>Motion smoothing <input id="nativeSmoothing" type="range" min="0" max="100" step="5"><output></output></label>
+    <label>Camera shake <input id="nativeShake" type="range" min="0" max="100" step="5"><output></output></label>
+    <label>Mirrors <select id="nativeMirrors"><option value="on">On</option><option value="off">Off</option></select></label>
+    <label>Telemetry <select id="nativeTelemetry"><option value="off">Off</option><option value="compact">Compact</option><option value="detail">Detail</option></select></label>
+    <label>Speed <select id="nativeUnits"><option value="km/h">km/h</option><option value="mph">mph</option></select></label>
+    <label>Sound <select id="nativeSound"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
+    <button id="nativeGraphicsPage">GRAPHICS &rsaquo;</button><button id="nativeOptionsBack">BACK</button>
   </div></div>
+  <div class="nativeGraphicsMenu"><span>OPTIONS / GRAPHICS</span><h1>GRAPHICS SETTINGS</h1><div class="nativeGraphicsColumns"><section><h2>RENDERING &amp; WORLD</h2><label>Render scale (%) <select id="nativeScale"><option value="0.75">75</option><option value="1">100</option><option value="1.5">150</option><option value="2">200</option></select></label><label>Shadows <select id="nativeShadows"><option value="on">On</option><option value="off">Off</option></select></label></section><section><h2>EFFECTS &amp; DISPLAY</h2><label>Motion blur <select id="nativeBlur"><option value="on">On</option><option value="off">Off</option></select></label><label>Opening film <select id="nativeDemo"><option value="on">On</option><option value="off">Off</option></select></label><button id="nativeGraphicsBack">BACK TO OPTIONS</button></section></div><p>Browser rendering options apply immediately where supported. UE-only graphics settings are not shown.</p></div>
   <header class="legacyHeader">
     <div class="brand"><i></i>OCTANE <b>GP</b></div>
     <div id="viewSwitch" role="group" aria-label="Garage preview">
@@ -299,12 +305,13 @@
     <svg><use href="#rotate"/></svg><span>Drag to rotate</span></div>
   <section id="raceSetup" aria-label="Race setup">
     <div class="setupTop">
-      <h2>Driving</h2><label id="nativeFunMode">Driving <span>Fun</span></label>
+      <h2>Driving</h2><label id="nativeModeRow">Driving <select id="nativeModeSelect"><option value="fun">Fun</option><option value="sport">Sport</option><option value="pro">Pro</option><option value="simulation">Simulation</option></select></label>
+      <label id="nativeRallyAutoRow">Car setup <span>Automatic</span></label>
       <label id="pumaSetupOption" class="hidden"><span id="rallySetupLabel">Rally setup</span>
         <select id="pumaSetup"><option value="tarmac">Asphalt</option><option value="gravel">Gravel</option><option value="snow">Ice / snow</option></select>
       </label>
       <details id="sdkAssistSettings" class="hidden">
-        <summary id="sdkAssistSummary">Driving mode</summary>
+        <summary id="sdkAssistSummary">Driving assists</summary>
         <div class="assistControls">
           <label>Driving mode <select id="sdkAssistMode"><option value="fun">Fun</option><option value="sport">Sport</option><option value="pro">Pro</option><option value="simulation">Simulation</option></select></label>
           <p id="drivingModeHelp"></p>
@@ -336,7 +343,7 @@
         <label><input type="radio" name="time" value="night"><svg><use href="#moon"/></svg>Night</label>
       </fieldset>
       <button id="startbtn" disabled>START <kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
-      <button id="nativeEventBack" type="button">BACK</button>
+      <button id="nativeEventBack" type="button">BACK</button><button id="nativeAdvanced" type="button">ADVANCED DRIVING ASSISTS</button>
     </div>
   </section>
   <div id="controls" class="hidden">
@@ -356,12 +363,24 @@
 </main>
 
 <div id="paused" class="overlay hidden">
-  <h1>PAUSED</h1><div class="sub">ESC / P &nbsp; RESUME</div>
-  <div class="nativePauseActions"><button id="pauseResume">RESUME</button><button id="pauseRestart">RESTART</button><button id="pauseMirror">MIRRORS</button><button id="pauseGraphics">GRAPHICS</button></div>
-  <aside class="nativePauseGuide"><h2>DRIVING CONTROLS</h2><dl><dt>Accelerate</dt><dd>W / ↑</dd><dt>Brake / reverse</dt><dd>S / ↓</dd><dt>Steering</dt><dd>A / D / ← / →</dd><dt>Drift / handbrake</dt><dd>SPACE</dd><dt>Cycle camera</dt><dd>C</dd><dt>Self driving / assist</dt><dd>B</dd><dt>Cockpit mirrors</dt><dd>V</dd><dt>Recover / restart</dt><dd>R</dd><dt>Telemetry</dt><dd>T / Y</dd><dt>Pause</dt><dd>ESC / P</dd></dl></aside>
-  <div id="pauseGraphicsPanel" class="hidden nativeSettings"><h2>GRAPHICS SETTINGS</h2><label>Render scale <select id="pauseScale"><option value="0.75">Performance · 75%</option><option value="1">Balanced · 100%</option><option value="1.5">High · 150%</option><option value="2">Ultra · 200%</option></select></label><label>Shadows <select id="pauseShadows"><option value="on">On</option><option value="off">Off</option></select></label><button id="pauseGraphicsBack">BACK TO PAUSE</button></div>
+  <div class="nativePauseHeading"><span id="pauseCourse"></span><h1>PAUSED</h1></div>
+  <div class="nativePauseActions"><button id="pauseResume">RESUME</button><button id="pauseRestart">RESTART</button><button id="pauseMirror">MIRRORS <span></span></button><button id="pauseGraphics">GRAPHICS <span></span></button><button class="carbtn garageReturn">BACK TO MENU</button></div>
+  <aside class="nativePauseGuide"><h2>DRIVING CONTROLS</h2><table><thead><tr><th>ACTION</th><th>KEYBOARD</th><th>GAMEPAD</th></tr></thead><tbody>
+  <tr><td>Accelerate</td><td>W / UP</td><td>RT</td></tr>
+  <tr><td>Brake / reverse</td><td>S / DOWN</td><td>LT</td></tr>
+  <tr><td>Steering</td><td>A / D / LEFT / RIGHT</td><td>LEFT STICK</td></tr>
+  <tr><td>Drift / handbrake</td><td>SPACE</td><td>A</td></tr>
+  <tr><td>Cycle camera</td><td>C</td><td>NOT MAPPED</td></tr>
+  <tr><td>Self driving / assist</td><td>B</td><td>NOT MAPPED</td></tr>
+  <tr><td>Cockpit mirrors</td><td>V</td><td>NOT MAPPED</td></tr>
+  <tr><td>Recover / restart</td><td>R</td><td>NOT MAPPED</td></tr>
+  <tr><td>Use item / car power</td><td>F / E</td><td>NOT MAPPED</td></tr>
+  <tr><td>Compact / detail telemetry</td><td>T / Y</td><td>NOT MAPPED</td></tr>
+  <tr><td>Pause</td><td>ESC / P</td><td>NOT MAPPED</td></tr>
+  </tbody></table><p>Telemetry is available in Simcade driving. Mirrors are visible in cockpit view.</p></aside>
+  <div class="nativePauseHints"><kbd>↑ ↓</kbd> Move <kbd>Enter</kbd> Select <kbd>Esc</kbd> Resume</div>
+  <section id="pauseGraphicsPanel" class="hidden"><span>PAUSED / LIVE RACE PREVIEW</span><h2>GRAPHICS SETTINGS</h2><p>CHANGES APPLY IMMEDIATELY</p><div class="nativeGraphicsColumns"><section><h2>RENDERING &amp; WORLD</h2><label>Render scale (%) <select id="pauseScale"><option value="0.75">75</option><option value="1">100</option><option value="1.5">150</option><option value="2">200</option></select></label><label>Shadows <select id="pauseShadows"><option value="on">On</option><option value="off">Off</option></select></label></section><section><h2>EFFECTS &amp; DISPLAY</h2><label>Motion blur <select id="pauseBlur"><option value="on">On</option><option value="off">Off</option></select></label><button id="pauseGraphicsBack">BACK TO PAUSE</button><small>Race remains paused.</small></section></div></section>
   <div id="pausedAssistSlot"></div>
-  <button class="carbtn garageReturn">Change car or track · G</button>
 </div>
 
 <div id="results" class="overlay hidden">

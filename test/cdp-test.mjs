@@ -374,7 +374,7 @@ if(process.env.OCTANE_PREVIEW){
     if(JSON.stringify(actual)!==JSON.stringify([course,car,'true',true,COURSES[course].name]))
       throw Error('Track and car mismatch '+JSON.stringify(actual));
   };
-  const ids=solo?['lake','alpine']:Object.keys(COURSES);
+  const ids=solo?['lake','alpine']:['lake','cape','blossom','orbit','forest','city','mesa','alpine','neon'];
   for(let i=1;i<=ids.length;i++){
     await tap('E');
     await checkPair(ids[(ids.indexOf(selection[0])+i)%ids.length],selection[1]);

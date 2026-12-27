@@ -8,7 +8,7 @@ import { DRIFT_MAX_ANGLE } from '../race/vehicle-physics.mjs';
 
 export function createAudio(enabled) {
   return {
-    ctx: null, started: false, enabled,
+    ctx: null, started: false, enabled, volume: 1,
     osc1: null, osc2: null, filt: null, engGain: null,
     windGain: null, master: null, hidden: false,
     voice: null, voiceKind: null, voiceState: null, voiceStatus: 'legacy',
@@ -23,7 +23,7 @@ export function createAudio(enabled) {
         this.ctx = new AC();
         const t = this.ctx.currentTime;
         this.master = this.ctx.createGain();
-        this.master.gain.value = this.enabled && !this.hidden ? .8 : 0;
+        this.master.gain.value = this.enabled && !this.hidden ? .8*this.volume : 0;
         this.master.connect(this.ctx.destination);
 
         this.filt = this.ctx.createBiquadFilter();
@@ -144,7 +144,7 @@ export function createAudio(enabled) {
       if (!this.master || !this.ctx) return;
       const t = this.ctx.currentTime;
       this.master.gain.cancelScheduledValues(t);
-      this.master.gain.setTargetAtTime(this.enabled && !this.hidden ? .8 : 0, t, .012);
+      this.master.gain.setTargetAtTime(this.enabled && !this.hidden ? .8*this.volume : 0, t, .012);
       if ((!this.enabled || this.hidden) && this.voice) {
         this.voice.node.parameters.get('active').setValueAtTime(0, t);
       }
@@ -194,6 +194,8 @@ export function createAudio(enabled) {
       o.connect(g); g.connect(this.master);
       o.start(t); o.stop(t + dur);
     },
+
+    setVolume(value){this.volume=Math.min(1,Math.max(0,value));this.syncMaster();},
 
     toggle() {
       this.enabled = !this.enabled;
