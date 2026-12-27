@@ -179,13 +179,13 @@ export async function makeShowroom(renderer,sky,low){
       renderer.setScissorTest(false);
       renderer.setViewport(0,0,WIDTH,HEIGHT);
     },
-    frame(camera){
+    frame(camera,centered=false){
       if(pivot.parent!==scene)scene.add(pivot);
       rotate();
       camera.fov=34;
       frameCar(camera,Math.max(9,size.length*1.6,size.height*4.1));
       // Lens shift keeps the car to the right of its specs.
-      camera.projectionMatrix.elements[8]=-.218;
+      camera.projectionMatrix.elements[8]=centered?0:-.218;
       camera.projectionMatrix.elements[9]=-.15;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }

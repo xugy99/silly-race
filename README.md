@@ -10,7 +10,7 @@ A 3D racing game with two independent renderers, a browser edition and an Unreal
 make web
 ```
 
-Open [the local garage](http://127.0.0.1:8123/). Press Enter to start a race; `?full=0` opens solo practice. Ctrl+C stops the server.
+Open [the local garage](http://127.0.0.1:8123/). Select a car and circuit in the unified setup, press Enter to configure the race, then Enter again to start. Press P for the 3D garage/paint and Esc to return; `?full=0` opens solo practice. Ctrl+C stops the server.
 
 | F1 at Lakeside | Rally cockpit at Alpine |
 | --- | --- |

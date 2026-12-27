@@ -1,3 +1,4 @@
+import {makeNativeMenus} from './ui/native-menus.js';
 import {VEHICLE_ASSETS} from '../assets/vehicles/catalog.mjs';
 import { WIDTH, HEIGHT, fitScreen, showSpecs, bindHelp, loadingScreen, nextPaint, loadCourse } from './ui/garage.js';
 import { hexString } from './shared/art.js';
@@ -69,7 +70,7 @@ const importedCars=Object.fromEntries(Object.entries(VEHICLE_ASSETS).filter(([,e
 const soloCars=['mclaren','puma','skoda','polo'];
 const hasPolo2009=await polo2009Available({full:launch.full||launch.car==='polo2009'});
 const VEHICLE_ORDER = solo ? [...soloCars,...(hasPolo2009?['polo2009']:[])] : ['f1',...soloCars,...BASE_VEHICLE_ORDER.slice(1).filter(kind=>!soloCars.includes(kind)),...(hasPolo2009?['polo2009']:[])];
-const GRID_SIZE=configuredGridSize(launch,DRIVERS.length+1);
+let GRID_SIZE=configuredGridSize(launch,DRIVERS.length+1);
 let playerV = VEHICLES.f1;
 const gridSlot=i=>({s:10+(GRID_SIZE-1-i)*8.1,lat:i%2===0?-2.4:2.4});
 const paintFor=kind=>colors[kind]??VEHICLES[kind].tint;
@@ -193,6 +194,8 @@ function setupRaceOptions(){
   const paint=document.getElementById('paintColor'),items=document.getElementById('useItems');
   let saved={};
   try{saved=JSON.parse(localStorage.getItem('octane.setup')||'{}')||{};}catch{}
+  const grid=document.getElementById('gridCount');grid.value=String(GRID_SIZE);grid.disabled=solo||filming;
+  grid.onchange=()=>{if(!worldReady&&!solo)GRID_SIZE=Number(grid.value);grid.blur();};
   const choices=Array.from(document.querySelectorAll('#raceSetup input[type=radio]'));
   updateTime();
   updateWeather();
@@ -230,7 +233,7 @@ function setupRaceOptions(){
   for(const control of [laps,difficulty,paint,items])control.onchange=()=>{save();control.blur();};
 }
 
-let movie,director,expose;
+let movie,director,expose,nativeMenus,manualRenderScale=null;
 const soloTracks=[...document.querySelectorAll('#soloTracks button')];
 const courseKeys=solo?soloTracks.map(button=>button.dataset.course):Object.keys(COURSES);
 let courseKey=courseKeys.includes(launch.track)?launch.track:'lake';
@@ -257,7 +260,8 @@ function selectCourse(key,direction=1){
   ui.trackStats.textContent=(course.snow?'Snow':gravel?'Gravel':'Asphalt')+'  ·  '+(track.length/1000).toFixed(2)+' km';
   if(G.mode==='menu'){
     applyCarSel();
-    preview?.show(key,track,course,direction);
+    if(nativeMenus?.page==='track3d')preview?.show(key,track,course,direction);
+    if(nativeMenus?.page==='track')nativeMenus.update({car:selKind,course:courseKey,carKeys:VEHICLE_ORDER,courseKeys,vehicles:VEHICLES,courses:COURSES,track});
   }
   return true;
 }
@@ -270,6 +274,7 @@ function backToGarage(){
   url.searchParams.set('resume','garage');
   url.searchParams.set('track',courseKey);
   url.searchParams.set('car',selKind);
+  if(!solo)url.searchParams.set('grid',String(GRID_SIZE));
   for(const name of ['time','weather']){
     if(url.searchParams.has(name))url.searchParams.set(name,conditions[name]);
   }
@@ -352,9 +357,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function renderGarage(dt=0){
+  if(nativeMenus && !['garage','track3d'].includes(nativeMenus.page) && !['van','truck'].includes(selKind))return;
   if(preview?.active)preview.render(renderer,dt,showroom);
   else{
-    showroom.frame(camera);
+    showroom.frame(camera,nativeMenus?.page==='garage');
     if(poloInspect&&player.car?.kind==='polo2009'){
       const car=player.car;car.group.updateWorldMatrix(true,true);
       const origin=new THREE.Vector3(),target=new THREE.Vector3();
@@ -459,6 +465,7 @@ function applyCarSel() {
   refreshSdkAssistControls();
   refreshDrivingHint();
   showSpecs(V,gravel,VEHICLE_ORDER.indexOf(selKind),VEHICLE_ORDER.length);
+  nativeMenus?.update({car:selKind,course:courseKey,carKeys:VEHICLE_ORDER,courseKeys,vehicles:VEHICLES,courses:COURSES,track});
   if(solo)document.title=COURSES[courseKey].name+' · '+V.label;
   document.getElementById('cameraViews').textContent=soloCars.includes(selKind)?'Cockpit / Chase / Close':'Cockpit / Chase camera';
   if(!soloCars.includes(selKind)&&selKind!=='polo2009'&&G.camMode==='close')setCamera('cockpit');
@@ -504,6 +511,7 @@ function onPress(code) {
     simulation.requestRescue();
     return;
   }
+  if(G.mode==='menu'&&nativeMenus?.key(code))return;
   if(G.mode==='menu' && (code==='KeyQ'||code==='KeyE')){cycleCourse(code==='KeyQ'?-1:1);return;}
   if((G.mode==='paused'||G.mode==='finished') && code==='KeyG'){backToGarage();return;}
   if (G.mode === 'menu' && (code === 'ArrowLeft' || code === 'KeyA')) { cycleCar(-1); return; }
@@ -763,7 +771,7 @@ async function startRace() {
       await nextPaint();
       if(!loading.active)return;
     }
-    if(selKind==='polo2009'&&!LOWFX)renderer.setPixelRatio(G.camMode==='cockpit'?1.5:G.camMode==='close'?1.25:1.10);
+    if(selKind==='polo2009'&&!LOWFX&&manualRenderScale===null)renderer.setPixelRatio(G.camMode==='cockpit'?1.5:G.camMode==='close'?1.25:1.10);
     camera.updateProjectionMatrix();
     ui.menu.classList.add('hidden');
     ui.hud.classList.remove('hidden');
@@ -800,12 +808,35 @@ function restartRace() {
   startRace();
 }
 
+const uiById=id=>document.getElementById(id);
+function syncGraphics(){
+  for(const id of ['nativeScale','pauseScale'])uiById(id).value=String(renderer.getPixelRatio());
+  for(const id of ['nativeShadows','pauseShadows'])uiById(id).value=renderer.shadowMap.enabled?'on':'off';
+  uiById('nativeMirrors').value=G.mirror?'on':'off';
+  uiById('nativeSound').value=AudioSys.enabled?'on':'off';
+  uiById('pauseMirror').textContent='MIRRORS   '+(G.mirror?'ON':'OFF');
+}
+function bindNativeGraphics(){
+  const pair=(ids,apply)=>ids.forEach(id=>uiById(id).onchange=()=>{apply(uiById(id).value);syncGraphics();});
+  pair(['nativeScale','pauseScale'],v=>{manualRenderScale=Number(v);renderer.setPixelRatio(manualRenderScale);renderer.setSize(WIDTH,HEIGHT,false);});
+  pair(['nativeShadows','pauseShadows'],v=>{renderer.shadowMap.enabled=v==='on';renderer.shadowMap.needsUpdate=true;});
+  pair(['nativeMirrors'],v=>{G.mirror=v==='on';});
+  pair(['nativeSound'],v=>{if(AudioSys.enabled!==(v==='on'))AudioSys.toggle();});
+  uiById('pauseResume').onclick=togglePause;
+  uiById('pauseRestart').onclick=restartRace;
+  uiById('pauseMirror').onclick=()=>{G.mirror=!G.mirror;if(!G.mirror)player.car.sideMirrors?.(null);syncGraphics();};
+  uiById('pauseGraphics').onclick=()=>{syncGraphics();uiById('pauseGraphicsPanel').classList.remove('hidden');};
+  uiById('pauseGraphicsBack').onclick=()=>uiById('pauseGraphicsPanel').classList.add('hidden');
+  syncGraphics();
+}
+
 function togglePause() {
   fixedClock.discardRemainder();
   simulation?.clearInterpolation();
   if (G.mode === 'paused') {
     G.mode = G.prevMode || 'racing';
     ui.paused.classList.add('hidden');
+    uiById('pauseGraphicsPanel').classList.add('hidden');
   } else if (G.mode === 'racing' || G.mode === 'countdown') {
     G.prevMode = G.mode;
     G.mode = 'paused';
@@ -816,6 +847,7 @@ function togglePause() {
       panel.open=true;
       refreshSdkAssistControls();
     }
+    syncGraphics();
     ui.paused.classList.remove('hidden');
   }
 }
@@ -897,7 +929,7 @@ function setCamera(mode) {
   drivingCamera.setCamera(mode);
   // The local road car retains the full effects pipeline. Its exterior
   // camera uses a native 1600×900 buffer instead of 1920×1080 supersampling.
-  if(worldReady&&selKind==='polo2009'&&!LOWFX)renderer.setPixelRatio(G.camMode==='cockpit'?1.5:G.camMode==='close'?1.25:1.10);
+  if(worldReady&&selKind==='polo2009'&&!LOWFX&&manualRenderScale===null)renderer.setPixelRatio(G.camMode==='cockpit'?1.5:G.camMode==='close'?1.25:1.10);
 }
 function updateDrivingCamera(dt,telemetry=engine==='simcade'?simulation?.playerDriver.getTelemetry():null){
   drivingCamera.updateCamera(dt,playerV,gravel,telemetry,telemetry?simcadePreferences.camera(selKind):null);
@@ -1001,6 +1033,7 @@ function frame(now) {
   }
 
   if(G.mode==='menu'){
+    if(!loading.active)nativeMenus?.gamepad();
     renderGarage(dt);
     return;
   }
@@ -1100,12 +1133,13 @@ async function boot() {
     }
     preview=makeTrackPreview(ui.menu,LOWFX);
     const viewTrack=()=>preview.show(courseKey,track,COURSES[courseKey]);
-    document.getElementById('viewTrack').onclick=viewTrack;
-    document.getElementById('viewCar').onclick=preview.car;
-    document.getElementById('trackModel').onclick=viewTrack;
-    document.getElementById('carModel').onclick=preview.car;
-    document.getElementById('backToCar').onclick=preview.car;
-    if(launch.view==='track')viewTrack();
+    document.getElementById('viewTrack').onclick=()=>nativeMenus.show('track3d');
+    document.getElementById('viewCar').onclick=()=>nativeMenus.show('garage');
+    document.getElementById('trackModel').onclick=()=>nativeMenus.show('track3d');
+    document.getElementById('carModel').onclick=()=>nativeMenus.show('garage');
+    document.getElementById('backToCar').onclick=()=>nativeMenus.show('setup');
+    nativeMenus=makeNativeMenus({cycleCar,cycleTrack:cycleCourse,garage:preview.car,track:viewTrack,start:startRace,syncGraphics,refresh:()=>nativeMenus?.update({car:selKind,course:courseKey,carKeys:VEHICLE_ORDER,courseKeys,vehicles:VEHICLES,courses:COURSES,track}),selectTrack:selectCourse,selectCar:k=>{selKind=k;applyCarSel();}});
+    if(launch.view==='track')nativeMenus.show('track3d');
     bindHelp(ui.menu);
     // Pointer users can press Enter to start after clicking a selector.
     // Keep native Enter and Space activation for keyboard-focused buttons.
@@ -1113,6 +1147,7 @@ async function boot() {
       if(event.detail>0)event.target.closest('button')?.blur();
     });
     setupRaceOptions();
+    bindNativeGraphics();
     ui.trackPrev.onclick=()=>cycleCourse(-1);
     ui.trackNext.onclick=()=>cycleCourse(1);
     document.querySelectorAll('.garageReturn').forEach(button=>button.onclick=backToGarage);

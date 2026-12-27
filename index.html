@@ -6,6 +6,7 @@
 <link rel="icon" href="data:,">
 <title>Octane GP · Circuit and Rally</title>
 <link rel="stylesheet" href="./src/ui/game.css">
+<link rel="stylesheet" href="./src/ui/native-menus.css">
 </head>
 <body>
 <div id="screen">
@@ -220,8 +221,31 @@
   <div id="hint" class="panel">W/S gas &middot; brake&nbsp;&nbsp; A/D steer&nbsp;&nbsp; C camera&nbsp;&nbsp; B assist&nbsp;&nbsp; Space drift&nbsp;&nbsp; P pause&nbsp;&nbsp; M sound&nbsp;&nbsp; R restart</div>
 </div>
 
-<main id="menu" class="hidden" inert>
-  <header>
+<main id="menu" class="hidden" data-page="setup" inert>
+  <div class="nativePhoto" aria-hidden="true"><img id="nativeLandscape" alt=""><img id="nativeHero" alt=""></div>
+  <div class="nativeShade" aria-hidden="true"></div>
+  <div class="nativeIdentity"><span id="nativeMaker"></span><h1 id="nativeCarName"></h1><p id="nativeSpecs"></p></div>
+  <div class="nativeCircuit"><div><h2 id="nativeTrackName"></h2><p id="nativeTrackInfo"></p></div><canvas id="nativeRoute" width="240" height="150" aria-label="Circuit layout"></canvas></div>
+  <header class="nativeBrand"><div class="brand">OCTANE <b>GP</b></div><strong id="nativePageTitle">RACE SETUP</strong><div class="nativeTools"><button id="nativeMenu">Menu</button><button id="nativeOptions">Options</button><button id="nativeGarage">3D garage / paint</button></div></header>
+  <section class="nativeDock" aria-label="Select car and circuit">
+    <div class="nativeChoice" id="nativeCarChoice"><h3>CAR</h3><div><button id="nativeCarPrev" aria-label="Previous car"></button><button id="nativeCarCurrent" aria-label="Selected car"></button><button id="nativeCarNext" aria-label="Next car"></button></div></div>
+    <div class="nativeChoice" id="nativeTrackChoice"><h3>CIRCUIT</h3><div><button id="nativeTrackPrev" aria-label="Previous circuit"></button><button id="nativeTrackCurrent" aria-label="Selected circuit"></button><button id="nativeTrackNext" aria-label="Next circuit"></button></div></div>
+    <button id="nativeConfigure">CONFIGURE RACE &rsaquo;</button>
+  </section>
+  <div class="nativeHints" id="nativeHints"><kbd>P</kbd> 3D garage / paint <kbd>↑ ↓</kbd> Focus <kbd>← →</kbd> Change <kbd>Enter</kbd> Configure <kbd>Esc</kbd> Back</div>
+  <div class="nativeMain" aria-label="Main menu">
+    <h1>OCTANE <em>GP</em></h1><button id="nativeRace">RACE</button><button id="nativeCarPage">CAR</button><button id="nativeTrackPage">CIRCUIT</button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch">WATCH DEMO</button>
+  </div>
+  <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure><img id="nativeTrackDetailPhoto" alt="Native track preview"><figcaption>TRACK PREVIEW &nbsp; <button id="nativeTrack3D">3D TRACK + CAR</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div></aside></div><div id="nativeDetailStrip"></div></div>
+  <div class="nativeEvent"><span>02 / 02 &nbsp; CONFIGURE &nbsp; / &nbsp; <b id="nativeEventTrack"></b></span><h1>RACE</h1><p id="nativeEventCar"></p><figure><img id="nativeEventPhoto" alt="Circuit preview"><figcaption>CIRCUIT PREVIEW</figcaption></figure></div>
+  <div class="nativeOptionsPanel"><span>DRIVING AND SOUND &nbsp; / &nbsp; GRAPHICS</span><h1>OPTIONS</h1><div class="nativeSettings">
+    <label>Sound <select id="nativeSound"><option value="on">On</option><option value="off">Off</option></select></label>
+    <label>Render scale <select id="nativeScale"><option value="0.75">Performance · 75%</option><option value="1">Balanced · 100%</option><option value="1.5">High · 150%</option><option value="2">Ultra · 200%</option></select></label>
+    <label>Shadows <select id="nativeShadows"><option value="on">On</option><option value="off">Off</option></select></label>
+    <label>Rear-view mirrors <select id="nativeMirrors"><option value="on">On</option><option value="off">Off</option></select></label>
+    <button id="nativeOptionsBack">BACK</button>
+  </div></div>
+  <header class="legacyHeader">
     <div class="brand"><i></i>OCTANE <b>GP</b></div>
     <div id="viewSwitch" role="group" aria-label="Garage preview">
       <button id="viewCar" aria-pressed="true">Garage</button>
@@ -275,7 +299,7 @@
     <svg><use href="#rotate"/></svg><span>Drag to rotate</span></div>
   <section id="raceSetup" aria-label="Race setup">
     <div class="setupTop">
-      <h2>Race setup</h2>
+      <h2>Driving</h2><label id="nativeFunMode">Driving <span>Fun</span></label>
       <label id="pumaSetupOption" class="hidden"><span id="rallySetupLabel">Rally setup</span>
         <select id="pumaSetup"><option value="tarmac">Asphalt</option><option value="gravel">Gravel</option><option value="snow">Ice / snow</option></select>
       </label>
@@ -296,10 +320,11 @@
           </div>
         </div>
       </details>
-      <label id="itemsToggle"><input type="checkbox" id="useItems" checked><span id="itemsLabel">Race items</span><span><kbd>F</kbd> <b id="moveName"></b></span><span><kbd>E</kbd> <b id="specialName"></b></span></label>
+      <label id="itemsToggle"><span id="itemsLabel">Race items</span><input type="checkbox" id="useItems" checked><span><kbd>F</kbd> <b id="moveName"></b></span><span><kbd>E</kbd> <b id="specialName"></b></span></label>
     </div>
     <div class="setupRow">
       <label class="selectBox">Laps<select id="lapCount"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option><option>10</option></select></label>
+      <label class="selectBox" id="gridOption">Cars on the grid<select id="gridCount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label>
       <label class="selectBox" id="opponents">Rivals<select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Expert</option></select></label>
       <fieldset><legend>Weather</legend>
         <label><input type="radio" name="weather" value="clear" checked><svg><use href="#sun"/></svg>Clear</label>
@@ -310,7 +335,8 @@
         <label><input type="radio" name="time" value="dusk"><svg><use href="#dusk"/></svg>Dusk</label>
         <label><input type="radio" name="time" value="night"><svg><use href="#moon"/></svg>Night</label>
       </fieldset>
-      <button id="startbtn" disabled>Start race <kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
+      <button id="startbtn" disabled>START <kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
+      <button id="nativeEventBack" type="button">BACK</button>
     </div>
   </section>
   <div id="controls" class="hidden">
@@ -330,8 +356,10 @@
 </main>
 
 <div id="paused" class="overlay hidden">
-  <h1>PAUSED</h1>
-  <div class="sub">Press P to resume</div>
+  <h1>PAUSED</h1><div class="sub">ESC / P &nbsp; RESUME</div>
+  <div class="nativePauseActions"><button id="pauseResume">RESUME</button><button id="pauseRestart">RESTART</button><button id="pauseMirror">MIRRORS</button><button id="pauseGraphics">GRAPHICS</button></div>
+  <aside class="nativePauseGuide"><h2>DRIVING CONTROLS</h2><dl><dt>Accelerate</dt><dd>W / ↑</dd><dt>Brake / reverse</dt><dd>S / ↓</dd><dt>Steering</dt><dd>A / D / ← / →</dd><dt>Drift / handbrake</dt><dd>SPACE</dd><dt>Cycle camera</dt><dd>C</dd><dt>Self driving / assist</dt><dd>B</dd><dt>Cockpit mirrors</dt><dd>V</dd><dt>Recover / restart</dt><dd>R</dd><dt>Telemetry</dt><dd>T / Y</dd><dt>Pause</dt><dd>ESC / P</dd></dl></aside>
+  <div id="pauseGraphicsPanel" class="hidden nativeSettings"><h2>GRAPHICS SETTINGS</h2><label>Render scale <select id="pauseScale"><option value="0.75">Performance · 75%</option><option value="1">Balanced · 100%</option><option value="1.5">High · 150%</option><option value="2">Ultra · 200%</option></select></label><label>Shadows <select id="pauseShadows"><option value="on">On</option><option value="off">Off</option></select></label><button id="pauseGraphicsBack">BACK TO PAUSE</button></div>
   <div id="pausedAssistSlot"></div>
   <button class="carbtn garageReturn">Change car or track · G</button>
 </div>

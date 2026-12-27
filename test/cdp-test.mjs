@@ -210,7 +210,7 @@ if(solo){
   for(const name of [other,first]){
     const tab=`document.querySelector('#soloTracks button[data-course="${name}"]')`;
     await evalJs(tab+'.click()');
-    if(!await evalJs(`${tab}.offsetWidth && ${tab}.ariaPressed==='true' && __game.course==='${name}'`))
+    if(!await evalJs(`${tab}.ariaPressed==='true' && __game.course==='${name}' && document.getElementById('nativeTrackName').textContent===${JSON.stringify(COURSES[name].name)}`))
       throw Error('Solo track tab failed for '+name);
   }
   for(const [action,course] of [["document.getElementById('trackNext').click()",other],
@@ -223,7 +223,7 @@ if(solo){
   if(expected.get('view')!=='track')await evalJs("document.getElementById('backToCar').click()");
   if(!await evalJs(`['itemsToggle','viewSwitch'].every(
     id=>!document.getElementById(id).getClientRects().length)`))throw Error('Full garage controls in solo');
-  if(!await evalJs("document.getElementById('watchDemo').getClientRects().length>0"))throw Error('Missing solo garage demo replay button');
+  if(!await evalJs("document.getElementById('nativeMenu').getClientRects().length>0"))throw Error('Missing solo main menu access');
   console.log('Switched solo cars and tracks with',soloCar);
 }else if(process.env.OCTANE_MCLAREN) {
   await waitJs("__game.vehicle.kind==='mclaren' && __game.vehicleArt === 'mclaren'",55000,'textured McLaren model and wheel rig');
@@ -438,6 +438,9 @@ if(process.env.OCTANE_LOADING_FAILURE){
   }})()`);
 }
 console.log('2) pressing ENTER to start...');
+await key('keyDown', 'Enter', 'Enter', 13);
+await key('keyUp', 'Enter', 'Enter', 13);
+await new Promise(r=>setTimeout(r,100));
 await key('keyDown', 'Enter', 'Enter', 13);
 await key('keyUp', 'Enter', 'Enter', 13);
 if(process.env.OCTANE_LOADING_FAILURE){

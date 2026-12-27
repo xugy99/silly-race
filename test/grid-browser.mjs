@@ -37,6 +37,7 @@ async function run([kind,overrides,total]){
    await wait("window.__game?.mode==='menu' && __game.vehicleArt==='"+(overrides.car||'mclaren')+"' && !document.querySelector('#startbtn').disabled",120000);
    assert.equal(await ev('__game.settings.gridSize'),total);
    await key('keyDown','Enter','Enter',13);await key('keyUp','Enter','Enter',13);
+  await new Promise(r=>setTimeout(r,100));await key('keyDown','Enter','Enter',13);await key('keyUp','Enter','Enter',13);
    await wait("__game.mode==='racing'",150000);
    const state=await ev("({grid:__game.settings.gridSize,player:__game.vehicle.kind,ai:__game.ai,rank:__game.rank,muted:!__game.soundEnabled,course:__game.course})");
    assert.equal(state.grid,total);assert.equal(state.ai.length,total-1);assert.equal(new Set([state.player,...state.ai.map(a=>a.kind)]).size,total);assert.ok(state.rank>=1&&state.rank<=total);assert.ok(state.muted);assert.equal(state.course,overrides.track||'lake');await shot('grid');
