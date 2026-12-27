@@ -1,4 +1,4 @@
-"""Writes instanced scenery for one course. Read by Source/OctaneNative/OctaneVegetation.cpp."""
+"""Writes instanced scenery for one course. Read by Source/OctaneNative/World/OctaneVegetation.cpp."""
 import struct
 from dataclasses import dataclass,replace
 from pathlib import Path

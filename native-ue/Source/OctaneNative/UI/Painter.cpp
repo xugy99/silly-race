@@ -39,6 +39,15 @@ TArray<FVector2f> RoundOutline(float X,float Y,float Width,float Height,float Ra
 TArray<SlateIndex> Fan(int32 Count){TArray<SlateIndex> Indices;for(int32 i=1;i+1<Count;++i)Indices.Append({0,SlateIndex(i),SlateIndex(i+1)});return Indices;}
 }
 void FPainter::RoundRect(float X,float Y,float Width,float Height,float Radius,const FLinearColor& Color){const auto Points=RoundOutline(X,Y,Width,Height,Radius);Fill(Points,{Color},Fan(Points.Num()));}
+void FPainter::Picture(UTexture& Texture,float X,float Y,float Width,float Height,FVector2f UVMin,FVector2f UVMax,bool bUseAlpha){
+    const FSlateRenderTransform& Transform=Geometry.GetAccumulatedRenderTransform();const FColor Tint=FLinearColor(1,1,1,Alpha).ToFColorSRGB();
+    const FVector2f Points[]={{X,Y},{X+Width,Y},{X+Width,Y+Height},{X,Y+Height}};
+    const FVector2f Uvs[]={{UVMin.X,UVMin.Y},{UVMax.X,UVMin.Y},{UVMax.X,UVMax.Y},{UVMin.X,UVMax.Y}};
+    TArray<FSlateVertex> Vertices;
+    for(int32 i=0;i<4;++i)Vertices.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform,Points[i]*Scale,Uvs[i],Tint));
+    FSlateBrush Brush;Brush.SetResourceObject(&Texture);
+    FSlateDrawElement::MakeCustomVerts(Out,Layer,FSlateApplication::Get().GetRenderer()->GetResourceHandle(Brush),Vertices,{0,1,2,0,2,3},nullptr,0,0,bUseAlpha?ESlateDrawEffect::None:ESlateDrawEffect::IgnoreTextureAlpha);
+}
 void FPainter::Mirror(UTexture& Picture,float X,float Y,float Width,float Height,float Radius,float Crop){
     const auto Points=RoundOutline(X,Y,Width,Height,Radius);TArray<FSlateVertex> Vertices;const FSlateRenderTransform& Transform=Geometry.GetAccumulatedRenderTransform();const FColor Tint=FLinearColor(1,1,1,Alpha).ToFColorSRGB();
     for(const FVector2f& p:Points)Vertices.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform,p*Scale,FVector2f(1-(p.X-X)/Width,Crop*.5f+(1-Crop)*(p.Y-Y)/Height),Tint));
@@ -82,8 +91,9 @@ void FPainter::Arc(FVector2f Center,float Radius,float Thickness,float From,floa
     Fill(Points,Colors,Indices);
 }
 float FPainter::Measure(const FString& Value,float Size,EFace Face,float Tracking) const {
-    // Measured at a large size, so small screens keep the same proportions.
-    return FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Value,FontFor(Face,Size,Tracking),4.f).X/4.f;
+    // Measure at the actual display scale. Asking Slate to rasterize at four times the 1080-unit size causes oversized glyph textures and repeated global cache flushes.
+    const float FontScale=FMath::Max(.25f,Scale);
+    return FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Value,FontFor(Face,Size,Tracking),FontScale).X/FontScale;
 }
 float FPainter::Text(const FString& Value,float X,float Y,float Size,const FLinearColor& Color,EFace Face,EAlign Align,float Tracking){
     const float Width=Measure(Value,Size,Face,Tracking);X-=Align==EAlign::Right?Width:Align==EAlign::Center?Width*.5f:0;

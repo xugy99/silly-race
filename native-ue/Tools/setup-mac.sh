@@ -2,6 +2,9 @@
 # Build everything from source: courses, cars, native code and Unreal assets. Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+ASSETS_ONLY=false
+if [[ "${1:-}" == --assets-only ]]; then ASSETS_ONLY=true; shift; fi
+[[ $# == 0 ]] || { echo "Usage: $0 [--assets-only]" >&2; exit 2; }
 REPO="$(cd .. && pwd)"
 # Prefer an explicitly selected web checkout; a sibling main checkout is the
 # normal development layout when this branch predates the latest web assets.
@@ -48,8 +51,11 @@ for car in "${WEB_CARS[@]}"; do bash Tools/blender.sh Tools/cars/web_car.py -- "
 
 echo "3/4 Checks and native build"
 python3 Tests/test_assets.py
-OCTANE_WEB="$WEB_GAME" node --test Tests/*_parity.mjs
-python3 Tools/ue.py build
+if ! $ASSETS_ONLY; then
+  mkdir -p GeneratedInput/test-tmp
+  TMPDIR="$PWD/GeneratedInput/test-tmp" OCTANE_WEB="$WEB_GAME" node --test Tests/*_parity.mjs
+  python3 Tools/ue.py build
+fi
 
 echo "4/4 Import into Unreal"
 python3 Tools/ue.py kit

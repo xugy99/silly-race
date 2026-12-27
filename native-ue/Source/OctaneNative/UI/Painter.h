@@ -27,6 +27,8 @@ public:
     /** Bar with slanted ends; `Lean` is the horizontal shift between top and bottom. */
     void Slant(float X,float Y,float Width,float Height,float Lean,const FLinearColor& Color);
     /** Mirrored picture with round corners. `Crop` is the part of its height that is left out, half at the top and half below. */
+    void Picture(UTexture& Texture,float X,float Y,float Width,float Height,FVector2f UVMin=FVector2f::ZeroVector,FVector2f UVMax=FVector2f(1,1),bool bUseAlpha=false);
+    void PictureAlpha(UTexture& Texture,float X,float Y,float Width,float Height){Picture(Texture,X,Y,Width,Height,FVector2f::ZeroVector,FVector2f(1,1),true);}
     void Mirror(UTexture& Picture,float X,float Y,float Width,float Height,float Radius,float Crop);
     void RoundRect(float X,float Y,float Width,float Height,float Radius,const FLinearColor& Color);
     void Fade(float X,float Y,float Width,float Height,const FLinearColor& From,const FLinearColor& To,bool bVertical=false);

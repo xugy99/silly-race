@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1];LOGS=ROOT/'GeneratedInput/logs'
 UE=Path(os.environ.get('UE_ROOT','/Users/Shared/Epic Games/UE_5.9'))
-EDITOR=UE/'Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor'
+EDITOR_CMD=UE/'Engine/Binaries/Mac/UnrealEditor-Cmd'
 PROJECT=ROOT/'OctaneNative.uproject'
 IMPORT_TIMEOUT=3600
 QUEUE=LOGS/'queue';SLOTS=3
@@ -88,7 +88,7 @@ def build():
 def script(file,done,env,name):
     """Run an editor Python script. Success needs its final marker, because the editor's exit code alone is not reliable."""
     log=LOGS/f'{name}.log';full=LOGS/f'{name}.editor.log';full.unlink(missing_ok=True);start=time.monotonic()  # ue.log() lines reach only the editor's own log, not stdout
-    with starting():run([sys.executable,ROOT/'Tools/run-guarded-mac.py','--nice','0','--timeout',IMPORT_TIMEOUT,'--',EDITOR,PROJECT,'-run=pythonscript',f'-script={ROOT/"Tools"/file}','-AllowCommandletRendering','-unattended','-nop4','-nosplash','-nosound','-stdout','-FullStdOutLogOutput',f'-abslog={full}'],log,env);full=full if full.is_file() else log
+    with starting():run([sys.executable,ROOT/'Tools/run-guarded-mac.py','--nice','0','--timeout',IMPORT_TIMEOUT,'--',EDITOR_CMD,PROJECT,'-run=pythonscript',f'-script={ROOT/"Tools"/file}','-AllowCommandletRendering','-RenderOffScreen','-unattended','-nop4','-silent','-nosplash','-nosound','-stdout','-FullStdOutLogOutput',f'-abslog={full}'],log,env);full=full if full.is_file() else log
     report(full,('OCTANE_','LogPython: Error','Not starting','Stopped this','Failed to compile Material','error X'));ok=re.search(re.escape(done)+r'(?!\w)',full.read_text(errors='replace')) is not None;print(f'{name}: {"ok" if ok else "FAILED"} in {time.monotonic()-start:.0f} s, log {full}');return 0 if ok else 1
 
 def main():

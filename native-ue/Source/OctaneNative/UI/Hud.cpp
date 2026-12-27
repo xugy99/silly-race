@@ -1,5 +1,5 @@
 #include "Screens.h"
-#include "../OctaneCar.h"
+#include "Vehicle/OctaneCar.h"
 
 namespace OctaneUI {
 namespace {
@@ -108,7 +108,7 @@ void Items(FPainter& P,const FView& v,float Top){
     if(p.Power.Incoming>0){P.Alpha=.45f+.55f*FMath::Abs(FMath::Sin(float(FPlatformTime::Seconds())*9));P.Slant(cx-160,Top+176,320,46,11,Theme::Stop);P.Raise();P.Text(TEXT("MISSILE INCOMING"),cx,Top+183,28,Theme::Ink,EFace::BoldItalic,EAlign::Center,40);P.Alpha=1;}
 }
 void Notice(FPainter& P,const FView& v,float Top){
-    if(v.NoticeAge>1.6f||v.Notice.IsEmpty())return;P.Alpha=FMath::Clamp(v.NoticeAge*9,0.f,1.f)*FMath::Clamp((1.6f-v.NoticeAge)*3,0.f,1.f);const float w=P.Measure(v.Notice,36,EFace::BoldItalic,30)+76,cx=P.W*.5f;
+    if(v.NoticeAge>v.NoticeDuration||v.Notice.IsEmpty())return;P.Alpha=FMath::Clamp(v.NoticeAge*9,0.f,1.f)*FMath::Clamp((v.NoticeDuration-v.NoticeAge)*3,0.f,1.f);const float w=P.Measure(v.Notice,36,EFace::BoldItalic,30)+76,cx=P.W*.5f;
     P.Slant(cx-w*.5f,Top+112,w,52,12,Theme::Fade(Theme::Ink,.8f));P.Raise();P.Text(v.Notice,cx,Top+118,36,Theme::Paper,EFace::BoldItalic,EAlign::Center,30);P.Alpha=1;
 }
 /** Mirror strip at the top of the cockpit view. An orange bar warns of a car beside the player. Returns the room it takes. */
@@ -125,6 +125,12 @@ float RearStrip(FPainter& P,const FView& v){
     for(int32 i=0;i<2;++i)if(bBeside[i])P.RoundRect(i?x+Width-12:x+4,y+22,8,Height-44,4,Theme::Srgb(0xff8a1c));
     return y+Height;
 }
+void AssistStatus(FPainter& P,const FView& v){
+    if(!v.Car->bAutopilot)return;
+    const float cx=P.W*.5f,y=P.H-100;
+    P.Slant(cx-130,y,260,34,8,Theme::Fade(Theme::Ink,.74f));P.Raise();
+    P.Text(TEXT("ASSIST ON  /  B OFF"),cx,y+3,23,Theme::Go,EFace::SemiBold,EAlign::Center,30);
+}
 void DriveHints(FPainter& P,const FView& v){
     const float Age=v.Car->bLocked?0:v.SinceGo;if(Age>7)return;P.Alpha=FMath::Clamp(7-Age,0.f,1.f);
     if(v.Car->IsFun())P.Text(v.bGamepad?TEXT("LEFT STICK steer     A handbrake     B item     X power     Y camera     VIEW recover     START pause"):TEXT("WASD drive     SPACE drift     F item     E power     C camera     R recover     ESC pause"),P.W*.5f,P.H-34,22,Theme::Paper,EFace::Medium,EAlign::Center,20);
@@ -134,6 +140,6 @@ void DriveHints(FPainter& P,const FView& v){
 void DrawHud(FPainter& P,const FView& v){
     if(v.Screen!=EOctaneScreen::Race)return;
     P.Fade(0,P.H-420,P.W,420,Theme::Fade(Theme::Ink,0),Theme::Fade(Theme::Ink,.42f),true);P.Raise();
-    const float Top=RearStrip(P,v);LapPanel(P,v,Top);Place(P,v);MiniMap(P,v);Dial(P,v);StartLights(P,v);LapBanner(P,v,Top);Items(P,v,Top);Notice(P,v,v.SinceGo<GoShown?GoRoom:Top);DriveHints(P,v);
+    const float Top=RearStrip(P,v);LapPanel(P,v,Top);Place(P,v);MiniMap(P,v);Dial(P,v);StartLights(P,v);LapBanner(P,v,Top);Items(P,v,Top);Notice(P,v,v.SinceGo<GoShown?GoRoom:Top);AssistStatus(P,v);DriveHints(P,v);
 }
 }
