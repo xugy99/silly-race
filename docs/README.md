@@ -16,3 +16,5 @@ The guides describe this checkout. The public Pages game is built from
 `main`; it can differ from `physics`.
 
 - [Browser multiplayer prototype](multiplayer.md) (password rooms and spectator mode).
+
+- [Web cache and release management](web-cache.md) — content hashes, Pages startup and cache validation.
