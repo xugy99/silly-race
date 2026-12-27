@@ -29,7 +29,7 @@ try{
  await send('Page.navigate',{url:target.toString()});
  await wait("window.__game?.ready && !document.getElementById('startbtn').disabled");
  await wait("__game.menuPreview?.course==='lake' && __game.menuPreview?.car===__game.vehicle.kind && !__game.menuPreview.loading");
- const art=car==='comet'?'comet-review-v20':'manta-review-v23';
+ const art=car==='comet'?'comet-review-v32':'manta-review-v34';
  await ev("__game.select("+JSON.stringify(car)+")");
  await wait("__game.vehicleArt==="+JSON.stringify(art)+" && __game.menuPreview?.car==="+JSON.stringify(car)+" && !__game.menuPreview?.loading && !document.getElementById('startbtn').disabled");
 
@@ -45,6 +45,21 @@ try{
  await sleep(750);
  await shot(car+'-cockpit');
  assert.ok(await ev("__game.vehicleGroup.getObjectByName('Export_Cockpit').visible"));
+ if(process.env.OCTANE_FULL_LAP==='1'){
+  await ev('__game.setCamera("chase")');
+  const end=Date.now()+240000;
+  let result;
+  while(Date.now()<end){
+   result=await ev('({lap:__game.player.lap,lapTimes:__game.player.lapTimes,rescues:__game.rescue.count,mode:__game.mode})');
+   if(result.lap>=1&&result.lapTimes.length)break;
+   if(errors.length)throw Error(errors.join('\n'));
+   await sleep(500);
+  }
+  assert.ok(result.lap>=1&&result.lapTimes.length,JSON.stringify(result));
+  assert.equal(await ev('__game.vehicleArt'),art);
+  await shot(car+'-finish');
+  console.log('PIG_FULL_LAP_PASS',car,JSON.stringify(result));
+ }
  assert.deepEqual(errors,[]);
  console.log('PIG_BROWSER_PASS',car,art,dir);
  ws.close();

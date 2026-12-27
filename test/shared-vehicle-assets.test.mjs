@@ -18,7 +18,7 @@ test('every approved published model and credit exists once; no oversized binary
 
 test('reviewed pig GLBs carry both actual rigs and embedded face textures',async()=>{
   const {readFileSync,openSync,readSync,closeSync}=await import('node:fs');
-  for(const [id,version] of [['comet',20],['manta',25]]){
+  for(const [id,version] of [['comet',32],['manta',34]]){
     const file=new URL('../'+vehicleModelURL(id).replace(/^\.\//,''),import.meta.url);
     // Resolve directly against this test file rather than the game URL root.
     const fd=openSync(file,'r');const header=Buffer.alloc(20);
@@ -30,12 +30,13 @@ test('reviewed pig GLBs carry both actual rigs and embedded face textures',async
       assert.equal(meta.pigRig.wheels.length,4);assert.ok(meta.pigRig.hidden_in_cockpit.some(n=>n.endsWith('PigSkinRevised')));
       assert.ok(d.materials.find(m=>m.name==='PigSkinRevised').pbrMetallicRoughness.baseColorTexture);
       assert.ok(d.images.every(i=>Number.isInteger(i.bufferView)));
-      if(id==='manta'){
-        const material=d.materials.findIndex(m=>m.name.startsWith('LeopardCanopy')&&m.alphaMode==='BLEND');
+      {
+        const canopyPrefix=id==='manta'?'LeopardCanopy':'V28CometCanopyGlass';
+        const material=d.materials.findIndex(m=>m.name.startsWith(canopyPrefix)&&m.alphaMode==='BLEND');
         assert.ok(material>=0,'full transparent canopy material');
         assert.ok(d.meshes.find(m=>m.name==='Body').primitives.some(p=>p.material===material));
-        assert.ok(!meta.pigRig.hidden_in_cockpit.some(n=>n.includes('LeopardCanopy')));
-        assert.equal(d.materials[material].pbrMetallicRoughness.baseColorFactor[3],.26);
+        assert.ok(!meta.pigRig.hidden_in_cockpit.some(n=>n.includes(canopyPrefix)));
+        assert.ok(Math.abs(d.materials[material].pbrMetallicRoughness.baseColorFactor[3]-.26)<1e-6);
       }
     }finally{closeSync(fd);}
   }

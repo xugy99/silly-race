@@ -1,4 +1,4 @@
-Manta 82, original locally authored Blender model, reviewed revision V25.
+Manta 82, original locally authored Blender model, reviewed revision V34.
 Fan-inspired racing design; no external game or cartoon meshes used.
 Repository owner approved publication of this locally authored model.
 No claim of third-party character rights, license or official endorsement.
