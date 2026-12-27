@@ -41,7 +41,7 @@ black soft trim, perforations and neutral carpet from the scans. The six scanned
 The two independently modeled, fan-inspired racers use original Blender geometry
 and rigged GLBs shared by the browser and native game. No meshes were extracted
 from a cartoon or third-party game. The repository owner approved publication of
-these reviewed models (Comet V20 and Manta V25). No third-party character rights,
+these reviewed models (Comet V32 and Manta V34). No third-party character rights,
 license or official endorsement are claimed. See [Comet credit](../assets/vehicle-previews/comet-credit.txt)
 and [Manta credit](../assets/vehicle-previews/manta-credit.txt).
 
