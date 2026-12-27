@@ -211,7 +211,7 @@ void AOctaneCar::FitMenuBeauty(FVector& Eye,FVector& Target,float Fov){
     FVector2D Viewport(1920,1080);
     if(GEngine&&GEngine->GameViewport)GEngine->GameViewport->GetViewportSize(Viewport);
     if(Viewport.X<1||Viewport.Y<1)return;
-    const double Aspect=Viewport.X/Viewport.Y,Width=1080*Aspect;
+    const double Aspect=Viewport.X/Viewport.Y,MenuViewportWidth=1080*Aspect;
     BeautyCamera->SetAspectRatio(float(Aspect));
     BeautyCamera->bOverrideAspectRatioAxisConstraint=true;
     BeautyCamera->AspectRatioAxisConstraint=AspectRatio_MaintainXFOV;
@@ -225,10 +225,10 @@ void AOctaneCar::FitMenuBeauty(FVector& Eye,FVector& Target,float Fov){
         TInlineComponentArray<UStaticMeshComponent*> Meshes;GetComponents(Meshes);
         for(const auto* Mesh:Meshes){
             if(!Mesh->GetStaticMesh()||!Mesh->IsVisible()||Mesh->bHiddenInGame)continue;
-            bool Hidden=false;
+            bool bHiddenByParent=false;
             for(auto* Parent=Mesh->GetAttachParent();Parent&&Parent!=CarRoot;Parent=Parent->GetAttachParent())
-                if(!Parent->IsVisible()||Parent->bHiddenInGame){Hidden=true;break;}
-            if(Hidden)continue;
+                if(!Parent->IsVisible()||Parent->bHiddenInGame){bHiddenByParent=true;break;}
+            if(bHiddenByParent)continue;
             const FTransform Relative=Mesh->GetComponentTransform().GetRelativeTransform(CarRoot->GetComponentTransform());
             Result+=Mesh->CalcBounds(Relative).GetBox();
         }
@@ -251,8 +251,8 @@ void AOctaneCar::FitMenuBeauty(FVector& Eye,FVector& Target,float Fov){
     // Page 1: setup, 2: car/paint, 3: event. Positions follow Menus.cpp's
     // 1080-high design space. Keep whole tires above the strips at y=884.
     OctaneMenuFrame::Rect Safe{.22,.28,.96,.78};double CX=.60,CY=.53;
-    if(MenuBeautyPage==2){Safe={.07,.40,std::max(.45,1-490/Width),.78};CX=(Safe.Left+Safe.Right)*.5;CY=.59;}
-    if(MenuBeautyPage==3){Safe={std::min(.70,790/Width),.30,.96,.80};CX=(Safe.Left+Safe.Right)*.5;CY=.55;}
+    if(MenuBeautyPage==2){Safe={.07,.40,std::max(.45,1-490/MenuViewportWidth),.78};CX=(Safe.Left+Safe.Right)*.5;CY=.59;}
+    if(MenuBeautyPage==3){Safe={std::min(.70,790/MenuViewportWidth),.30,.96,.80};CX=(Safe.Left+Safe.Right)*.5;CY=.55;}
     const auto Fit=OctaneMenuFrame::Solve(Points,std::tan(FMath::DegreesToRadians(double(Fov)*.5)),Aspect,Safe,CX,CY);
     OutTarget=Centre-Right*Fit.Horizontal-Up*Fit.Vertical;
     OutEye=OutTarget-Forward*Fit.Distance;
@@ -271,10 +271,10 @@ void AOctaneCar::FitMenuBeauty(FVector& Eye,FVector& Target,float Fov){
             TInlineComponentArray<UStaticMeshComponent*> Parts;It->GetComponents(Parts);
             for(const auto* Part:Parts){
                 if(!Part->IsVisible()||Part->bHiddenInGame||!Part->GetStaticMesh())continue;
-                bool Hidden=false;
+                bool bHiddenByParent=false;
                 for(auto* Parent=Part->GetAttachParent();Parent;Parent=Parent->GetAttachParent())
-                    if(!Parent->IsVisible()||Parent->bHiddenInGame){Hidden=true;break;}
-                if(Hidden)continue;
+                    if(!Parent->IsVisible()||Parent->bHiddenInGame){bHiddenByParent=true;break;}
+                if(bHiddenByParent)continue;
                 if(const auto* Instances=Cast<UInstancedStaticMeshComponent>(Part)){
                     for(int32 i=0;i<Instances->GetInstanceCount();++i){FTransform Transform;
                         if(Instances->GetInstanceTransform(i,Transform,true))Obstacles.Add(Part->GetStaticMesh()->GetBoundingBox().TransformBy(Transform).ExpandBy(12));}
