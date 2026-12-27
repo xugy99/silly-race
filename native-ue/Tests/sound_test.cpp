@@ -1,5 +1,5 @@
 // Renders the game's sound to WAV files without a sound device. Reads the list of loops from Tests/test_sound.py on stdin.
-#include "../Source/OctaneNative/OctaneAudioMix.h"
+#include "../Source/OctaneNative/Audio/OctaneAudioMix.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

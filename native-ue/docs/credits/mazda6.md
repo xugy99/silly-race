@@ -10,9 +10,9 @@ The shape is the web game's Mazda6, tuned by the project owner. It is not change
 
 ## Changes in the Unreal version
 
-Only colours, surfaces and printed faces are changed, in `Tools/cars/web_mazda6.py`:
+The base conversion uses `Tools/cars/web_mazda6.py`. The [native finish pass](../road-photos.md) adjusts the surfaces and adds a dark backing behind the open grille.
 
-- silver paint with metal flakes and a clear lacquer, metallic silver rims
+- silver metallic paint with clear lacquer and silver rims
 - smoother shading on two front bumper panels and the rear corners; no point is moved
 - near-black upper dash, grey-beige lower cabin and seats, black lacquer console, satin metal trim
 - new dial faces, climate knobs, display and selector plate, drawn by `Tools/cars/road_dials.py`

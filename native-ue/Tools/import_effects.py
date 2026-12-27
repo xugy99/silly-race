@@ -1,7 +1,7 @@
 """Unreal editor script: meshes and surfaces for items, powers, particles, skid marks and weather.
 
 Particles move on the GPU: an instance stores when and how it started, and the material works out the rest. The layout of
-the instance data must match FOctaneParticles in Source/OctaneNative/OctaneEffects.h.
+the instance data must match FOctaneParticles in Source/OctaneNative/Render/OctaneEffects.h.
 """
 from pathlib import Path
 import sys,traceback

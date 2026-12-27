@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import unreal as ue
+import road_finishes
 from prepare_car import read_glb
 from shader_graph import Graph,import_textures,texture
 
@@ -124,15 +125,19 @@ def surface(g,spec,maps):
     if spec.get('cutout'):g.out(mask=g.custom(1,f"return A-{spec['cutout']:.3f}+.36;",A=(base,'A')))
     if spec.get('blend'):g.out(opacity=g.custom(1,f"return A*{spec['opacity']:.3f};",A=(base,'A')) if base else spec['opacity'])
 
-BUILD={'surface':(surface,'DEFAULT_LIT'),'paint':(paint,'CLEAR_COAT'),'carbon':(carbon,'CLEAR_COAT'),'metal':(metal,'DEFAULT_LIT'),'chrome':(chrome,'DEFAULT_LIT'),'glass':(glass,'DEFAULT_LIT'),'lamp':(lamp,'DEFAULT_LIT'),'display':(display,'DEFAULT_LIT'),'vinyl':(vinyl,'SUBSURFACE'),
+BUILD={'enamel':(road_finishes.enamel,'CLEAR_COAT'),'optic':(road_finishes.optic,'DEFAULT_LIT'),'surface':(surface,'DEFAULT_LIT'),'paint':(paint,'CLEAR_COAT'),'carbon':(carbon,'CLEAR_COAT'),'metal':(metal,'DEFAULT_LIT'),'chrome':(chrome,'DEFAULT_LIT'),'glass':(glass,'DEFAULT_LIT'),'lamp':(lamp,'DEFAULT_LIT'),'display':(display,'DEFAULT_LIT'),'vinyl':(vinyl,'SUBSURFACE'),
     'rubber':(soft(.35,.05,.32),'DEFAULT_LIT'),'plastic':(soft(.22,.02,.42),'DEFAULT_LIT'),'leather':(soft(.55,.06,.42),'DEFAULT_LIT'),'fabric':(soft(.8,.012,.2,1.4),'DEFAULT_LIT')}
 
-def surfaces(key:str,glb:Path)->dict:
+def surfaces(key:str,glb:Path,*,road_only=False)->dict:
     """slot name -> material asset for every material in the car file."""
     result={}
+    if key=='mazda6':road_finishes.contact()
     for m in read_glb(glb)[0]['materials']:
         name=m['name'];spec={**json.loads(m['extras']['octane']),'repaint':REPAINT.get(key,{}).get(name)};safe=''.join(c if c.isalnum() else '_' for c in name)
+        if not road_finishes.tune(key,name,spec) and road_only:continue
         for role,file in spec['maps'].items():import_textures(Path(file).parent,{_picture(key,safe,role,file):(Path(file).name,KIND[role],role=='normal')})
         build,shading=BUILD[spec['finish']];shading='CLEAR_COAT' if spec['finish']=='surface' and spec.get('coat') and not spec.get('blend') else shading
-        g=Graph(f'cars/M_{key}_{safe}',shading,masked=bool(spec.get('cutout')),two_sided=bool(spec.get('two_sided')),translucent=spec['finish']=='glass' or bool(spec.get('blend')));build(g,spec,_maps(g,key,safe,spec));result[name]=result[safe]=g.done()
+        g=Graph(f'cars/M_{key}_{safe}',shading,masked=bool(spec.get('cutout')),two_sided=bool(spec.get('two_sided')),translucent=spec['finish']=='glass' or bool(spec.get('blend')));build(g,spec,_maps(g,key,safe,spec))
+        if key=='polo2009' and name=='Polo_OEM_clear_main_headlamp_polycarbonate_lens_out':road_finishes.cover(g)
+        result[name]=result[safe]=g.done()
     return result
