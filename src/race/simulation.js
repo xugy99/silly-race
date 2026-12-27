@@ -80,7 +80,7 @@ export function createSimulation({
       return clamp((demand-.74*slip)/(1-.52*Math.abs(slip)),-1,1);
     }
   }):null;
-  let renderedState=null;
+  let renderedState=null,arcadeRescuedLap=false;
   function onPlayerLap() {
     if (G.mode !== "racing") return;
     const lapTime = G.time - player.lapStart;
@@ -88,8 +88,9 @@ export function createSimulation({
     player.lap++;
     if (lapTime > 5 && lapTime < 900) {
       player.lapTimes.push(lapTime);
-      if (canRecordBest() && (!player.best || lapTime < player.best)) player.best = lapTime;
+      if (canRecordBest() && !arcadeRescuedLap && (!player.best || lapTime < player.best)) player.best = lapTime;
     }
+    arcadeRescuedLap=false;
     if (player.lap >= CFG.laps) finishRace();
     else if (player.lap === CFG.laps - 1) showToast('FINAL LAP!', 1800);
     else showToast('LAP ' + (player.lap + 1) + '/' + CFG.laps, 1400);
@@ -156,7 +157,7 @@ export function createSimulation({
       }
     }
 
-    let input={throttle,brake,steering:steerT,handbrake:sdkMode&&player.car.kind==='mclaren'?0:Math.max(driving.handbrake,autoHandbrake)};
+    let input={throttle,brake,steering:steerT,handbrake:mclarenAxles&&controls.sources.handbrake!=='gamepad'?0:Math.max(driving.handbrake,autoHandbrake)};
     if(auto && Number.isFinite(rallySlipTargetDeg) && brake<.18)input.rallySlipTargetDeg=rallySlipTargetDeg;
     if(mclarenAxles){
       // A strong turn or braking cancels the straight-line aero request.
@@ -251,6 +252,7 @@ export function createSimulation({
   }
 
   function resetPlayer(spawn) {
+    arcadeRescuedLap=false;
     player.car.resetHands?.();
     displayShift.gear=displayShift.shiftTime=displayShift.shift=0;
     aeroRequest=false;
@@ -325,6 +327,23 @@ export function createSimulation({
   }
 
   function requestRescue(){
+    if(!sdkMode){
+      if(G.mode!=='racing'||player.locked)return false;
+      // Same station and lap; no forward teleport or race restart.
+      const position=new THREE.Vector3();
+      const pose=trackPose(player.s,0,position);
+      const quaternion=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,pose.yaw,0,'YXZ'));
+      playerDriver.reset({position,quaternion});
+      player.idx=sToIdx(player.s);
+      player.sPrev=player.s;
+      player.lat=0;
+      player.wrongWay=false;
+      arcadeRescuedLap=true;
+      controls.clear();
+      syncPlayerMesh(0);
+      showToast('RECOVERED — LAP NOT ELIGIBLE FOR BEST TIME',1500);
+      return true;
+    }
     if(!rescue?.request('manual'))return false;
     beginRescue();
     return true;

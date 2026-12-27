@@ -129,7 +129,7 @@ void AssistStatus(FPainter& P,const FView& v){
     if(!v.Car->bAutopilot)return;
     const float cx=P.W*.5f,y=P.H-100;
     P.Slant(cx-130,y,260,34,8,Theme::Fade(Theme::Ink,.74f));P.Raise();
-    P.Text(TEXT("ASSIST ON  /  B OFF"),cx,y+3,23,Theme::Go,EFace::SemiBold,EAlign::Center,30);
+    P.Text(v.bGamepad?TEXT("ASSIST ON  /  D-PAD LEFT OFF"):TEXT("ASSIST ON  /  B OFF"),cx,y+3,23,Theme::Go,EFace::SemiBold,EAlign::Center,30);
 }
 void DriveHints(FPainter& P,const FView& v){
     const float Age=v.Car->bLocked?0:v.SinceGo;if(Age>7)return;P.Alpha=FMath::Clamp(7-Age,0.f,1.f);

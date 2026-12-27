@@ -23,6 +23,10 @@
   setup, garage, settings, loading, pause or results, compare the browser
   implementation with `native-ue/Source/OctaneNative/UI/` and update both
   editions in the same change. Keep all shared UI features consistent.
+- Every in-game keyboard action must have a reachable gamepad equivalent. Keep
+  the [controller reference](docs/controls.md) and both in-game help screens
+  consistent; test controller-only menu and driving flows, including role/mode
+  changes. Document hardware-specific and platform-only differences.
 - Reuse the same preview artwork and font files instead of duplicating assets.
   Respect actual platform support: document engine-specific differences,
   never display a non-functional option, and do not change physics merely

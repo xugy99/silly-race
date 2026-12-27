@@ -9,13 +9,14 @@
 | Drift (Fun) or handbrake (Simcade) | Space | A |
 | Use the item / the car's power (Fun) | F / E | B / X |
 | Straight-line wings (Simcade, open-wheel cars) | F | RB |
-| Back on the road | R | View (also X in Simcade) |
+| Back on the road | R | View |
 | Compact or detailed telemetry | T / Y | D-pad up / down |
-| Self driving | B | — |
-| Live cockpit mirrors | M | Pause menu |
+| Self driving | B | D-pad left |
+| Live cockpit mirrors | M | D-pad right |
+| Sound on/off | Options | LB |
 | Pause | Esc or P | Menu |
 
-The hint line at the bottom of each menu shows its keys. Menus also work with a mouse:
+See the [cross-platform controller reference](../../docs/controls.md) for menu and driving parity. The hint line at the bottom of each menu shows its keys. Menus also work with a mouse:
 click to choose, right-click to go back. The pause menu shows driving controls, the live mirrors toggle, and a Graphics page. Graphics presets, render scale (Auto/60/75/90/100/125%), geometry, view distance, textures, shadows, global illumination, reflections, anti-aliasing, foliage, effects, post-processing, shading, display mode, motion blur, sharpness, VSync and frame-rate limit are individually adjustable; settings update the renderer while race progress stays frozen; resume to continue the same race.
 
 ## Options

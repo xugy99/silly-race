@@ -109,7 +109,7 @@ export function videoMovie(garage,instant){
   });
   watchButton.addEventListener('click',watch);
   if(instant)watch();
-  return {get active(){return !!active;},setAuto(value){automatic=!!value;},update(now){
+  return {skip(){reset();if(active)close();},get active(){return !!active;},setAuto(value){automatic=!!value;},update(now){
     if(!garage())return false;
     if(!document.hidden&&automatic&&!active&&!held&&now-idle>=IDLE_MS)watch();
     return !!active;

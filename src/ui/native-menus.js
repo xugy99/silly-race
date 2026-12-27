@@ -2,6 +2,8 @@
 // Engine-specific rendering stays with its owning subsystem.
 import {nativeCircuitFacts} from "./native-circuit-facts.mjs";
 import {nativeCars,nativeCourses} from "./native-menu-catalog.mjs";
+import { menuShortcut } from '../race/controller-actions.mjs';
+import { navigateControls } from './controller-navigation.mjs';
 const $=id=>document.getElementById(id);
 const ASSETS='./native-ue/Content/UI/';
 const roadPhoto=new Set(['mazda6','polo2009','golf']);
@@ -21,7 +23,7 @@ function route(canvas,facts){
 }
 export function makeNativeMenus(callbacks){
   const menu=$('menu'),photo=menu.querySelector('.nativePhoto');
-  let selected=0,previous='setup',page='setup',lastArt='',padPrevious=new Set();
+  let selected=0,previous='setup',page='setup',lastArt='',paintIndex=0;
   const labels={title:'TITLE',graphics:'GRAPHICS',setup:'RACE SETUP',main:'MAIN MENU',garage:'CHOOSE CAR',track:'CHOOSE CIRCUIT',track3d:'3D TRACK + CAR',event:'CONFIGURE RACE',options:'OPTIONS'};
   function show(next){
     if(next==='options'&&page!=='graphics')previous=page;
@@ -31,12 +33,13 @@ export function makeNativeMenus(callbacks){
     if(next==='track3d')callbacks.track();
     if(next==='setup'||next==='title'||next==='main'||next==='options'||next==='graphics')callbacks.garage();
     if(next==='options'||next==='graphics')callbacks.syncGraphics();
-    $('nativeHints').innerHTML=next==='title'?'':next==='main'?'<kbd>↑ ↓</kbd> Move <kbd>Enter</kbd> Select':next==='options'?'<kbd>↑ ↓</kbd> Move <kbd>← →</kbd> Change <kbd>G</kbd> Graphics <kbd>Esc</kbd> Back':next==='garage'?'<kbd>← →</kbd> Choose <kbd>↑ ↓</kbd> Paint <kbd>Enter</kbd> Take this car <kbd>Esc</kbd> Back':next==='track'?'<kbd>← →</kbd> Choose <kbd>Enter</kbd> Drive here <kbd>Esc</kbd> Back':next==='setup'?'<kbd>P</kbd> 3D garage / paint <kbd>↑ ↓</kbd> Focus <kbd>← →</kbd> Change <kbd>Enter</kbd> Configure <kbd>Esc</kbd> Back':next==='event'?'<kbd>Enter</kbd> Start <kbd>Esc</kbd> Back':'<kbd>Esc</kbd> Back';
+    $('nativeHints').innerHTML=next==='setup'?'<kbd>↑ ↓ / D-PAD</kbd> Focus / change <kbd>Enter / A</kbd> Configure <kbd>P / RB</kbd> Garage <kbd>LB</kbd> Options <kbd>Esc / B</kbd> Back':next==='garage'?'<kbd>← →</kbd> Car <kbd>↑ ↓</kbd> Paint <kbd>Enter / A</kbd> Confirm <kbd>Esc / B</kbd> Back':next==='title'?'<kbd>Enter / A</kbd> Start':next==='track'?'<kbd>← →</kbd> Circuit <kbd>Y</kbd> 3D <kbd>Enter / A</kbd> Confirm <kbd>Esc / B</kbd> Back':'<kbd>↑ ↓ / D-PAD</kbd> Move <kbd>← →</kbd> Change <kbd>Enter / A</kbd> Select <kbd>Esc / B</kbd> Back';
     focus(selected);
     callbacks.refresh();
   }
   function focus(index){
     selected=(index+3)%3;
+    $('nativeConfigure').classList.toggle('focus',selected===2);
     $('nativeCarChoice').classList.toggle('focus',selected===0);$('nativeTrackChoice').classList.toggle('focus',selected===1);
   }
   function update({car,course,carKeys,courseKeys,vehicles,courses,track}){
@@ -117,15 +120,32 @@ export function makeNativeMenus(callbacks){
   const paintColors=[['Factory',null],['Racing Red','#c81218'],['Papaya','#ff8000'],['Solar Yellow','#f5ba18'],['British Green','#1b613e'],['Riviera Blue','#2497c6'],['Midnight Blue','#1b315e'],['Violet','#7745a6'],['Pearl White','#e6e6e0'],['Graphite','#4a4d52']];
   paintColors.forEach(([name,color])=>{const button=document.createElement('button');button.title=name;button.style.background=color||'#ff8000';button.textContent=color?'':'F';button.onclick=()=>{if(!$('paintColor').disabled){callbacks.paint(color);$('nativePaintName').textContent=name;}};$('nativePaintChips').lastElementChild.append(button);});
   focus(0);
-  function gamepad(){
-    const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
-    if(!pad){padPrevious.clear();return;}
-    const now=new Set(),buttons=[[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight'],[0,'Enter'],[1,'Escape'],[5,'KeyP']];
-    for(const [i,k] of buttons)if(pad.buttons[i]?.pressed)now.add(k);
-    const x=pad.axes[0]||0,y=pad.axes[1]||0;
-    if(x<-.65)now.add('ArrowLeft');if(x>.65)now.add('ArrowRight');if(y<-.65)now.add('ArrowUp');if(y>.65)now.add('ArrowDown');
-    for(const k of now)if(!padPrevious.has(k))key(k);
-    padPrevious=now;
+  function gamepad(button){
+    const code=menuShortcut(button);
+    if(button==='RB'){
+      if(page==='options'||page==='graphics'){show(page==='options'?'graphics':'options');return true;}
+      if(page==='setup'||page==='garage'){show(page==='setup'?'garage':'setup');return true;}
+    }
+    if(button==='LB'&&page==='setup'){show('options');return true;}
+    if(page==='track'&&button==='Y'){show('track3d');return true;}
+    if(!code)return false;
+    if(page==='garage'&&(code==='ArrowLeft'||code==='ArrowRight')){
+      callbacks.cycleCar(code==='ArrowLeft'?-1:1);return true;
+    }
+    if(page==='garage'&&(code==='ArrowUp'||code==='ArrowDown')){
+      const chips=[...$('nativePaintChips').querySelectorAll('button')];
+      if(!chips.length||$('nativePaintChips').classList.contains('hidden'))return true;
+      paintIndex=(paintIndex+(code==='ArrowUp'?-1:1)+chips.length)%chips.length;
+      chips[paintIndex].click();chips[paintIndex].focus();return true;
+    }
+    if(['options','graphics','event'].includes(page)&&code!=='Escape'){
+      const root=page==='options'?' .nativeOptionsPanel':page==='graphics'?' .nativeGraphicsMenu':' #raceSetup';
+      return navigateControls(menu.querySelector(root),code);
+    }
+    if(page==='setup'&&code==='Enter'){
+      show('event');return true;
+    }
+    return key(code);
   }
   return {show,update,key,gamepad,get page(){return page;}};
 }

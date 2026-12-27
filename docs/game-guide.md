@@ -29,9 +29,8 @@ track; the first race loads the full selected car and circuit.
 | R / M | Restart the race / toggle sound. |
 | F / E | Use a regular item / a special skill, when the rules allow items. |
 
-A standard-mapped gamepad adds left-stick steering, right-trigger throttle,
-left-trigger brake and the bottom face button for the Space action. Keep
-the keyboard for menu and race shortcuts.
+A standard-mapped gamepad uses the same driving layout as the native edition.
+The [cross-platform controller reference](controls.md) lists every action and the menu routes for restart, graphics, and settings. No keyboard is required for normal single-player gameplay.
 
 ## Driving modes
 

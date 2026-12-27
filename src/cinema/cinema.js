@@ -66,6 +66,7 @@ export function idleMovie(garage,instant,low){
   document.getElementById('watchDemo').addEventListener('click',watch);
   if(instant)watch();
   return {
+    skip(){reset();if(current)close();},
     get active(){return !!current;},
     update(now){
       if(!garage())return false;

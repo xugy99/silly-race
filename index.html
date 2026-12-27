@@ -232,7 +232,7 @@
     <div class="nativeChoice" id="nativeTrackChoice"><h3>CIRCUIT</h3><div><button id="nativeTrackPrev" aria-label="Previous circuit"></button><button id="nativeTrackCurrent" aria-label="Selected circuit"></button><button id="nativeTrackNext" aria-label="Next circuit"></button></div></div>
     <button id="nativeConfigure">CONFIGURE RACE &rsaquo;</button>
   </section>
-  <div class="nativeHints" id="nativeHints"><kbd>P</kbd> 3D garage / paint <kbd>↑ ↓</kbd> Focus <kbd>← →</kbd> Change <kbd>Enter</kbd> Configure <kbd>Esc</kbd> Back</div>
+  <div class="nativeHints" id="nativeHints"><kbd>↑ ↓ / D-PAD</kbd> Focus / change <kbd>Enter / A</kbd> Configure <kbd>P / RB</kbd> Garage <kbd>LB</kbd> Options <kbd>Esc / B</kbd> Back</div>
   <div class="nativeTitle"><h1>OCTANE <em>GP</em></h1><span id="nativeTitleCircuit"></span><button id="nativeTitleStart">PRESS ENTER TO START</button></div>
   <div class="nativeMain" aria-label="Main menu">
     <h1>OCTANE <em>GP</em></h1><button id="nativeRace">RACE</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
@@ -347,16 +347,16 @@
     </div>
   </section>
   <div id="controls" class="hidden">
-    <span><b>W / &uarr;</b></span><span>Throttle</span>
-    <span><b>S / &darr;</b></span><span>Brake / Reverse</span>
-    <span><b>A D / &larr; &rarr;</b></span><span>Steer</span>
-    <span><b>Space</b></span><span id="handbrake">Handbrake</span>
-    <span><b>C</b></span><span id="cameraViews">Cockpit / Chase camera</span>
-    <span><b>V</b></span><span>Rear-view mirror</span>
-    <span><b>B</b></span><span>Drive assist</span>
-    <span><b>P</b></span><span>Pause</span>
-    <span><b>M</b></span><span>Sound on/off</span>
-    <span><b>R</b></span><span>Restart race</span>
+    <span><b>W / &uarr; / RT</b></span><span>Throttle</span>
+    <span><b>S / &darr; / LT</b></span><span>Brake / Reverse</span>
+    <span><b>A D / &larr; &rarr; / stick</b></span><span>Steer</span>
+    <span><b>Space / A (RB aero)</b></span><span id="handbrake">Handbrake</span>
+    <span><b>C / Y</b></span><span id="cameraViews">Cockpit / Chase camera</span>
+    <span><b>V / D-pad right</b></span><span>Rear-view mirror</span>
+    <span><b>B / D-pad left</b></span><span>Drive assist</span>
+    <span><b>P / Menu</b></span><span>Pause</span>
+    <span><b>M / LB</b></span><span>Sound on/off</span>
+    <span><b>R / pause menu</b></span><span>Restart race</span>
     <span><b>A / D</b></span><span>Choose car</span>
     <span><b>Q / E</b></span><span>Choose track</span>
   </div>
@@ -370,15 +370,17 @@
   <tr><td>Brake / reverse</td><td>S / DOWN</td><td>LT</td></tr>
   <tr><td>Steering</td><td>A / D / LEFT / RIGHT</td><td>LEFT STICK</td></tr>
   <tr><td>Drift / handbrake</td><td>SPACE</td><td>A</td></tr>
-  <tr><td>Cycle camera</td><td>C</td><td>NOT MAPPED</td></tr>
-  <tr><td>Self driving / assist</td><td>B</td><td>NOT MAPPED</td></tr>
-  <tr><td>Cockpit mirrors</td><td>V</td><td>NOT MAPPED</td></tr>
-  <tr><td>Recover / restart</td><td>R</td><td>NOT MAPPED</td></tr>
-  <tr><td>Use item / car power</td><td>F / E</td><td>NOT MAPPED</td></tr>
-  <tr><td>Compact / detail telemetry</td><td>T / Y</td><td>NOT MAPPED</td></tr>
-  <tr><td>Pause</td><td>ESC / P</td><td>NOT MAPPED</td></tr>
+  <tr><td>Cycle camera</td><td>C</td><td>Y</td></tr>
+  <tr><td>Self driving / assist</td><td>B</td><td>D-PAD LEFT</td></tr>
+  <tr><td>Cockpit mirrors</td><td>V</td><td>D-PAD RIGHT</td></tr>
+  <tr><td>Recover / restart</td><td>BACKSPACE / R</td><td>VIEW / PAUSE MENU</td></tr>
+  <tr><td>Use item / car power</td><td>F / E</td><td>B / X</td></tr>
+  <tr><td>Compact / detail telemetry</td><td>T / Y</td><td>D-PAD UP / DOWN</td></tr>
+  <tr><td>Straight-line wings (McLaren)</td><td>SPACE</td><td>RB</td></tr>
+  <tr><td>Sound on/off</td><td>M</td><td>LB</td></tr>
+  <tr><td>Pause</td><td>ESC / P</td><td>MENU</td></tr>
   </tbody></table><p>Telemetry is available in Simcade driving. Mirrors are visible in cockpit view.</p></aside>
-  <div class="nativePauseHints"><kbd>↑ ↓</kbd> Move <kbd>Enter</kbd> Select <kbd>Esc</kbd> Resume</div>
+  <div class="nativePauseHints"><kbd>↑ ↓ / D-PAD</kbd> Move <kbd>Enter / A</kbd> Select <kbd>Esc / B / MENU</kbd> Resume</div>
   <section id="pauseGraphicsPanel" class="hidden"><span>PAUSED / LIVE RACE PREVIEW</span><h2>GRAPHICS SETTINGS</h2><p>CHANGES APPLY IMMEDIATELY</p><div class="nativeGraphicsColumns"><section><h2>RENDERING &amp; WORLD</h2><label>Render scale (%) <select id="pauseScale"><option value="0.75">75</option><option value="1">100</option><option value="1.5">150</option><option value="2">200</option></select></label><label>Shadows <select id="pauseShadows"><option value="on">On</option><option value="off">Off</option></select></label></section><section><h2>EFFECTS &amp; DISPLAY</h2><label>Motion blur <select id="pauseBlur"><option value="on">On</option><option value="off">Off</option></select></label><button id="pauseGraphicsBack">BACK TO PAUSE</button><small>Race remains paused.</small></section></div></section>
   <div id="pausedAssistSlot"></div>
 </div>
