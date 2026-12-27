@@ -1,0 +1,229 @@
+/* Native UE Menus.cpp visual contract. 1280x720 design space is 2/3 of UE's 1920x1080 reference. */
+@font-face{font-family:Barlow;src:url('../../native-ue/Content/UI/Fonts/BarlowCondensed-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:Barlow;src:url('../../native-ue/Content/UI/Fonts/BarlowCondensed-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:Barlow;src:url('../../native-ue/Content/UI/Fonts/BarlowCondensed-BoldItalic.ttf') format('truetype');font-weight:700;font-style:italic;font-display:swap}
+#menu,#paused{--native-ink:#090c10;--native-paper:#f4f1ea;--native-muted:#a9b0b8;--orange:#ff8000;font-family:Barlow,system-ui,sans-serif;color:var(--native-paper)}
+#menu .nativePhoto,#menu .nativeShade{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.nativePhoto{background:var(--native-ink)}.nativePhoto #nativeLandscape{width:100%;height:100%;object-fit:cover;animation:nativeScene 22s ease-in-out infinite alternate;display:block}
+.nativePhoto.road #nativeLandscape{object-fit:contain;animation:nativeRoad 22s ease-in-out infinite alternate}
+.nativePhoto #nativeHero{position:absolute;width:86%;height:55%;bottom:22.5%;left:7%;object-fit:contain;object-position:center bottom}
+.nativePhoto.road #nativeHero,.nativePhoto.fallback #nativeHero{display:none}
+.nativePhoto.fallback{background:transparent}.nativePhoto.fallback #nativeLandscape{opacity:.42}
+@keyframes nativeScene{from{transform:scale(1.018) translateX(-.25%)}to{transform:scale(1.042) translateX(.25%)}}
+@keyframes nativeRoad{from{transform:scale(1)}to{transform:scale(1.012)}}
+@media(prefers-reduced-motion:reduce){.nativePhoto #nativeLandscape{animation:none}}
+.nativeShade{background:linear-gradient(180deg,#090c10b8 0%,transparent 32%,transparent 70%,#090c10f5 100%),radial-gradient(ellipse at top right,#090c10bb,transparent 48%)}
+#menu .nativeBrand{position:absolute;top:16px;left:43px;right:31px;height:38px;border:0;justify-content:flex-start;gap:18px}
+.nativeBrand .brand{font:italic 700 34px/1 Barlow,sans-serif;letter-spacing:.3px;transform:none}.nativeBrand strong{border-left:1px solid #f4f1ea99;padding-left:16px;letter-spacing:2px;font-size:16px;font-weight:500}
+.nativeTools{margin-left:auto;display:flex;gap:18px}.nativeTools button{font-size:15px!important;color:#f4f1eac9!important}
+.nativeIdentity{position:absolute;top:70px;left:44px;width:56%;pointer-events:none}.nativeIdentity span{letter-spacing:2px;font-size:16px}.nativeIdentity span:before,.nativeChoice h3:before{content:'';display:inline-block;width:5px;height:13px;background:#ff8000;transform:skewX(-16deg);margin-right:12px}
+.nativeIdentity h1{font:italic 700 52px/.97 Barlow,sans-serif;text-transform:uppercase;white-space:nowrap;letter-spacing:.3px;margin:8px 0}
+.nativeIdentity p{font-size:20px;font-weight:600;letter-spacing:1px}
+.nativeCircuit{position:absolute;top:57px;right:31px;width:43%;display:flex;align-items:center;justify-content:flex-end;gap:14px;text-align:right;pointer-events:none}
+.nativeCircuit h2{font:italic 700 31px/1 Barlow,sans-serif;text-transform:uppercase}.nativeCircuit h2:before{content:'';display:inline-block;background:#ff8000;width:6px;height:23px;transform:skewX(-16deg);margin-right:13px}
+.nativeCircuit p{font:500 16px Barlow,sans-serif;letter-spacing:1px;margin-top:6px}.nativeCircuit canvas{width:119px;height:76px}
+.nativeDock{position:absolute;bottom:56px;left:31px;right:31px;height:75px;border:1px solid #f4f1ea47;border-radius:7px;background:#10161deb;display:grid;grid-template-columns:1fr 1fr 218px;gap:12px;padding:8px 15px;align-items:center}
+.nativeChoice{min-width:0}.nativeChoice h3{color:var(--native-muted);font:italic 700 18px Barlow,sans-serif;letter-spacing:1px;margin:0 8px 2px}.nativeChoice.focus h3{color:#ff8000}
+.nativeChoice>div{display:grid;grid-template-columns:28% 44% 28%;align-items:center}.nativeChoice button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px!important;font-weight:600!important;min-width:0;height:33px;padding:0 4px}
+.nativeChoice button:nth-child(2){position:relative;font-size:22px!important;font-style:italic!important;font-weight:700!important;border-bottom:3px solid #f4f1ea64!important}.nativeChoice.focus button:nth-child(2){border-bottom-color:#ff8000!important}
+.nativeChoice button:first-child:before{content:'‹';margin-right:5px}.nativeChoice button:last-child:after{content:'›';margin-left:5px}.nativeChoice:nth-child(1){border-right:1px solid #fff3;padding-right:8px}
+#menu #nativeConfigure,#menu #startbtn{color:var(--native-ink);background:#ff8000;font:italic 700 22px Barlow,sans-serif;border-radius:7px;height:43px;width:100%;letter-spacing:.4px}
+#menu #nativeConfigure:focus-visible{outline:3px solid var(--native-paper)}
+.nativeHints{position:absolute;right:32px;bottom:18px;font-size:15px;display:flex;align-items:center;gap:7px;color:var(--native-paper)}.nativeHints kbd{background:#090c1098;border:1px solid #ffffff25;border-radius:3px;padding:2px 6px;font:600 14px Barlow;margin-left:9px}
+#menu[data-page=setup]{background:none}
+#menu:not([data-page=garage]):not([data-page=track]):not([data-page=track3d]) :is(.legacyHeader,#vehicle,#trackpick,#carStage,#trackStage,#backToCar,.note){display:none!important}
+#menu:not([data-page=event]) #raceSetup{display:none!important}
+#menu:not([data-page=setup]) :is(.nativeIdentity,.nativeCircuit,.nativeDock){display:none}
+#menu:not([data-page=main]) .nativeMain,#menu:not([data-page=event]) .nativeEvent,#menu:not([data-page=options]) .nativeOptionsPanel{display:none}
+#menu:is([data-page=garage],[data-page=track],[data-page=track3d]) :is(.nativePhoto,.nativeShade){display:none}
+#menu:is([data-page=garage],[data-page=track]) .legacyHeader{top:55px;height:42px}
+#menu:is([data-page=garage],[data-page=track]) #nativePageTitle{color:var(--native-muted)}
+#menu[data-page=event],#menu[data-page=options]{background:var(--native-ink)}
+#menu[data-page=event] :is(.nativePhoto,.nativeShade),#menu[data-page=options] .nativePhoto{display:none}
+.nativeEvent,.nativeOptionsPanel{position:absolute;top:76px;left:64px;right:64px;pointer-events:none}
+.nativeEvent>span,.nativeOptionsPanel>span{display:block;color:var(--native-muted);font-size:17px;letter-spacing:2px;border-top:3px solid #ff8000;padding-top:12px;width:max-content;max-width:100%}
+.nativeEvent h1,.nativeOptionsPanel h1,.nativeMain h1{font:italic 700 66px/1 Barlow,sans-serif;margin:8px 0}.nativeEvent p{font-size:21px;color:var(--native-paper);letter-spacing:.7px}
+.nativeEvent figure{position:absolute;left:462px;right:0;top:120px}.nativeEvent figure img{width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #fff4}.nativeEvent figcaption{font-size:15px;color:var(--native-muted);letter-spacing:1.4px;margin-top:6px}
+#menu[data-page=event] #raceSetup{left:64px;top:197px;bottom:66px;width:425px;right:auto;display:flex;flex-direction:column;gap:0}
+#menu[data-page=event] :is(.setupTop,.setupRow){display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0}
+#menu[data-page=event] #raceSetup h2{display:none}#menu[data-page=event] #nativeFunMode{display:none}
+#menu[data-page=event] #sdkAssistSettings.hidden~#nativeFunMode{display:flex}
+#menu[data-page=event] :is(.setupTop>label,.setupTop>details,.setupRow>label,.setupRow>fieldset){display:flex;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid #fff2;padding:5px 8px;height:40px;min-height:40px;max-height:40px;margin:0;width:100%;font:600 23px Barlow;color:var(--native-paper);background:none}
+#menu[data-page=event] #sdkAssistSettings:not(.hidden){height:40px;position:relative}
+#menu[data-page=event] #sdkAssistSettings summary{font:600 21px Barlow;color:var(--native-paper);background:none;border:0}
+#menu[data-page=event] #sdkAssistSettings .assistControls{bottom:auto;top:44px;left:0;right:auto;z-index:50}
+#menu[data-page=event] #itemsToggle span:nth-of-type(n+2){display:none}
+#menu[data-page=event] :is(select,#pumaSetup){width:auto;margin:0;background:none;border:none;font:600 21px Barlow;text-align:right;color:var(--native-paper);max-width:195px}
+#menu[data-page=event] fieldset{position:relative;padding-left:130px!important;justify-content:flex-end!important;gap:3px!important}
+#menu[data-page=event] fieldset legend{position:absolute;left:8px;top:8px;font:600 23px Barlow;color:var(--native-paper);letter-spacing:0;text-transform:none}
+#menu[data-page=event] fieldset label{height:32px;width:auto!important;font:600 18px Barlow;background:none;padding:4px 9px}
+#menu[data-page=event] fieldset svg{display:none}
+#menu[data-page=event] fieldset label:has(:checked){color:#090c10;background:#ff8000}
+#menu[data-page=event] label:focus-within,#menu[data-page=event] details:focus-within{background:#ff8000;color:#090c10}
+#menu[data-page=event] #startbtn{margin-top:8px;flex:none}#menu #nativeEventBack{font:600 17px Barlow;align-self:flex-start;padding:5px 10px}
+.nativeMain{position:absolute;left:64px;top:90px;width:400px;display:flex;flex-direction:column;gap:5px}.nativeMain h1{font-size:85px;margin-bottom:30px}.nativeMain em{color:#ff8000}.nativeMain button{justify-content:flex-start!important;padding:9px 16px;font:italic 700 30px Barlow!important;border-bottom:1px solid #fff3!important}.nativeMain button:is(:hover,:focus-visible){background:#ff8000!important;color:#090c10!important}
+.nativeOptionsPanel{pointer-events:auto}.nativeSettings{width:600px;display:grid;gap:6px;margin-top:20px}.nativeSettings label{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font:600 25px Barlow;border-bottom:1px solid #fff3}.nativeSettings select{background:#1c252b;color:#f4f1ea;border:1px solid #fff3;font:600 20px Barlow;min-width:160px;padding:3px}.nativeSettings button{background:var(--orange)!important;color:var(--native-ink)!important;height:43px;font:italic 700 22px Barlow!important;border:0}
+#paused{align-items:flex-start;justify-content:flex-start;padding:80px 64px;text-align:left;background:linear-gradient(90deg,#090c10f0,#090c10c0 54%,#090c1060);gap:9px}
+#paused h1{font:italic 700 65px Barlow}#paused .sub{font:600 18px Barlow}
+.nativePauseActions{width:365px;display:grid;gap:5px;margin-top:16px}.nativePauseActions button,#paused .garageReturn{background:#192027;color:#f4f1ea;border:0;font:italic 700 26px Barlow;text-align:left;padding:7px 14px}
+.nativePauseActions button:is(:focus,:hover),#paused .garageReturn:hover{background:#ff8000;color:#090c10}
+.nativePauseGuide{position:absolute;right:64px;top:120px;width:435px;background:#090c10c0;padding:18px 25px}.nativePauseGuide h2{font:italic 700 25px Barlow;color:#ff8000}.nativePauseGuide dl{display:grid;grid-template-columns:1fr auto;gap:7px 14px;font:500 19px Barlow}.nativePauseGuide dd{text-align:right;font-weight:600}
+#pausedAssistSlot{max-height:160px;overflow:auto;max-width:365px}#pauseGraphicsPanel{position:absolute;inset:80px 35px auto;z-index:7;width:calc(100% - 70px);background:#090c10f5;padding:25px}
+#menu[data-page=setup]:has(.nativePhoto.fallback) .nativePhoto{background:transparent}
+#menu[data-page=setup]:has(.nativePhoto.fallback) .nativePhoto #nativeLandscape{opacity:.22}
+#menu[data-page=event] #nativeFunMode:not(.hidden){display:flex}
+#menu[data-page=event] #raceSetup .hidden{display:none!important}
+#menu[data-page=event] #gridOption:has(select:disabled){opacity:.6}
+#menu[data-page=event] #raceSetup{font-family:Barlow}
+/* Native dedicated car and track views, not the previous web garage layout. */
+#menu:not([data-page=garage]):not([data-page=track]) .nativeDetail{display:none}
+.nativeDetail{position:absolute;inset:78px 64px 76px;pointer-events:none}.nativeDetail>span{font:500 16px Barlow;letter-spacing:2px;color:#a9b0b8;border-top:3px solid #ff8000;padding-top:10px}.nativeDetail>h1{font:italic 700 59px/1 Barlow;text-transform:uppercase;margin-top:8px}
+#menu:is([data-page=garage],[data-page=track]) .legacyHeader{display:none}
+#menu:is([data-page=garage],[data-page=track]) :is(#trackpick,#carModel,#carStats,#vehicle .selector,#backToCar){display:none!important}
+#menu[data-page=garage]{background:linear-gradient(90deg,#090c1070,transparent 45%,transparent 65%,#090c10a0),linear-gradient(0deg,#090c10f0,transparent 40%)}
+#menu[data-page=garage] #vehicle{top:186px;left:64px;width:auto}
+#menu[data-page=garage] #carStage{left:190px;right:220px;top:170px;bottom:134px}
+#menu[data-page=garage] .note{bottom:136px;right:60px}
+#menu[data-page=garage] #nativeTrackDetails,#menu[data-page=track] #nativeCarFacts{display:none}
+.nativeFacts{position:absolute;right:0;top:112px;text-align:right;display:grid;gap:15px}.nativeFacts span,#nativeTrackFacts span{display:block;font-size:15px;color:#a9b0b8;letter-spacing:1px}.nativeFacts strong,#nativeTrackFacts strong{display:block;font-size:38px;font-weight:600;line-height:1.1}.nativeFacts small{font-size:17px;color:#a9b0b8}
+#nativeDetailStrip{position:absolute;bottom:0;display:flex;gap:4px;width:100%;pointer-events:auto;height:53px}
+#nativeDetailStrip button{min-width:0;flex:1;font:600 15px/1.02 Barlow!important;padding:5px 3px;border-bottom:2px solid #fff4!important;background:#090c10a0!important;transform:skewX(-4deg);text-align:center;overflow:hidden}
+#nativeDetailStrip button.active{background:#ff8000!important;color:#090c10!important;border-bottom-color:#ff8000!important}
+#menu[data-page=track]{background:#090c10}
+#menu[data-page=track] :is(#carStage,#trackStage,#vehicle,.note){display:none!important}
+#nativeTrackDetails{position:absolute;top:139px;left:0;right:0;display:grid;grid-template-columns:57% 1fr;gap:26px;align-items:start}
+#nativeTrackDetails figure img{width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #fff4}
+#nativeTrackDetails figcaption{font-size:15px;color:#a9b0b8;letter-spacing:1.4px}
+#nativeTrackDetails aside{background:#10161d;padding:12px}#nativeTrackDetails canvas{display:block;width:100%;height:160px}
+#nativeTrackFacts{display:grid;grid-template-columns:1fr 1fr;gap:12px}#nativeTrackFacts strong{font-size:29px}
+.nativeHints kbd{color:#f4f1ea!important}
+#menu[data-page=event] #raceSetup{top:219px}
+#menu[data-page=event] .nativeEvent figure{top:145px}
+#menu[data-page=event] #raceSetup :is(.setupTop,.setupRow){display:contents}
+#menu[data-page=event] #raceSetup{display:flex;gap:0}
+#menu[data-page=event] #nativeFunMode,#menu[data-page=event] #sdkAssistSettings{order:0}
+#menu[data-page=event] .setupRow>label:nth-child(1){order:1}
+#menu[data-page=event] #gridOption{order:2}
+#menu[data-page=event] #opponents{order:3}
+#menu[data-page=event] #itemsToggle{order:4}
+#menu[data-page=event] fieldset:nth-of-type(2){order:5}
+#menu[data-page=event] fieldset:nth-of-type(1){order:6}
+#menu[data-page=event] #pumaSetupOption{order:7}
+#menu[data-page=event] #startbtn{order:8}
+#menu[data-page=event] #nativeEventBack{order:9}
+#menu[data-page=event] #raceSetup :is(label,details,fieldset){min-height:34px;max-height:34px;height:34px}
+#menu[data-page=event] #raceSetup :is(select,#pumaSetup){height:28px;min-height:28px;padding:0 4px;border:0;box-shadow:none}
+#menu[data-page=event] #itemsToggle{font:600 22px Barlow;gap:8px}#menu[data-page=event] #itemsToggle input{margin-left:auto}
+#menu[data-page=event] #raceSetup fieldset legend{top:4px;font-size:21px}
+#menu[data-page=event] #raceSetup fieldset label{height:28px;min-height:28px;max-height:28px}
+#menu[data-page=event] #raceSetup .assistControls label{height:auto;min-height:0;max-height:none}
+
+#menu[data-page=track3d] .legacyHeader{top:54px;height:48px}#menu[data-page=track3d] .legacyHeader .brand{visibility:hidden}#menu #nativeTrack3D{pointer-events:auto;color:#ff8000;font:600 16px Barlow;display:inline-block}#menu[data-page=track3d] .nativeDetail{display:none}
+#menu[data-page=event] .setupTop:after{display:none}
+#menu .nativeCircuit h2{font:italic 700 31px/1 Barlow,sans-serif;text-transform:uppercase}
+#menu .nativeCircuit h2:before{width:6px;height:23px;transform:skewX(-16deg);margin-right:13px}
+#menu[data-page=event] #itemsToggle #itemsLabel{font:600 21px Barlow}
+#menu[data-page=event] #startbtn{clip-path:none}
+#menu .nativeMain button:focus-visible,#menu #nativeDetailStrip button:focus-visible{outline:2px solid #f4f1ea;outline-offset:2px}
+/* Screen-by-screen correction against main's 960x540 UE packaged tour. */
+#menu:not([data-page=setup]):not([data-page=track3d]) .nativeBrand{display:none}
+#menu:not([data-page=title]) .nativeTitle,#menu:not([data-page=graphics]) .nativeGraphicsMenu{display:none}
+#menu:is([data-page=title],[data-page=main],[data-page=options],[data-page=graphics]) .nativePhoto #nativeHero{width:110%;height:82%;bottom:8%;left:12%}
+#menu[data-page=title] .nativePhoto #nativeHero{left:-5%;width:110%;height:83%;bottom:11%}
+#menu:is([data-page=main],[data-page=options]) .nativeShade{background:linear-gradient(90deg,#090c10ed 0%,#090c10c9 30%,#090c1025 63%,transparent 90%),linear-gradient(0deg,#090c10b0,transparent 24%)}
+#menu[data-page=title] .nativeShade{background:linear-gradient(0deg,#090c10ee,transparent 44%)}
+.nativeTitle{position:absolute;left:64px;right:64px;bottom:56px}.nativeTitle h1{font:italic 700 113px/.95 Barlow;letter-spacing:1px}.nativeTitle em{color:#ff8000;font-style:inherit}.nativeTitle span{display:block;font:500 18px Barlow;letter-spacing:2px;border-top:4px solid #ff8000;width:290px;padding-top:10px}
+#menu #nativeTitleStart{position:absolute;bottom:2px;right:0;font:600 22px Barlow;letter-spacing:1.8px;animation:titlePulse 2.4s ease-in-out infinite alternate}@keyframes titlePulse{from{opacity:.53}to{opacity:1}}
+.nativeMain{left:64px;top:64px;bottom:84px;width:425px;gap:0}.nativeMain h1{font-size:75px;line-height:1;margin:0 0 auto}
+.nativeMain button{font:500 27px Barlow!important;height:45px;padding:4px 14px;justify-content:space-between!important;background:transparent!important}
+.nativeMain button span{font:600 20px Barlow;color:inherit}
+.nativeMain #nativeRace{background:#ff8000!important;color:#090c10!important;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);font-style:italic!important;font-weight:700!important}
+#menu[data-page=main] .nativeMain:has(button:focus-visible) #nativeRace:not(:focus-visible){background:none!important;color:#f4f1ea!important}
+.nativeMain button:is(:hover,:focus-visible){background:#ff8000!important;color:#090c10!important;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+#menu:not([data-page=setup]) .nativeHints{right:auto;left:64px;bottom:24px}
+#menu[data-page=setup] .nativeHints{right:32px;left:auto}
+.nativeDetail{inset:70px 64px 84px}
+.nativeDetail>h1,.nativeEvent h1,.nativeOptionsPanel h1{font:italic 700 61px/1 Barlow;margin-top:7px}
+#nativeDetailStory{font:500 19px Barlow;margin-top:8px}
+.nativeDetail>span{border-top:0;position:relative;display:block;padding-top:11px}.nativeDetail>span:before,.nativeEvent>span:before,.nativeOptionsPanel>span:before{content:'';position:absolute;top:0;left:0;width:36px;height:3px;background:#ff8000}
+.nativeEvent>span,.nativeOptionsPanel>span{border-top:0;position:relative;display:block;padding-top:11px}
+.nativeFacts{gap:18px;top:80px}.nativeFacts strong{font-size:38px}.nativeFacts span{font-size:14px}
+#nativePaintChips{pointer-events:auto;margin-top:22px;width:max-content;max-width:360px;color:#a9b0b8;font-size:14px;letter-spacing:1px}#nativePaintChips b{color:#f4f1ea;font-weight:600;margin-left:10px}
+#nativePaintChips>div{display:flex;gap:6px;margin-top:5px}#nativePaintChips button{width:30px;height:20px;transform:skewX(-13deg);border:1px solid #ffffff30!important;font-size:14px!important}
+#menu[data-page=garage] #vehicle{top:231px;left:64px}#menu[data-page=garage] #paint{font-size:14px;margin:0}
+#menu[data-page=garage] #nativeTrackDetails,#menu[data-page=track] :is(#nativePaintChips,#nativeCarFacts){display:none!important}
+#nativeDetailStrip button{transform:skewX(-5deg);flex-direction:column;gap:3px;background:#090c10a0!important;font-size:14px!important}
+#nativeDetailStrip button small{color:var(--native-muted);font-size:11px}#nativeDetailStrip button.active small{color:#090c10}
+#nativeTrackDetails{top:143px;gap:38px;grid-template-columns:56% 1fr}
+#nativeTrackDetails aside{padding:8px 0;background:transparent}
+#nativeTrackDetails canvas{height:165px}#nativeTrackDetails #nativeElevation{height:33px;margin-top:12px}
+.nativeElevationLabel{color:#a9b0b8;font-size:13px;display:flex;justify-content:space-between}
+.nativeEvent{top:70px}
+#menu[data-page=event] #raceSetup{top:193px;width:425px}
+#menu[data-page=event] .nativeEvent figure{top:122px;left:460px}
+#menu[data-page=event] .nativeEvent figure img{aspect-ratio:16/9}
+#menu[data-page=event] :is(.setupTop>label,.setupTop>details,.setupRow>label,.setupRow>fieldset){font:500 21px Barlow}
+#menu[data-page=event] #startbtn{background:transparent;color:#f4f1ea;justify-content:flex-start;padding:0 8px;border-bottom:1px solid #fff2;border-radius:0;font:500 23px Barlow;margin-top:3px}
+#menu[data-page=event] #startbtn:is(:hover,:focus-visible){background:#ff8000;color:#090c10}
+#menu[data-page=event] #startbtn svg{display:none}
+#menu[data-page=event] #startbtn kbd{margin-left:auto;color:inherit;border:0}
+#menu[data-page=event] #nativeFunMode{background:#ff8000;color:#090c10;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+#menu[data-page=options]{background:none}
+#menu[data-page=options] .nativePhoto{display:block}
+.nativeOptionsPanel{top:70px}.nativeOptionsPanel .nativeSettings{width:425px;margin-top:18px;gap:0}
+.nativeOptionsPanel .nativeSettings label{font:500 21px Barlow;min-height:38px;padding:6px 10px}
+.nativeOptionsPanel .nativeSettings select{font:600 20px Barlow;min-width:85px;background:transparent!important;border:0;box-shadow:none;text-align:right;width:auto;margin:0}
+.nativeOptionsPanel .nativeSettings label:first-child{background:#ff8000;color:#090c10;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.nativeOptionsPanel .nativeSettings label:first-child select{color:#090c10!important}
+.nativeOptionsPanel .nativeSettings label input[type=range]{margin-left:auto;width:116px;accent-color:#ff8000}
+.nativeOptionsPanel .nativeSettings label output{margin-left:8px;color:#f4f1ea}
+.nativeOptionsPanel .nativeSettings button{height:36px;margin-top:5px;background:#171d24!important;color:#f4f1ea!important;justify-content:flex-start;padding-left:12px;font:500 20px Barlow!important}
+.nativeGraphicsMenu{position:absolute;inset:46px 64px 60px}.nativeGraphicsMenu>span{font-size:16px;color:#ff8000;letter-spacing:1px}.nativeGraphicsMenu>h1{font:italic 700 42px Barlow}
+.nativeGraphicsColumns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.nativeGraphicsColumns section{background:#090c10df;padding:16px;border:1px solid #fff2;border-radius:8px}.nativeGraphicsColumns h2{font:600 18px Barlow!important;letter-spacing:1px;margin-bottom:12px}.nativeGraphicsColumns label{display:flex;align-items:center;justify-content:space-between;font:500 21px Barlow;border-bottom:1px solid #fff2;padding:7px 0}.nativeGraphicsColumns select{font:600 19px Barlow!important;height:32px!important;margin:0!important}
+.nativeGraphicsMenu p{background:#090c10df;padding:12px 16px;margin-top:14px;font:500 17px Barlow}
+#menu #nativeGraphicsBack{font:600 19px Barlow;color:#ff8000;padding:9px 0}
+#nativeTrackDetails canvas#nativeDetailRoute{object-fit:contain}
+#nativeTrackDetails figure img{max-height:350px}
+#nativeTrackDetails figcaption{display:flex;gap:12px;align-items:center}
+.nativeDriveLine{font:600 18px Barlow;margin-top:4px}
+.nativeOptionsPanel .nativeSettings label{height:41px;min-height:41px;padding:3px 10px}
+#menu .nativeOptionsPanel .nativeSettings select{height:31px;margin:0}
+.nativeOptionsPanel .nativeSettings button{height:29px;margin-top:2px}
+#menu[data-page=title] .nativePhoto #nativeHero{width:130%;height:92%;left:-11%;bottom:7%}
+#menu:is([data-page=main],[data-page=options]) .nativePhoto #nativeHero{width:127%;height:91%;left:9%;bottom:5%}
+#menu[data-page=event] #nativeModeRow{order:0;background:#ff8000;color:#090c10;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);font:italic 700 22px Barlow}
+#menu[data-page=event] #nativeModeRow select{color:#090c10;font-weight:600}
+#menu[data-page=event] #nativeRallyAutoRow{order:7}
+#menu[data-page=event] #sdkAssistSettings:not([open]){display:none!important}
+#menu[data-page=event] #sdkAssistSettings[open]{position:absolute;z-index:40;left:100%;top:30px;width:310px;background:#090c10f4;border:1px solid #fff3}
+#menu[data-page=event] #sdkAssistSettings[open] .assistControls{top:35px}
+#menu[data-page=event] #nativeAdvanced{order:10;align-self:flex-start;color:var(--native-muted);font:500 15px Barlow;padding:4px 8px}
+#menu[data-page=event] #nativeRallyAutoRow.hidden{display:none!important}
+.nativeEvent figure{right:22px}
+.nativeOptionsPanel .nativeSettings label select{color:var(--native-paper)!important}
+.nativeOptionsPanel .nativeSettings label:first-child select{color:#090c10!important}
+/* Paused native HUD: left action rows, control reference on the right, live race underneath. */
+#paused{padding:0;text-align:left;background:linear-gradient(90deg,#090c10e8,#090c1090 48%,#090c1020 85%),linear-gradient(0deg,#090c1090,transparent 25%)}
+.nativePauseHeading{position:absolute;top:70px;left:64px}.nativePauseHeading span{display:block;font:500 16px Barlow;color:#a9b0b8;border-top:3px solid #ff8000;padding-top:9px;width:max-content}.nativePauseHeading h1{font:italic 700 61px Barlow;margin:0}
+.nativePauseActions{position:absolute;left:64px;bottom:84px;width:405px;gap:0}
+.nativePauseActions :is(button,#paused .garageReturn){background:transparent!important;border-bottom:1px solid #f4f1ea20!important;min-height:49px;display:flex;align-items:center;justify-content:space-between;font:500 26px Barlow!important;padding:5px 10px}
+.nativePauseActions button:first-child{background:#ff8000!important;color:#090c10!important;font-style:italic!important;font-weight:700!important;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.nativePauseActions button:is(:hover,:focus-visible){background:#ff8000!important;color:#090c10!important;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.nativePauseActions button span{font:600 20px Barlow}
+.nativePauseGuide{right:64px;top:98px;width:650px;background:#090c10c9;padding:18px 22px;border-left:2px solid #ff8000}
+.nativePauseGuide h2{color:#f4f1ea;font:italic 700 24px Barlow}
+.nativePauseGuide table{width:100%;font:500 18px Barlow;border-collapse:collapse;margin-top:10px;text-align:left}
+.nativePauseGuide th{font-size:15px;color:#ff8000;font-weight:600;padding-bottom:6px}
+.nativePauseGuide td{height:31px}.nativePauseGuide :is(td,th):not(:first-child){text-align:center}.nativePauseGuide p{font:500 14px Barlow;color:#a9b0b8;margin-top:10px}
+.nativePauseHints{position:absolute;left:64px;bottom:22px;font:500 15px Barlow}.nativePauseHints kbd{font:600 14px Barlow;color:#f4f1ea;background:#f4f1ea22;padding:3px 7px;margin:0 6px 0 15px}
+#pausedAssistSlot{position:absolute;left:64px;bottom:341px;max-height:100px;max-width:405px;overflow:auto}
+#paused.graphics :is(.nativePauseHeading,.nativePauseActions,.nativePauseGuide,#pausedAssistSlot,.nativePauseHints){display:none!important}
+#pauseGraphicsPanel{position:absolute;inset:44px 64px auto;width:auto;background:transparent;padding:0}
+#pauseGraphicsPanel>span{font:600 17px Barlow;color:#ff8000;letter-spacing:1px}
+#pauseGraphicsPanel>h2{font:italic 700 42px Barlow}
+#pauseGraphicsPanel>p{position:absolute;right:0;top:38px;font:600 17px Barlow}
+#pauseGraphicsPanel .nativeGraphicsColumns label{font:500 24px Barlow}
+#pauseGraphicsPanel select{background:#1c252b;color:#f4f1ea;border:1px solid #fff2;font:600 22px Barlow;min-width:90px}
+#pauseGraphicsPanel #pauseGraphicsBack{display:block;width:100%;background:#f4f1ea25;color:#f4f1ea;font:italic 700 22px Barlow;border:none;padding:9px 12px;text-align:left;margin-top:12px}
+#pauseGraphicsPanel small{display:block;margin-top:12px;color:#a9b0b8;font:500 16px Barlow}

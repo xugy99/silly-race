@@ -2,6 +2,7 @@ const TRAILER_URL='./assets/cinema/demo.mp4';
 const IDLE_MS=20000;
 
 export function videoMovie(garage,instant){
+  let automatic=instant;
   const screen=document.getElementById('screen');
   const menu=document.getElementById('menu');
   const cover=document.getElementById('curtain');
@@ -108,9 +109,9 @@ export function videoMovie(garage,instant){
   });
   watchButton.addEventListener('click',watch);
   if(instant)watch();
-  return {get active(){return !!active;},update(now){
+  return {get active(){return !!active;},setAuto(value){automatic=!!value;},update(now){
     if(!garage())return false;
-    if(!document.hidden&&instant&&!active&&!held&&now-idle>=IDLE_MS)watch();
+    if(!document.hidden&&automatic&&!active&&!held&&now-idle>=IDLE_MS)watch();
     return !!active;
   }};
 }

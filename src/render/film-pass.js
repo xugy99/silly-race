@@ -149,7 +149,7 @@ export function filmPass(renderer,course,{sun=null,glare=true,sharp=false,lightw
   const vp=new T.Matrix4(),size=new T.Vector2();
   const roadPoint=new T.Vector3(),roadNormal=new T.Vector3();
   let lastShot=-1;
-  return function expose(scene,camera,hero,shot,dt){
+  function expose(scene,camera,hero,shot,dt){
     renderer.getDrawingBufferSize(size);
     if(target.width!==size.x||target.height!==size.y){
       target.setSize(size.x,size.y);uniforms.texel.value.set(1/size.x,1/size.y);
@@ -181,5 +181,7 @@ export function filmPass(renderer,course,{sun=null,glare=true,sharp=false,lightw
     }
     renderer.render(screen,ortho);
     uniforms.prev.value.copy(vp);lastShot=shot;
-  };
+  }
+  expose.setSharp=value=>{sharp=!!value;};
+  return expose;
 }

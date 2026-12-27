@@ -178,6 +178,7 @@ for (const kind of ['pelican','comet','manta','f1','ferrari','mazda6','golf','va
   })()`);
   await sleep(600);await shot('garage-'+kind);
   await key('keyDown','Enter','Enter',13);await key('keyUp','Enter','Enter',13);
+  await new Promise(r=>setTimeout(r,100));await key('keyDown','Enter','Enter',13);await key('keyUp','Enter','Enter',13);
   await waitJs("__game.mode === 'racing'",16000,'racing '+kind);
   const v=await evalJs('__game.vehicle');
   if(v?.kind!==kind)throw Error('Wrong class: '+JSON.stringify(v));

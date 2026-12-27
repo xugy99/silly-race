@@ -151,6 +151,9 @@ async function run(car,track,mode,full=false){
     if(quick)await ev('__game.setTimeScale(2)');
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await new Promise(r=>setTimeout(r,100));
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
     await wait("__game.mode==='racing'");
     assert.equal(await ev('__game.engine'),mode==='fun'||!['lake','alpine'].includes(track)?'arcade':'simcade');
     const mounted=await ev(`[...__game.frontWheels].every(w=>w.children.some(c=>c.name.startsWith('wheel_'))) && !!__game.vehicleGroup.getObjectByName('Rally steering wheel')`);

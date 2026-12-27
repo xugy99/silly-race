@@ -21,7 +21,7 @@ Repository file previews do not run the game.
 | Parameter | Default | Accepted values and behavior |
 | --- | --- | --- |
 | `full` | `1` | Full garage and normal rival race. `0` selects the original solo-practice garage. |
-| `grid` | `8` | Total cars in a normal race, including the player. Accepts integers 2–11; `grid=11` restores the earlier eleven-car grid. Solo practice still has one car. |
+| `grid` | `8` | Total cars in a normal race, including the player. Accepts integers 1–11; `grid=11` restores the earlier eleven-car grid. Solo practice still has one car. |
 | `car` | `mclaren` | Solo accepts `mclaren`, `puma`, `skoda`, `polo`, and explicit `polo2009`. Old `car=rally` links select `skoda`. Full also accepts `f1`, `ferrari`, `mazda6`, `golf`, `van`, `truck`, `comet`, `manta`, `duck`, `pelican`. The full garage includes [`polo2009`](polo-2009.md) automatically when all bundled assets are present. |
 | `track` | `lake` | Solo: `lake`, `alpine`. Full also accepts `cape`, `blossom`, `orbit`, `forest`, `city`, `mesa`, `neon`. See [track names](tracks.md). |
 | `engine` | `simcade` | `arcade` or `simcade`. Simcade modes apply only to the four solo cars and the [full-garage Mazda6](mazda6.md) and [Polo Highline](polo-2009.md) on Lakeside/Alpine; other combinations use Arcade. |

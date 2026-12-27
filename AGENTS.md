@@ -16,6 +16,21 @@
 - Use the [documentation index](docs/README.md) for player help, launch options,
   tests and asset credits. Keep the root README focused on starting both editions and actual gameplay screenshots.
 
+## Cross-platform interface contract
+
+- Unreal Engine is the reference for layout, visual hierarchy, terminology,
+  selection flow, and interaction in both editions. When changing menus,
+  setup, garage, settings, loading, pause or results, compare the browser
+  implementation with `native-ue/Source/OctaneNative/UI/` and update both
+  editions in the same change. Keep all shared UI features consistent.
+- Reuse the same preview artwork and font files instead of duplicating assets.
+  Respect actual platform support: document engine-specific differences,
+  never display a non-functional option, and do not change physics merely
+  to achieve UI parity.
+- Capture matched screenshots of both versions for each changed screen,
+  test keyboard and pointer flows, and verify a race starts with the chosen
+  car, track and configuration. Preserve explicit URL parameter behavior.
+
 ## Browser Simcade integration workflow
 
 Read [current Simcade design and acceptance](docs/simcade/README.md)
@@ -43,7 +58,7 @@ before changing physics, handling, controls or their tests.
 ## Browser architecture and code map
 
 The browser loads native ES modules. Default play is a McLaren race at Lakeside GP with eight total cars and the full garage.
-Explicit `?full=0` is the original restricted solo-practice garage; `grid=2..11`
+Explicit `?full=0` is the original restricted solo-practice garage; `grid=1..11`
 overrides the total field size for a normal race without changing cinematic footage.
 
 ```text

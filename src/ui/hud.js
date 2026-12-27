@@ -39,7 +39,9 @@ export function updateHud({ ui, G, player, playerV, CFG, track, gravel, itemsEna
   const P = player;
   ui.hud.classList.toggle('inside',G.camMode==='cockpit');
   ui.hint.classList.toggle('hidden',G.time>6 || G.camMode==='cockpit');
-  ui.speed.textContent = String(Math.round(telemetry?.chassis.speedKmh??Math.abs(P.speed) * 3.6));
+  const kmh=telemetry?.chassis.speedKmh??Math.abs(P.speed)*3.6;
+  const mph=G.speedUnit==='mph';ui.speed.textContent=String(Math.round(kmh*(mph?.621371:1)));
+  document.getElementById('hudSpeedUnits').textContent=mph?'mph':'km/h';
   ui.gear.textContent=P.gear<0?'R':P.gear||'N';
   ui.rpm.textContent=telemetry?Math.round(telemetry.drivetrain.rpm):rpmFor(P.car.kind,P.rev);
   const lit=shiftLights(P.rev);

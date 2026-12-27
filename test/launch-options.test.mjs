@@ -54,7 +54,7 @@ test('normal races default to eight TOTAL cars; explicit overrides and practice/
   assert.equal(configuredGridSize(readLaunchOptions('?full=1')),8);
   assert.equal(configuredGridSize(readLaunchOptions('?grid=11')),11);
   assert.equal(configuredGridSize(readLaunchOptions('?grid=5')),5);
-  assert.equal(configuredGridSize(readLaunchOptions('?grid=1')),8);
+  assert.equal(configuredGridSize(readLaunchOptions('?grid=1')),1);
   assert.equal(configuredGridSize(readLaunchOptions('?grid=100')),8);
   assert.equal(configuredGridSize(readLaunchOptions('?full=0&grid=11')),1);
   assert.equal(configuredGridSize(readLaunchOptions('?reel=1&grid=5',{embedded:true})),11);

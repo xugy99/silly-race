@@ -7,6 +7,7 @@ mkdir -p "$output"
 
 {
   git ls-files -z -- index.html game.js three.module.js assets/ ':!assets/vehicle-previews/**' ':!assets/mesa/*.webp' ':!assets/alpine/*.webp' ':!assets/lakeside/*.webp' ':!assets/mclaren/glove.webp'
+  git ls-files -z -- native-ue/Content/UI/CarPreviews/ native-ue/Content/UI/TrackPreviews/ native-ue/Content/UI/Fonts/
   git ls-files -z --cached --others --exclude-standard -- src/ assets/audio/ 'assets/mesa/*.webp' 'assets/alpine/*.webp' 'assets/lakeside/*.webp' assets/mclaren/glove.webp 'assets/mazda/*.webp'
 } |
   while IFS= read -r -d '' file; do
