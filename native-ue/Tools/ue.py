@@ -93,7 +93,7 @@ def script(file,done,env,name):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);sub=p.add_subparsers(dest='job',required=True)
-    sub.add_parser('build');sub.add_parser('kit');sub.add_parser('props');sub.add_parser('sounds');sub.add_parser('effects');sub.add_parser('track').add_argument('keys',nargs='+');sub.add_parser('car').add_argument('keys',nargs='+')
+    sub.add_parser('build');sub.add_parser('kit');sub.add_parser('props');sub.add_parser('sounds');sub.add_parser('effects');sub.add_parser('track').add_argument('keys',nargs='+');sub.add_parser('car').add_argument('keys',nargs='+');sub.add_parser('verify-shared').add_argument('keys',nargs='+')
     a,rest=p.parse_known_args()if len(sys.argv)<2 or sys.argv[1]!='shoot' else (argparse.Namespace(job='shoot'),sys.argv[2:])
     if a.job!='shoot' and rest:p.error(f'unknown arguments {rest}')
     if a.job=='build':raise SystemExit(build())
@@ -107,6 +107,7 @@ def main():
         elif a.job=='effects':code=script('import_effects.py','OCTANE_EFFECTS_OK',{},'effects')
         elif a.job=='sounds':code=script('import_sounds.py','OCTANE_SOUNDS_OK',{},'sounds')
         elif a.job=='track':code=max(script('import_track.py',f'OCTANE_TRACK_OK {k}',{'OCTANE_TRACK':k},f'track-{k}') for k in a.keys)
+        elif a.job=='verify-shared':code=script('import_shared_validation.py','OCTANE_SHARED_MODELS_OK',{'OCTANE_SHARED_KEY_LIST':','.join(a.keys)},'shared-validation')
         elif a.job=='car':code=max(script('import_car.py',f'OCTANE_CAR_OK {k}',{'OCTANE_CARS':k},f'car-{k}') for k in a.keys)  # one editor per car, so each has the whole time limit
         else:
             with starting():code=subprocess.run([sys.executable,ROOT/'Tools/capture-mac.py',*rest]).returncode

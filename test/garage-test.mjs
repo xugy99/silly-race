@@ -1,6 +1,7 @@
 // Headless Chrome CDP smoke test for Octane GP
 import { readLaunchOptions, configuredGridSize } from '../src/race/launch-options.mjs';
-import { DIMENSIONS, BASE_VEHICLE_ORDER } from '../src/vehicles/catalog.js';
+import { DIMENSIONS } from '../src/vehicles/catalog.js';
+import {VEHICLE_ASSETS} from '../assets/vehicles/catalog.mjs';
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
@@ -102,12 +103,15 @@ async function key(type, k, code, vk) {
 // Ignore shadows, mirrors and aerials when comparing body dimensions.
 async function measureCar(){
   const T=await import('three');
-  const group=__game.vehicleGroup,puma=__game.vehicle.kind==='puma',fabia=__game.vehicle.kind==='skoda';
+  const group=__game.vehicleGroup,puma=__game.vehicle.kind==='puma',fabia=__game.vehicle.kind==='skoda',poloRoad=__game.vehicle.kind==='polo2009';
   group.updateWorldMatrix(true,true);
   const local=group.parent.matrixWorld.clone().invert();
   const bounds=new T.Box3(),m=new T.Matrix4(),point=new T.Vector3();
   group.traverseVisible(mesh=>{
     if(!mesh.isMesh || !mesh.material.depthWrite || ['Side mirror','Antenna'].includes(mesh.name))return;
+    // The road Polo's body measurement excludes its detachable side mirrors and
+    // a legacy donor brake-disc mesh at the origin (not part of the wheel envelope).
+    if(poloRoad&&['Polo side mirror glass','Polo batched Steel disc'].includes(mesh.name))return;
     const {attributes,index}=mesh.geometry;
     for(let n=0;n<(mesh.isInstancedMesh?mesh.count:1);n++){
       if(mesh.isInstancedMesh){
@@ -120,14 +124,17 @@ async function measureCar(){
         // The Puma's mirror housings share the livery mesh with the doors.
         if(puma && point.y>.8 && point.y<1.04 &&
            point.z>-.94 && point.z<-.65 && Math.abs(point.x)>.86)continue;
+        // The Polo's mirror housings share the paint mesh with the body.
+        if(poloRoad&&mesh.material.name==='Polo China 2009 OEM silver metallic'&&point.y>.82&&point.y<1.1&&point.z>-.85&&point.z<-.42&&Math.abs(point.x)>.825)continue;
         // The Fabia aerial is in the black trim mesh.
         if(fabia&&mesh.material.name==='mat_9'&&point.y>1.43)continue;
         bounds.expandByPoint(point);
       }
     }
   });
-  const {x,y,z}=bounds.getSize(point);
-  return [z,x,y,bounds.min.y];
+  const {x,z}=bounds.getSize(point);
+  // Factory height is measured above the road plane; ground penetration is checked separately.
+  return [z,x,bounds.max.y,bounds.min.y];
 }
 
 const garage=new URL(TARGET);
@@ -136,7 +143,7 @@ garage.searchParams.set('demo','0');
 await send('Page.navigate',{url:garage.href});
 await waitJs("window.__game?.ready && __game.vehicleOptions.includes('f1')",30000,'full garage');
 const kinds=await evalJs('__game.vehicleOptions');
-const expectedKinds=[...BASE_VEHICLE_ORDER,'polo2009'];
+const expectedKinds=Object.keys(VEHICLE_ASSETS);
 if(kinds.length!==expectedKinds.length||!expectedKinds.every(k=>kinds.includes(k)))throw Error('Missing garage cars');
 for(const kind of kinds){
   if(!await evalJs(`__game.select('${kind}') && document.querySelector('#loading').classList.contains('hidden')`))

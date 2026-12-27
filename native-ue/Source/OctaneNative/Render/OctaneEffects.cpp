@@ -13,7 +13,7 @@ namespace {
 constexpr int32 PoolSize[]={1400,420,900,260,60},Floats=14,SkidCount=3600,SkidFloats=12;
 const TCHAR* const PoolMesh[]={TEXT("Card"),TEXT("Card"),TEXT("Card"),TEXT("Chunk"),TEXT("EggShell")};
 const TCHAR* const PoolSurface[]={TEXT("M_Smoke"),TEXT("M_Fire"),TEXT("M_Spark"),TEXT("M_Debris"),TEXT("M_Debris")};
-constexpr double SkidStep=32,LongestSkid=260;const FName FadeName(TEXT("Fade")),ColorName(TEXT("Color")),HeatName(TEXT("Heat"));
+constexpr double SkidStep=32,LongestSkid=260;const FName FadeName(TEXT("Fade")),EffectColorParameter(TEXT("Color")),HeatName(TEXT("Heat"));
 }
 namespace {
 TSharedPtr<FStreamableHandle> FxAssets;
@@ -94,7 +94,7 @@ void AOctaneEffects::Flash(const FVector& At,const FLinearColor& Color,float Rea
 void AOctaneEffects::Blast(const FVector& At,const FLinearColor& Color,float Radius,float Seconds,bool bRing,float Core){
     if(!bPoolsReady)return;
     const auto Fire=[&](TArray<TObjectPtr<UStaticMeshComponent>>& List,TArray<FFade>& Fades,int32& Index,float Size){
-        Index=(Index+1)%List.Num();auto* c=List[Index].Get();c->SetWorldLocation(At);c->SetWorldScale3D(FVector(.01));c->SetVisibility(true);CastChecked<UMaterialInstanceDynamic>(c->GetMaterial(0))->SetVectorParameterValue(ColorName,Color);Fades[Index]={Now(),Seconds,Size,1};
+        Index=(Index+1)%List.Num();auto* c=List[Index].Get();c->SetWorldLocation(At);c->SetWorldScale3D(FVector(.01));c->SetVisibility(true);CastChecked<UMaterialInstanceDynamic>(c->GetMaterial(0))->SetVectorParameterValue(EffectColorParameter,Color);Fades[Index]={Now(),Seconds,Size,1};
     };
     Fire(Balls,BallFades,NextBall,Radius*Core);if(bRing)Fire(Rings,RingFades,NextRing,Radius);
 }

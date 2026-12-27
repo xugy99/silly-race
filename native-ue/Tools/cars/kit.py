@@ -5,7 +5,7 @@ Name the top objects Body, Cockpit, SteeringWheel, WheelFL, WheelFR, WheelRL, Wh
 steering wheel's object origin is its turning centre. Everything parented to them is merged into them.
 Live dials: make the needle with needle_root(); live numbers on a screen go in the rig as readouts.
 """
-import json,math
+import json,math,os
 from pathlib import Path
 import bmesh,bpy
 from mathutils import Matrix,Vector
@@ -98,7 +98,7 @@ def export(key,rig)->Path:
     """Write GeneratedInput/cars/<key>/car.glb and rig.json. rig holds eye, eye_pitch, eye_fov, steering_wheel_ratio,
     steering_wheel_tilt, hidden_in_cockpit (material names), size and, if wanted, readouts: a list of
     {shows:'gear'|'speed'|'rpm', at, pitch, yaw, size} for live numbers on a dash screen, all in Unreal centimetres (+Y is right)."""
-    out=ROOT/f'GeneratedInput/cars/{key}';out.mkdir(parents=True,exist_ok=True);tops=[bpy.data.objects[n] for n in PARTS if n in bpy.data.objects]
+    out=Path(os.environ.get('OCTANE_CAR_OUTPUT',str(ROOT/f'GeneratedInput/cars/{key}')));out.mkdir(parents=True,exist_ok=True);tops=[bpy.data.objects[n] for n in PARTS if n in bpy.data.objects]
     if 'Body' not in bpy.data.objects:raise ValueError('Body is missing')
     unreal=lambda v:[round(v.x*100,3),round(-v.y*100,3),round(v.z*100,3)];folder=f'/Game/Generated/Cars/{key}';data={'body':f'{folder}/Body','cockpit':'','steering_wheel':'','wheels':[],**rig};exported=[]
     for top in tops:

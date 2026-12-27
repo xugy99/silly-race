@@ -31,6 +31,9 @@ def build(step=.006,cabin=True):
 
 VIEWS=[('q1',(5.2,3.4,1.45),(.35,0,.5),58),('side',(0,9,.9),(0,0,.55),62),('q2',(-5.2,-3.6,1.6),(-.35,0,.5),58),('nose',(5.8,.9,1.05),(0,0,.5),60),('tail',(-6,-.5,1.1),(0,0,.55),60),('lamp',(3.6,1.6,1.05),(1.9,.45,.5),58),('arch',(3.1,2.6,.75),(1.55,.80,.40),62),('wheel',(1.6,3.6,1.5),(-.45,.7,.75),62),('stern',(-3.9,-1.5,.95),(-2.0,-.30,.55),58),('intake',(.6,2.6,1.35),(-.62,.80,.86),95),('high',(-3.4,3.0,2.6),(-.6,0,.7),58)]
 if __name__=='__main__':
-    args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [];folder=args[0] if args else str(OUT/'preview');quick='shape' in args;build(.0055 if quick else .005,not quick);kit.preview(folder,views=(),size=(1200,675),samples=32,interior=VIEWS)
+    args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [];folder=next((a for a in args if a not in ('export','quiet','shape')),str(OUT/'preview'));quick='shape' in args;build(.0055 if quick else .005,not quick)
+    if 'quiet' not in args:kit.preview(folder,views=(),size=(1200,675),samples=32,interior=VIEWS)
     if not quick:
-        import ferrari_cabin as inside;inside.show(folder);kit.export('ferrari',inside.rig())
+        import ferrari_cabin as inside
+        if 'quiet' not in args:inside.show(folder)
+        kit.export('ferrari',inside.rig())

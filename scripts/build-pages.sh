@@ -23,10 +23,10 @@ test -s "$output/three.module.js"
 # Ship only the approved vehicle files. A local garage may have other art.
 cars=assets/vehicle-previews
 mkdir -p "$output/$cars"
-for file in mclaren-mcl39{,-garage}.glb ford-puma-rally1{,-garage}.glb {puma,polo,skoda,mazda6}-credit.txt {polo,skoda,mazda6}{,-garage}.glb mazda6-faw-badge.png polo2009.glb polo2009-credit.txt; do
+while IFS= read -r file; do
   test -s "$cars/$file"
   cp "$cars/$file" "$output/$cars/$file"
-done
+done < <(node --input-type=module -e 'import {publishedVehicleFiles} from "./assets/vehicles/catalog.mjs"; console.log(publishedVehicleFiles().join("\n"));')
 mkdir -p "$output/assets/polo2009"
 for name in leather_white dirty_carpet; do
   for map in diff nor_gl rough; do

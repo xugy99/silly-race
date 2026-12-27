@@ -15,3 +15,12 @@
 # Private local-only models; never package or publish.
 /.local-assets/
 !/assets/vehicle-previews/polo2009.glb
+
+# Local web build, test and operating-system artifacts; authored models stay tracked.
+/dist/
+/.cache/
+/node_modules/
+.DS_Store
+*.log
+__pycache__/
+*.pyc

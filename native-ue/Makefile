@@ -6,21 +6,26 @@ PYTHON ?= python3
 NODE ?= node
 ARGS ?=
 UE_ROOT ?= /Users/Shared/Epic Games/UE_5.9
-WEB_GAME ?= $(if $(wildcard ../assets/vehicle-previews/polo2009.glb),$(abspath ..),$(abspath ../../silly-race))
+WEB_GAME ?= $(abspath ..)
+MODEL_SOURCE ?= default
 CAR ?=
 TRACK ?=
 OUT ?= $(CURDIR)/GeneratedInput/logs/qa-$(shell date +%Y%m%d-%H%M%S)
 # Keep executable test traces inside the project, not the macOS system temp folder.
 TEST_TMP := $(CURDIR)/GeneratedInput/test-tmp
 export WEB_GAME
+export MODEL_SOURCE
 export UE_ROOT
 
-.PHONY: help setup build assets dev test test-assets test-parity test-sound test-runtime test-package package run clean
+.PHONY: help setup build assets export-models validate-models dev test test-assets test-parity test-sound test-runtime test-package package run clean
 help:
 	@printf '%s\n' 'make setup              First-time dependencies, assets, tests and editor build' \
 	  'make build              Incremental C++ editor build (no asset re-import)' \
 	  'make assets             Rebuild/import all assets (existing dependencies)' \
+	  'make export-models CAR=golf  Export shared GLB; no Unreal imports' \
+	  'make validate-models    Test all portable exports and seven UE import paths' \
 	  'make assets CAR=polo2009  Rebuild/import one car' \
+	  'make assets CAR=golf MODEL_SOURCE=shared  Use the same web-authored model' \
 	  'make assets TRACK=lake   Rebuild/import one track' \
 	  'make dev ARGS="..."      Run development game via UnrealEditor' \
 	  'make test               Asset, native parity and sound regression checks' \
@@ -39,6 +44,12 @@ build:
 
 assets: build
 	bash Tools/assets-mac.sh "$(CAR)" "$(TRACK)"
+
+export-models:
+	$(PYTHON) Tools/export_web_car.py "$(WEB_GAME)" $(if $(CAR),$(CAR),$(shell $(NODE) --input-type=module -e 'import {VEHICLE_ASSETS} from "../assets/vehicles/catalog.mjs";console.log(Object.keys(VEHICLE_ASSETS).join(" "));'))
+
+validate-models: build
+	bash Tools/validate_shared_models.sh
 
 dev:
 	bash Tools/run-mac.sh $(ARGS)

@@ -1,6 +1,6 @@
 # Native UE development rules
 
-Applies to `native-ue/`. Keep the browser implementation independent.
+Applies to `native-ue/`. Keep the browser implementation independent and consume the repository-wide vehicle source catalog; read `../docs/shared-vehicle-assets.md`. Use `MODEL_SOURCE=shared` when the same web-authored geometry is required; keep existing detailed art as explicitly identified alternatives.
 
 - Read `docs/development.md` before changing code or build scripts. Check the current branch and preserve unrelated working-tree changes. Do not commit, push, or deploy unless requested.
 - Keep Unreal conventions for `Source/`, `Content/`, `Config/`, and generated folders. Use PascalCase for C++ source/feature directories, snake_case for Python modules and kebab-case for shell entry points. Preserve UE module names, reflected class names and asset package paths when reorganizing C++.

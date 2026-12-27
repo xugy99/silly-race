@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Silent real-viewport capture, guarded against a visible game window or focus theft."""
-import argparse, json, os, subprocess, tempfile, time
+import argparse, contextlib, json, os, plistlib, shutil, subprocess, tempfile, time
 from pathlib import Path
 from mac_pressure import PressureGuard
 
@@ -33,10 +33,18 @@ def main():
     if failure:raise SystemExit('Not starting: '+failure)
     ue=Path(os.environ.get('UE_ROOT','/Users/Shared/Epic Games/UE_5.9'))
     editor=ue/'Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor'
-    with tempfile.TemporaryDirectory(prefix='octane-guard-') as temp:
+    with contextlib.ExitStack() as stack:
+        temp=stack.enter_context(tempfile.TemporaryDirectory(prefix='octane-guard-'))
+        game_out=out
+        if args.packaged:
+            app=ROOT/'Builds/Mac/OctaneNative-Mac-Shipping.app'
+            with (app/'Contents/Info.plist').open('rb') as file:bundle=plistlib.load(file)['CFBundleIdentifier']
+            sandbox=Path.home()/'Library/Containers'/bundle/'Data/tmp'
+            if not sandbox.is_dir():raise SystemExit('The App sandbox is not initialized; run the packaged game once if needed.')
+            game_out=Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='octane-qa-',dir=sandbox)))
         guard=Path(temp)/'guard';subprocess.run(['nice','-n','10','swiftc',str(ROOT/'Tools/guard_windows.swift'),'-o',str(guard)],check=True)
         cmd=[str(editor),str(ROOT/'OctaneNative.uproject'),f'/Game/Maps/{args.track.capitalize()}','-NSAppSleepDisabled','YES','-game','-RenderOffScreen','-windowed',f'-ResX={width}',f'-ResY={height}','-ForceRes','-nosplash','-nosound','-unattended','-NoCrashDialog','-nocrashreports','-nop4','-DefaultViewportMouseCaptureMode=NoCapture',
-            f'-graphics={args.quality}',f'-car={args.car}',*(f'-{o}' for o in args.option),f'-OctaneCheck={args.check}',f'-OctaneOut={out}',f'-OctaneAt={args.at}',f'-ExecCmds=t.IdleWhenNotForeground 0,t.MaxFPS {args.max_fps or (240 if args.check in('drive','race') else 30)}{","+args.exec if args.exec else ""}']
+            f'-graphics={args.quality}',f'-car={args.car}',*(f'-{o}' for o in args.option),f'-OctaneCheck={args.check}',f'-OctaneOut={game_out}',f'-OctaneAt={args.at}',f'-ExecCmds=t.IdleWhenNotForeground 0,t.MaxFPS {args.max_fps or (240 if args.check in('drive','race') else 30)}{","+args.exec if args.exec else ""}']
         if args.packaged:
             if args.check=='road-finishes':raise SystemExit('The packaged game cannot import materials')
             binary=ROOT/'Builds/Mac/OctaneNative-Mac-Shipping.app/Contents/MacOS/OctaneNative-Mac-Shipping'
@@ -68,6 +76,9 @@ def main():
                     process.terminate()
                     try:process.wait(timeout=8)
                     except subprocess.TimeoutExpired:process.kill();process.wait()
+        if args.packaged:
+            for file in game_out.iterdir():
+                if file.is_file():shutil.copy2(file,out/file.name)
         shots=len(list(out.glob('*.png')));print(f'Window/focus checks: {checks}; exit code: {process.returncode}; screenshots: {shots}/{expected} in {time.monotonic()-started:.0f} s')
         errors=sorted({l.split(']',2)[-1].strip()[:260] for l in (out/'run.log').read_text(errors='replace').splitlines() if 'Error:' in l})
         for line in errors[:12]:print('  '+line)

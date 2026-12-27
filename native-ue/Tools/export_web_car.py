@@ -12,7 +12,7 @@ from pathlib import Path
 from prepare_car import read_glb
 
 HERE=Path(__file__).resolve().parent
-KEYS=('puma','skoda','polo','mazda6','polo2009','mclaren')
+KEYS=None  # validated against the common catalog at invocation
 WAIT_SECONDS=600
 PAGE='''<!doctype html><meta charset="utf-8"><base href="/"><script type="importmap">{"imports":{"three":"/three.module.js"}}</script><script type="module">
 const post=(path,body)=>fetch(path,{method:'POST',body});
@@ -64,5 +64,9 @@ def export(repo,key):
     for warning in d['extras']['warnings']:print('  note:',warning)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument('repo',type=Path);p.add_argument('keys',nargs='+',choices=KEYS);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument('repo',type=Path);p.add_argument('keys',nargs='+');a=p.parse_args()
+    catalog=a.repo.expanduser().resolve()/'assets/vehicles/catalog.mjs'
+    keys=json.loads(subprocess.check_output(['node','--input-type=module','-e',f'import {{VEHICLE_ASSETS}} from {json.dumps(catalog.as_uri())}; console.log(JSON.stringify(Object.keys(VEHICLE_ASSETS)))'],text=True))
+    for k in a.keys:
+        if k not in keys:p.error('Unknown vehicle: '+k)
     for k in a.keys:export(a.repo,k)

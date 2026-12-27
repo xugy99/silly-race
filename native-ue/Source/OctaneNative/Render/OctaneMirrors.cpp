@@ -7,12 +7,12 @@
 
 namespace {
 constexpr int32 Width=768,Height=256,FramesPerPicture=3;
-constexpr float FieldOfView=62,NoPane=-1000; // the car data puts a missing middle mirror far below the ground
+constexpr float MirrorFieldOfView=62,NoPane=-1000; // the car data puts a missing middle mirror far below the ground
 }
 
 UOctaneMirrors::UOctaneMirrors(){
     PrimaryComponentTick.bCanEverTick=true;PrimaryComponentTick.TickGroup=TG_PostUpdateWork;
-    bCaptureEveryFrame=bCaptureOnMovement=false;bAlwaysPersistRenderingState=true;ShowFlags.SetEyeAdaptation(true);ShowFlags.SetTonemapper(true);FOVAngle=FieldOfView;CaptureSource=ESceneCaptureSource::SCS_FinalColorLDR;LODDistanceFactor=2;
+    bCaptureEveryFrame=bCaptureOnMovement=false;bAlwaysPersistRenderingState=true;ShowFlags.SetEyeAdaptation(true);ShowFlags.SetTonemapper(true);FOVAngle=MirrorFieldOfView;CaptureSource=ESceneCaptureSource::SCS_FinalColorLDR;LODDistanceFactor=2;
     // A mirror is a few centimetres wide on screen, so it does not need the costly parts of the picture.
     ShowFlags.SetLumenGlobalIllumination(false);ShowFlags.SetLumenReflections(false);ShowFlags.SetScreenSpaceReflections(false);ShowFlags.SetAmbientOcclusion(false);
     ShowFlags.SetVolumetricFog(false);ShowFlags.SetCloud(false);ShowFlags.SetDecals(false);ShowFlags.SetMotionBlur(false);ShowFlags.SetBloom(false);ShowFlags.SetDepthOfField(false);ShowFlags.SetLensFlares(false);

@@ -6,16 +6,15 @@ ASSETS_ONLY=false
 if [[ "${1:-}" == --assets-only ]]; then ASSETS_ONLY=true; shift; fi
 [[ $# == 0 ]] || { echo "Usage: $0 [--assets-only]" >&2; exit 2; }
 REPO="$(cd .. && pwd)"
-# Prefer an explicitly selected web checkout; a sibling main checkout is the
-# normal development layout when this branch predates the latest web assets.
-if [[ -z "${WEB_GAME:-}" ]]; then
-  WEB_GAME="$REPO"
-  if [[ ! -f "$WEB_GAME/assets/vehicle-previews/polo2009.glb" && -f "$REPO/../silly-race/assets/vehicle-previews/polo2009.glb" ]]; then
-    WEB_GAME="$(cd "$REPO/../silly-race" && pwd)"
-  fi
-fi
+WEB_GAME="${WEB_GAME:-$REPO}"
 export WEB_GAME
-WEB_CARS=(mclaren puma skoda polo mazda6 polo2009)
+read -ra WEB_CARS <<< "$(node --input-type=module -e 'import {sharedModelKeys} from "../assets/vehicles/catalog.mjs";console.log(sharedModelKeys.join(" "))')"
+read -ra CARS <<< "$(node --input-type=module -e 'import {detailedModelKeys} from "../assets/vehicles/catalog.mjs";console.log(detailedModelKeys.join(" "))')"
+case "${MODEL_SOURCE:-default}" in
+  default) ;;
+  shared) WEB_CARS+=("${CARS[@]}"); CARS=() ;;
+  *) echo 'MODEL_SOURCE must be default or shared' >&2; exit 2 ;;
+esac
 export UE_ROOT="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}"
 [[ "$(uname -s)" == Darwin ]] || { echo "The native build needs macOS"; exit 1; }
 [[ -f "$WEB_GAME/assets/vehicle-previews/polo2009.glb" ]] || { echo "Set WEB_GAME to a copy of the web game that has all cars (its main branch)"; exit 1; }
@@ -24,7 +23,6 @@ for tool in python3 node xcodebuild; do command -v "$tool" >/dev/null || { echo 
 CHROME="${CHROME_BINARY:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 [[ -x "$CHROME" ]] || { echo "Install Google Chrome, or set CHROME_BINARY. It exports the cars of the web game"; exit 1; }
 COURSES=(); for file in Tools/tracks/*_look.py; do name="$(basename "$file" _look.py)"; COURSES+=("$name"); done
-CARS=(f1 ferrari golf comet manta duck pelican)   # built by our own scripts, Tools/cars/<name>.py
 mkdir -p GeneratedInput
 
 echo "1/4 Sources"
@@ -41,11 +39,11 @@ node Tools/make_sounds.mjs
 swiftc Tools/draw_signage.swift -o GeneratedInput/draw-signage
 GeneratedInput/draw-signage GeneratedInput/signage.png
 
-echo "2/4 Courses: ${COURSES[*]}; cars: ${CARS[*]} ${WEB_CARS[*]}"
+echo "2/4 Courses: ${COURSES[*]}; cars: ${CARS[*]-} ${WEB_CARS[*]}"
 python3 Tools/bake_track.py "${COURSES[@]}"
 bash Tools/blender.sh Tools/props/build.py
 bash Tools/blender.sh Tools/effects/build.py
-for car in "${CARS[@]}"; do bash Tools/blender.sh "Tools/cars/$car.py"; done
+for car in ${CARS[@]+"${CARS[@]}"}; do bash Tools/blender.sh "Tools/cars/$car.py" -- export quiet; done
 python3 Tools/export_web_car.py "$WEB_GAME" "${WEB_CARS[@]}"
 for car in "${WEB_CARS[@]}"; do bash Tools/blender.sh Tools/cars/web_car.py -- "$car"; done
 
@@ -63,5 +61,5 @@ python3 Tools/ue.py props
 python3 Tools/ue.py effects
 python3 Tools/ue.py sounds
 python3 Tools/ue.py track "${COURSES[@]}"
-python3 Tools/ue.py car "${CARS[@]}" "${WEB_CARS[@]}"
+python3 Tools/ue.py car ${CARS[@]+"${CARS[@]}"} "${WEB_CARS[@]}"
 echo "Ready. Start the game with Tools/run-mac.sh"

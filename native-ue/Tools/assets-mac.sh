@@ -11,15 +11,20 @@ if [[ -z "$car" && -z "$track" ]]; then
   exec bash Tools/setup-mac.sh --assets-only
 fi
 if [[ -n "$car" ]]; then
-  case "$car" in
-    mclaren|puma|skoda|polo|mazda6|polo2009)
-      [[ -n "${WEB_GAME:-}" ]] || { echo 'Set WEB_GAME to the web game checkout.' >&2; exit 2; }
-      python3 Tools/export_web_car.py "$WEB_GAME" "$car"
-      bash Tools/blender.sh Tools/cars/web_car.py -- "$car" ;;
-    f1|ferrari|golf|comet|manta|duck|pelican)
-      bash Tools/blender.sh "Tools/cars/$car.py" ;;
-    *) echo "Unknown car: $car" >&2; exit 2 ;;
+  source=$(node --input-type=module -e 'import {vehicleAsset} from "../assets/vehicles/catalog.mjs"; console.log(vehicleAsset(process.argv[1]).nativeDefault)' "$car")
+  [[ "$source" != unsupported ]] || { echo "$car is not in the native driving catalog" >&2; exit 2; }
+  case "${MODEL_SOURCE:-default}" in
+    default) ;;
+    shared) source=shared ;;
+    detailed) [[ "$source" == detailed ]] || { echo "$car has no separate native-detail source" >&2; exit 2; } ;;
+    *) echo 'MODEL_SOURCE must be default, shared, or detailed' >&2; exit 2 ;;
   esac
+  if [[ "$source" == shared ]]; then
+    python3 Tools/export_web_car.py "${WEB_GAME:-..}" "$car"
+    bash Tools/blender.sh Tools/cars/web_car.py -- "$car"
+  else
+    bash Tools/blender.sh "Tools/cars/$car.py" -- export quiet
+  fi
   python3 Tools/ue.py car "$car"
 else
   case "$track" in lake|cape|blossom|orbit|forest|city|mesa|alpine|neon) ;; *) echo "Unknown track: $track" >&2; exit 2 ;; esac

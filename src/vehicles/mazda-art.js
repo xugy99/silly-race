@@ -1,3 +1,4 @@
+import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
 import * as T from 'three';
 import {loadModel,reflectCoat,reflectionProbe} from './vehicle-finish.js';
 import {canvasTexture} from '../shared/textures.js';
@@ -17,7 +18,7 @@ const finishes={
 };
 export async function fitMazda(car,anisotropy,progress,preview=false){
   const leather=await loadLeather();
-  const model=await loadModel('./assets/vehicle-previews/mazda6.glb',anisotropy,progress,preview);
+  const model=await loadModel(vehicleModelURL('mazda6'),anisotropy,progress,preview);
   const paint=new T.MeshPhysicalMaterial({name:'25H Silver Contrail Metallic',color:car.v.tint,
     metalness:.77,roughness:.43,clearcoat:.68,clearcoatRoughness:.28,envMapIntensity:.60});
   car.driverParts=[];car.interior=[];
