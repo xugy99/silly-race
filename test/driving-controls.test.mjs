@@ -131,3 +131,65 @@ test('gamepad stick dead zone matches native .09 and ignores residual drift',()=
   assert.equal(sampleDrivingInput({},gamepad(-.079,0,0,0)).steering,0);
   assert.equal(sampleDrivingInput({},gamepad(.091,0,0,0)).steering,.091);
 });
+
+const betop = (axes=[0,0,0,0,-1,-1]) => ({
+  id:'045e-028e-[BETOP (GAME FOR WINDOWS)]', index:0, connected:true, mapping:'',
+  axes, buttons:Array.from({length:15},()=>({value:0,pressed:false}))
+});
+
+test('calibrated Firefox BETOP buttons produce the same edges as standard controllers',()=>{
+  const pad=betop(), controls=createDrivingControls({},()=>[pad]);
+  controls.sample();
+  const buttons={A:11,B:12,X:13,Y:14,LB:8,RB:9,VIEW:5,MENU:4,L3:6,R3:7,UP:0,DOWN:1,LEFT:2,RIGHT:3};
+  for(const [label,index] of Object.entries(buttons)){
+    pad.buttons[index]={value:1,pressed:true};
+    assert.deepEqual(controls.sample().gamepadButtons,[label]);
+    assert.deepEqual(controls.sample().gamepadButtons,[]);
+    pad.buttons[index]={value:0,pressed:false};
+    assert.deepEqual(controls.sample().gamepadButtons,[]);
+  }
+  pad.axes[0]=-.75;
+  assert.equal(controls.sample().input.steering,-.75);
+  pad.axes[0]=0;
+  pad.axes[1]=-.79;
+  assert.deepEqual(controls.sample().gamepadButtons,['STICK_DOWN']);
+});
+
+test('Firefox raw triggers arm only after release, then retain proportional travel',()=>{
+  const pad=betop([0,0,0,0,0,0]);
+  let pads=[pad];
+  const controls=createDrivingControls({},()=>pads);
+  assert.deepEqual(controls.sample().input,{throttle:0,brake:0,steering:0,handbrake:0});
+  pad.axes[4]=1;pad.axes[5]=1;
+  assert.equal(controls.sample().input.throttle,0);
+  assert.equal(controls.sample().input.brake,0);
+  pad.axes[4]=-1;pad.axes[5]=-1;
+  controls.sample();
+  pad.axes[4]=-.5;pad.axes[5]=.5;
+  assert.equal(controls.sample().input.throttle,.75);
+  assert.equal(controls.sample().input.brake,.25);
+  controls.setActive(false);
+  assert.equal(controls.sample().input.throttle,0);
+  controls.setActive(true);
+  assert.equal(controls.sample().input.throttle,0);
+  pads=[];controls.sample();
+  pads=[betop([0,0,0,0,0,0])];
+  assert.equal(controls.sample().input.throttle,0);
+});
+
+test('standard mapping takes priority and unrelated raw devices are ignored',()=>{
+  const pad=betop(),keys={KeyW:true};
+  const unknown={...pad,id:'045e-028e-[Other controller]'};
+  const standard=gamepad(.45,.4,.1,0);
+  let pads=[unknown];
+  const controls=createDrivingControls(keys,()=>pads);
+  assert.equal(controls.sample().input.throttle,1);
+  assert.equal(controls.sources.steering,'keyboard');
+  keys.KeyW=false;
+  pads=[pad,standard];
+  assert.equal(controls.sample().input.steering,.45);
+  assert.equal(controls.sample().input.throttle,.4);
+  pads=[{...pad,buttons:pad.buttons.slice(1)}];
+  assert.equal(controls.sample().input.steering,0);
+  assert.equal(controls.sources.steering,'keyboard');
+});

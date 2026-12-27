@@ -1,3 +1,4 @@
+import { createGamepadSelector } from './gamepad-profile.mjs';
 import { controllerEdges } from './controller-actions.mjs';
 import { normalizeDriverInput } from './vehicle-driver.mjs';
 
@@ -27,6 +28,7 @@ export function createDrivingControls(keys, getGamepads) {
   let current = normalizeDriverInput();
   let previousHandbrake = false;
   const edges=controllerEdges();
+  const gamepads=createGamepadSelector();
   let padConnected=false;
   let revision=0;
   let sources={steering:'keyboard',throttle:'keyboard'};
@@ -35,9 +37,10 @@ export function createDrivingControls(keys, getGamepads) {
     let pad;
     if (active) {
       try {
-        pad = Array.from(getGamepads() ?? []).find(p => p?.connected && p.mapping === 'standard');
+        pad = gamepads.select(getGamepads());
       } catch {
         // Gamepad permission may be unavailable inside a preview iframe.
+        gamepads.reset();
       }
     }
     const held = Boolean(button(pad, 0) > 0.5);
@@ -56,6 +59,7 @@ export function createDrivingControls(keys, getGamepads) {
   }
 
   function clear() {
+    gamepads.reset();
     revision++;
     for (const key of Object.keys(keys)) keys[key] = false;
     current = normalizeDriverInput();
