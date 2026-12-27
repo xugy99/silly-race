@@ -43,6 +43,8 @@ import { dynamics } from './race/race-dynamics.mjs';
 import { makeMirror } from './render/race-views.js';
 import { COURSES } from './tracks/courses.mjs';
 import { makeTrackPreview } from './ui/track-preview.js';
+import {makeLiveSetup} from './ui/live-setup.js';
+import {trimGarageCache} from './ui/garage-cache.mjs';
 import { makeShowroom } from './ui/showroom.js';
 import { readLaunchOptions, configuredGridSize } from './race/launch-options.mjs';
 import { courseWeather } from './race/course-weather.mjs';
@@ -299,7 +301,7 @@ function backToGarage(){
 }
 
 let track;
-let renderer, scene, camera, showroom, preview;
+let renderer, scene, camera, showroom, preview, liveSetup;
 let poloInspect=null,poloCabinLook=null,poloExteriorLook=null;
 const poloLookRotation=new THREE.Quaternion(),poloLookEuler=new THREE.Euler();
 
@@ -370,9 +372,16 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function renderGarage(dt=0){
-  if(nativeMenus && !['garage','track3d'].includes(nativeMenus.page) && !['van','truck'].includes(selKind))return;
-  if(preview?.active)preview.render(renderer,dt,showroom);
+  if(liveSetup && nativeMenus?.page!=='track3d' && !poloInspect){
+    liveSetup.request({track,courseKey,CFG,LOWFX,gravel,night,conditions});
+    liveSetup.render(dt,nativeMenus?.page);return;
+  }
+  if(preview?.active){
+    const car=player.car;if(!car.ready){car.group.position.set(0,0,0);car.group.rotation.set(0,0,0);showroom.show(car);}
+    preview.render(renderer,dt,showroom);
+  }
   else{
+    if(!player.car.ready){player.car.group.position.set(0,0,0);player.car.group.rotation.set(0,0,0);showroom.show(player.car);}
     showroom.frame(camera,nativeMenus?.page==='garage');
     if(poloInspect&&player.car?.kind==='polo2009'){
       const car=player.car;car.group.updateWorldMatrix(true,true);
@@ -429,6 +438,8 @@ async function showGarageCar(){
   carGarage.set(kind,car);
   player.car=car;
   if(car.ready){
+    liveSetup?.loadingCar(true);
+    ui.startbtn.disabled=true;
     carStage.setAttribute('aria-busy','true');
     try{
       await car.ready;
@@ -443,6 +454,7 @@ async function showGarageCar(){
     car.ready=null;
     if(car!==player.car || !showroom || (!opening && loading.active))return;
   }
+  liveSetup?.loadingCar(false);
   carStage.removeAttribute('aria-busy');
   ui.menu.dataset.vehicleArt=car.group.userData.vehicleArt||'procedural';
   const credit=document.getElementById('modelCredit');
@@ -455,15 +467,13 @@ async function showGarageCar(){
     credit.textContent='Model by '+author+' · CC BY 4.0';
   }
   showroom.show(car);
-  for(const [key,cached] of carGarage){
-    if(carGarage.size<=3)break;
-    if(cached.ready || cached===car)continue;
-    carGarage.delete(key);
-    releaseCar(cached);
-  }
+  liveSetup?.show(car);
+  trimGarageCache(carGarage,car,cached=>liveSetup?.owns(cached),releaseCar);
   if(opening){
     loading.report(92,'Drawing the garage');
     await nextPaint();
+    renderGarage();
+    await liveSetup?.ready();
     renderGarage();
     await loading.reveal();
   }
@@ -756,6 +766,7 @@ async function startRace() {
       loading.begin(phase);
       await nextPaint();
       if(!loading.active)return;
+      await liveSetup?.dispose();liveSetup=null;
       preview?.dispose();preview=null;
       showroom?.dispose();showroom=null;
       for(const car of carGarage.values()){
@@ -1321,6 +1332,7 @@ async function boot() {
   }else{
     loading.report(15,'Lighting the garage');
     showroom=await makeShowroom(renderer,scene.environment,LOWFX);
+    liveSetup=makeLiveSetup(renderer,document.getElementById('nativePreviewStatus'),carStage);
     G.mode = 'menu';
 
     if(solo){
@@ -1396,6 +1408,7 @@ async function boot() {
       return {snow:!!snow,rain:!!rain,snowVisible:!!snow?.visible,rainVisible:!!rain?.visible,
         fog:scene.fog.density,roadReflection:scene.getObjectByName('racing-surface')?.material.envMapIntensity};
     },
+    get menuPreview(){return liveSetup?.state;},
     get course(){return courseKey;},
     get online(){return onlineRace?{id:onlineRace.session.id,role:onlineRace.role,phase:onlineRace.session.room?.phase,ready:onlineRace.ready,remote:ais.map(a=>({id:a.onlineID,x:a.pos.x,z:a.pos.z,s:a.s,speed:a.speed})),spectator:onlineSubject?.onlineID}:null;},
     get soundEnabled(){return AudioSys.enabled;},

@@ -35,11 +35,8 @@ void FTrackPreviewCache::Tick(int32 Car,int32 Course){
         Batch=MakeShared<FBatch,ESPMode::ThreadSafe>();
         struct FFile {FString Path;int32 Index;EKind Kind;};
         TArray<FFile> Files;
-        const auto& Tracks=OctaneCatalog::Courses();const auto& Models=OctaneCatalog::Cars();
+        const auto& Tracks=OctaneCatalog::Courses();
         const FString Root=FPaths::ProjectContentDir()/TEXT("UI");
-        for(int32 i=0;i<Tracks.Num();++i)Files.Add({Root/TEXT("TrackPreviews")/(FString(Tracks[i].Key)+TEXT("-scene.jpg")),i,EKind::Scene});
-        for(int32 i=0;i<Models.Num();++i)if(!HasRoadPhoto(i))Files.Add({Root/TEXT("CarPreviews")/(FString(Models[i].Key)+TEXT("-hero.png")),i,EKind::Hero});
-        for(int32 i=0;i<Models.Num();++i)if(!HasRoadPhoto(i))Files.Add({Root/TEXT("CarPreviews")/(FString(Models[i].Key)+TEXT("-night-hero.png")),i,EKind::HeroNight});
         for(int32 i=0;i<Tracks.Num();++i)Files.Add({Root/TEXT("TrackPreviews")/(FString(Tracks[i].Key)+TEXT(".jpg")),i,EKind::Track});
         auto* Module=&FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
         Async(EAsyncExecution::ThreadPool,[State=Batch,Files=MoveTemp(Files),Module]{

@@ -3,7 +3,7 @@ import { RGBELoader } from '../../assets/RGBELoader.js';
 import { canvasTexture, makeSunTex } from '../shared/textures.js';
 import { trackBounds } from '../tracks/track-data.js';
 
-export async function createLighting({ renderer, scene, camera, track, solo, LOWFX }) {
+export async function createLighting({ renderer, scene, camera, track, solo, LOWFX, livePreview=false }) {
   let dirLight, sunSprite;
   function makeSkyTex() {
     return canvasTexture(32, 512, (g, w, h) => {
@@ -159,6 +159,7 @@ export async function createLighting({ renderer, scene, camera, track, solo, LOW
   } catch (e) {
     buildSky();scene.environment=buildEnvMap();
   }
+  if(livePreview&&photoSky)buildSky();
   buildLights();
   if(!photoSky&&!solo)buildClouds();
   return { dirLight, sunSprite, sun: SUN_DIR };

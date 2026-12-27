@@ -4,14 +4,6 @@
 @font-face{font-family:Barlow;src:url('../../native-ue/Content/UI/Fonts/BarlowCondensed-BoldItalic.ttf') format('truetype');font-weight:700;font-style:italic;font-display:swap}
 #menu,#paused{--native-ink:#090c10;--native-paper:#f4f1ea;--native-muted:#a9b0b8;--orange:#ff8000;font-family:Barlow,system-ui,sans-serif;color:var(--native-paper)}
 #menu .nativePhoto,#menu .nativeShade{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.nativePhoto{background:var(--native-ink)}.nativePhoto #nativeLandscape{width:100%;height:100%;object-fit:cover;animation:nativeScene 22s ease-in-out infinite alternate;display:block}
-.nativePhoto.road #nativeLandscape{object-fit:contain;animation:nativeRoad 22s ease-in-out infinite alternate}
-.nativePhoto #nativeHero{position:absolute;width:86%;height:55%;bottom:22.5%;left:7%;object-fit:contain;object-position:center bottom}
-.nativePhoto.road #nativeHero,.nativePhoto.fallback #nativeHero{display:none}
-.nativePhoto.fallback{background:transparent}.nativePhoto.fallback #nativeLandscape{opacity:.42}
-@keyframes nativeScene{from{transform:scale(1.018) translateX(-.25%)}to{transform:scale(1.042) translateX(.25%)}}
-@keyframes nativeRoad{from{transform:scale(1)}to{transform:scale(1.012)}}
-@media(prefers-reduced-motion:reduce){.nativePhoto #nativeLandscape{animation:none}}
 .nativeShade{background:linear-gradient(180deg,#090c10b8 0%,transparent 32%,transparent 70%,#090c10f5 100%),radial-gradient(ellipse at top right,#090c10bb,transparent 48%)}
 #menu .nativeBrand{position:absolute;top:16px;left:43px;right:31px;height:38px;border:0;justify-content:flex-start;gap:18px}
 .nativeBrand .brand{font:italic 700 34px/1 Barlow,sans-serif;letter-spacing:.3px;transform:none}.nativeBrand strong{border-left:1px solid #f4f1ea99;padding-left:16px;letter-spacing:2px;font-size:16px;font-weight:500}
@@ -69,8 +61,6 @@
 .nativePauseActions button:is(:focus,:hover),#paused .garageReturn:hover{background:#ff8000;color:#090c10}
 .nativePauseGuide{position:absolute;right:64px;top:120px;width:435px;background:#090c10c0;padding:18px 25px}.nativePauseGuide h2{font:italic 700 25px Barlow;color:#ff8000}.nativePauseGuide dl{display:grid;grid-template-columns:1fr auto;gap:7px 14px;font:500 19px Barlow}.nativePauseGuide dd{text-align:right;font-weight:600}
 #pausedAssistSlot{max-height:160px;overflow:auto;max-width:365px}#pauseGraphicsPanel{position:absolute;inset:80px 35px auto;z-index:7;width:calc(100% - 70px);background:#090c10f5;padding:25px}
-#menu[data-page=setup]:has(.nativePhoto.fallback) .nativePhoto{background:transparent}
-#menu[data-page=setup]:has(.nativePhoto.fallback) .nativePhoto #nativeLandscape{opacity:.22}
 #menu[data-page=event] #nativeFunMode:not(.hidden){display:flex}
 #menu[data-page=event] #raceSetup .hidden{display:none!important}
 #menu[data-page=event] #gridOption:has(select:disabled){opacity:.6}
@@ -128,8 +118,6 @@
 /* Screen-by-screen correction against main's 960x540 UE packaged tour. */
 #menu:not([data-page=setup]):not([data-page=track3d]) .nativeBrand{display:none}
 #menu:not([data-page=title]) .nativeTitle,#menu:not([data-page=graphics]) .nativeGraphicsMenu{display:none}
-#menu:is([data-page=title],[data-page=main],[data-page=options],[data-page=graphics]) .nativePhoto #nativeHero{width:110%;height:82%;bottom:8%;left:12%}
-#menu[data-page=title] .nativePhoto #nativeHero{left:-5%;width:110%;height:83%;bottom:11%}
 #menu:is([data-page=main],[data-page=options]) .nativeShade{background:linear-gradient(90deg,#090c10ed 0%,#090c10c9 30%,#090c1025 63%,transparent 90%),linear-gradient(0deg,#090c10b0,transparent 24%)}
 #menu[data-page=title] .nativeShade{background:linear-gradient(0deg,#090c10ee,transparent 44%)}
 .nativeTitle{position:absolute;left:64px;right:64px;bottom:56px}.nativeTitle h1{font:italic 700 113px/.95 Barlow;letter-spacing:1px}.nativeTitle em{color:#ff8000;font-style:inherit}.nativeTitle span{display:block;font:500 18px Barlow;letter-spacing:2px;border-top:4px solid #ff8000;width:290px;padding-top:10px}
@@ -190,8 +178,6 @@
 .nativeOptionsPanel .nativeSettings label{height:41px;min-height:41px;padding:3px 10px}
 #menu .nativeOptionsPanel .nativeSettings select{height:31px;margin:0}
 .nativeOptionsPanel .nativeSettings button{height:29px;margin-top:2px}
-#menu[data-page=title] .nativePhoto #nativeHero{width:130%;height:92%;left:-11%;bottom:7%}
-#menu:is([data-page=main],[data-page=options]) .nativePhoto #nativeHero{width:127%;height:91%;left:9%;bottom:5%}
 #menu[data-page=event] #nativeModeRow{order:0;background:#ff8000;color:#090c10;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);font:italic 700 22px Barlow}
 #menu[data-page=event] #nativeModeRow select{color:#090c10;font-weight:600}
 #menu[data-page=event] #nativeRallyAutoRow{order:7}
@@ -227,6 +213,11 @@
 #pauseGraphicsPanel select{background:#1c252b;color:#f4f1ea;border:1px solid #fff2;font:600 22px Barlow;min-width:90px}
 #pauseGraphicsPanel #pauseGraphicsBack{display:block;width:100%;background:#f4f1ea25;color:#f4f1ea;font:italic 700 22px Barlow;border:none;padding:9px 12px;text-align:left;margin-top:12px}
 #pauseGraphicsPanel small{display:block;margin-top:12px;color:#a9b0b8;font:500 16px Barlow}
+
+/* The game canvas contains the complete car and course, with one camera. */
+#menu:is([data-page=title],[data-page=main],[data-page=setup],[data-page=garage],[data-page=event]){background:linear-gradient(90deg,#090c10b8,transparent 65%),linear-gradient(0deg,#090c10c0,transparent 35%)}
+#nativePreviewStatus{position:absolute;left:44px;top:47%;padding:12px 18px;background:#090c10e8;border-left:3px solid #ff8000;font:600 21px Barlow;pointer-events:none}
+#nativePreviewStatus[hidden]{display:none}
 #menu #nativeConfigure.focus,#menu :is(button,select,input,summary):focus,#paused :is(button,select,input,summary):focus,#results button:focus{outline:2px solid #ff9a34;outline-offset:3px}
 #paused .nativePauseActions button:first-child{background:#ff8000!important;color:#090c10!important}
 #paused .nativePauseActions button:focus{background:#ff8000!important;color:#090c10!important}

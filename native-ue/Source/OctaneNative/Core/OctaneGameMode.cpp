@@ -66,6 +66,7 @@ void AOctaneGameMode::StopLoading(){View.bLoading=false;View.LoadingProgress=0;V
 void AOctaneGameMode::FailLoading(const FString& Message){
     UE_LOG(LogTemp,Error,TEXT("OCTANE_LOAD_FAILED %s"),*Message);
     if(bBooting||Car->GetCarIndex()==INDEX_NONE){bBooting=false;bBootFailed=true;SetLoading(TEXT("ERROR: ")+Message,0);if(IsOffscreen())FPlatformMisc::RequestExitWithStatus(false,3);return;}
+    Session->PreviewScreenOnArrival=INDEX_NONE;
     bRacePreparing=bRaceRenderWarming=bTraveling=false;RacingRoster.Reset();StopLoading();View.Cover=1;Show(EOctaneScreen::Menu);Notice(Message);
 }
 void AOctaneGameMode::TickBoot(){
@@ -113,6 +114,7 @@ void AOctaneGameMode::FinishBoot(){
     bBooting=false;StopLoading();Checks=FOctaneQA::Create(*this);
     UE_LOG(LogTemp,Display,TEXT("OCTANE_BOOT_READY %.2f seconds"),FPlatformTime::Seconds()-LoadingSince);
     if(Session->bRaceOnArrival){Session->bRaceOnArrival=false;StartRace();}
+    else if(Session->PreviewScreenOnArrival!=INDEX_NONE){const auto Screen=EOctaneScreen(Session->PreviewScreenOnArrival);Session->PreviewScreenOnArrival=INDEX_NONE;bSetupFlow=true;SetupCourse=ActiveCourse;Show(Screen);}
     else if(Session->bEventOnArrival){Session->bEventOnArrival=false;bSetupFlow=true;Show(EOctaneScreen::Event);}
     else if(!Session->bWelcomed&&Session->Settings.Demo&&!Checks)PlayFilm();
     else Show(Session->bWelcomed?EOctaneScreen::Menu:EOctaneScreen::Title);
@@ -181,7 +183,7 @@ void AOctaneGameMode::ApplySettings(){
 }
 void AOctaneGameMode::Show(EOctaneScreen Next){
     View.bSetupFlow=bSetupFlow;View.bFromPause=View.Screen==EOctaneScreen::Paused;View.Screen=Next;
-    if(GEngine&&GEngine->GameViewport)GEngine->GameViewport->bDisableWorldRendering=Next==EOctaneScreen::Setup||Next==EOctaneScreen::Track||Next==EOctaneScreen::Event;
+    if(GEngine&&GEngine->GameViewport)GEngine->GameViewport->bDisableWorldRendering=Next==EOctaneScreen::Track;
     View.ScreenAge=View.SelectionAge=0;View.Selected=0;
     if(Next!=EOctaneScreen::Track&&Next!=EOctaneScreen::Setup&&Next!=EOctaneScreen::Event&&!bTraveling&&MapHandle){MapHandle->CancelHandle();MapHandle.Reset();MapRequested=INDEX_NONE;}
     if(Next==EOctaneScreen::Car){View.Selected=Session->Settings.Car;PendingGarageCar=INDEX_NONE;View.bPreviewLoading=false;}
@@ -200,14 +202,16 @@ void AOctaneGameMode::FrameCar(bool bCut){
     // Lists stand on the left, so those shots aim beside the car and keep it on the right.
     struct FShot {FVector Eye,Target;float Fov;};FShot s{{610,-420,92},{40,60,58},34};
     switch(View.Screen){
+    case EOctaneScreen::Setup:s={{610,470,110},{0,0,45},39};break;
     case EOctaneScreen::Menu:s={{640,-370,78},{74,128,62},41};break;
-    case EOctaneScreen::Car:s={{590,-590,135},{-22,-8,28},39};break;
+    case EOctaneScreen::Car:s={{590,-590,100},{-22,-8,28},39};break;
     case EOctaneScreen::Track:s={{-1600,0,1250},{5200,-2100,-300},58};break;
     case EOctaneScreen::Event:s={{-600,-410,120},{100,-122,56},50};break;
     case EOctaneScreen::Options:s={{440,-380,70},{216,-22,52},37};break;
     default:break;
     }
     const double k=Car->GetRig().Size.X/550.,High=Car->GetRig().Size.Z/113.;Car->SetBeautyShot(s.Eye*FVector(k,k,FMath::Lerp(k,High,.5)),s.Target*FVector(k,k,High),s.Fov,bCut);
+    Car->SetMenuBeautyFrame(View.Screen==EOctaneScreen::Setup?1:View.Screen==EOctaneScreen::Car?2:View.Screen==EOctaneScreen::Event?3:0);
 }
 void AOctaneGameMode::FillItems(){
     auto& Items=View.Items;Items.Reset();const auto& s=Session->Settings;const FCarInfo& CarInfo=OctaneCatalog::Cars()[s.Car];
@@ -241,7 +245,7 @@ void AOctaneGameMode::SelectSetupItem(int32 Index){
     const int32 Cars=OctaneCatalog::Cars().Num(),Courses=OctaneCatalog::Courses().Num();
     if(Index<0||Index>Cars+Courses)return;
     View.Selected=Index;View.SelectionAge=0;
-    if(Index<Cars){if(Session->Settings.Car!=Index)Session->Settings.SelectCar(Index);return;}
+    if(Index<Cars){RequestGarageCar(Index);return;}
     if(Index<Cars+Courses){SetupCourse=Index-Cars;View.CourseSelection=SetupCourse;View.Course=OctaneCatalog::ReadyCircuit(SetupCourse);View.bCourseReady=OctaneCatalog::HasMap(SetupCourse);}
 }
 void AOctaneGameMode::MoveSetup(int32 Direction){
@@ -286,7 +290,7 @@ void AOctaneGameMode::Accept(){
         else if(i==3){bSetupFlow=false;Show(EOctaneScreen::Options);}else OpenSetup(i==2?1:0);break;
     case EOctaneScreen::Car:if(HasPendingGarageCar())bConfirmGarage=true;else FinishGarageChoice();break;
     case EOctaneScreen::Track:ChooseTrack();break;
-    case EOctaneScreen::Setup:ChooseTrack();break;
+    case EOctaneScreen::Setup:if(!HasPendingGarageCar())ChooseTrack();break;
     case EOctaneScreen::Event:Session->Settings.Save();StartRace();break;
     case EOctaneScreen::Options:Change(1);break;
     case EOctaneScreen::PauseGraphics:if(i==View.Items.Num()-1)Show(EOctaneScreen::Paused);else Change(1);break;
@@ -335,8 +339,8 @@ void AOctaneGameMode::TickGaragePrime(){
     if(bPrimeLeaving){if(bReturnToSetup){bReturnToSetup=false;Show(EOctaneScreen::Setup);}else Show(EOctaneScreen::Menu);return;}
 }
 void AOctaneGameMode::TickGarage(){
-    if(View.Screen!=EOctaneScreen::Car)return;
-    const int32 Index=View.Selected,Count=OctaneCatalog::Cars().Num();
+    if(View.Screen!=EOctaneScreen::Car&&View.Screen!=EOctaneScreen::Setup)return;
+    const int32 Index=PendingGarageCar!=INDEX_NONE?PendingGarageCar:Session->Settings.Car,Count=OctaneCatalog::Cars().Num();
     if(HasPendingGarageCar()){
         const auto Status=Car->PrepareCarAssets(PendingGarageCar,false);
         if(Status==EOctaneVehicleLoad::Failed){Notice(TEXT("VEHICLE UNAVAILABLE"));PendingGarageCar=INDEX_NONE;bConfirmGarage=false;View.bPreviewLoading=false;View.Selected=Car->GetCarIndex();return;}
@@ -458,7 +462,17 @@ void AOctaneGameMode::DoPlayFilm(){
 void AOctaneGameMode::EndFilm(){Film.Reset();View.Cover=1;Car->SetCamera(EOctaneCamera::Chase);ApplySettings();Show(Session->bWelcomed?EOctaneScreen::Menu:EOctaneScreen::Title);FrameCar(true);}
 void AOctaneGameMode::TickMenuPrefetch(){
     if(View.Screen==EOctaneScreen::Track){View.Course=OctaneCatalog::ReadyCircuit(View.Selected);if(View.SelectionAge>.25f)BeginMapPreload(View.Selected);}
-    if(View.Screen==EOctaneScreen::Setup){View.Course=OctaneCatalog::ReadyCircuit(SetupCourse);if(View.SelectionAge>.8f)BeginMapPreload(SetupCourse);}
+    if(View.Screen==EOctaneScreen::Setup){
+        View.Course=OctaneCatalog::ReadyCircuit(SetupCourse);
+        if(View.SelectionAge>.8f&&SetupCourse!=ActiveCourse&&OctaneCatalog::HasMap(SetupCourse)&&!HasPendingGarageCar()){
+            // Keep the old valid world while the destination package loads.
+            BeginMapPreload(SetupCourse);
+            if(MapHandle&&MapHandle->HasLoadCompleted()){
+                Session->PreviewScreenOnArrival=int32(EOctaneScreen::Setup);
+                OpenCourse(SetupCourse,false);
+            }
+        }
+    }
     if(View.Screen==EOctaneScreen::Event){
         const auto& s=Session->Settings;const TArray<int32> Next=FOctaneRace::PlannedCars(s.Car,s.GridSize());if(!bGaragePrimed)Car->RetainCarAssets(Next);
         // The event page is the user's natural preparation time. Work on the exact roster, one asset group at a time.
@@ -565,7 +579,7 @@ void AOctaneGameMode::Tick(float DeltaSeconds){
     if(bGaragePriming){TickGaragePrime();Publish();return;}
     if(bTraveling){
         if(Car->GetCarIndex()!=INDEX_NONE)if(auto* Player=UGameplayStatics::GetPlayerController(this,0);Player&&Pressed(*Player,{EKeys::Escape,EKeys::Gamepad_FaceButton_Right})){
-            if(MapHandle)MapHandle->CancelHandle();MapHandle.Reset();MapRequested=INDEX_NONE;bTraveling=false;Session->bEventOnArrival=Session->bRaceOnArrival=false;Session->Settings.Course=ActiveCourse;StopLoading();Show(EOctaneScreen::Track);Publish();return;
+            if(MapHandle)MapHandle->CancelHandle();MapHandle.Reset();MapRequested=INDEX_NONE;bTraveling=false;Session->PreviewScreenOnArrival=INDEX_NONE;Session->bEventOnArrival=Session->bRaceOnArrival=false;Session->Settings.Course=ActiveCourse;StopLoading();Show(EOctaneScreen::Track);Publish();return;
         }
         TickTravel();Publish();return;}
     if(bRacePreparing){

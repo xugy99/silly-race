@@ -1,18 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
-import {setupArt} from '../src/ui/native-menus.js';
 import {nativeCars,nativeCourses} from '../src/ui/native-menu-catalog.mjs';
 import {COURSES} from '../src/tracks/courses.mjs';
 import {VEHICLE_ASSETS} from '../assets/vehicles/catalog.mjs';
-test('Native browser menu uses the same tracked photos for every car and circuit',()=>{
- for(const car of Object.keys(VEHICLE_ASSETS))for(const [course,t] of Object.entries(COURSES)){
-   const art=setupArt(car,course,!!t.night);
-   assert.ok(existsSync(art.background),art.background);
-   assert.ok(existsSync(art.event),art.event);
-   if(art.hero)assert.ok(existsSync(art.hero),art.hero);
-   if(art.placeholder)assert.ok(['van','truck'].includes(car),car);
- }
+test('Setup uses the real scene instead of layered car photos',()=>{
+ const web=readFileSync('src/ui/native-menus.js','utf8');
+ const html=readFileSync('index.html','utf8');
+ const cpp=readFileSync('native-ue/Source/OctaneNative/UI/Menus.cpp','utf8');
+ const setup=cpp.slice(cpp.indexOf('void SetupPage'),cpp.indexOf('void GaragePreparation'));
+ assert.ok(!web.includes('CarPreviews/')&&!html.includes('nativeHero'));
+ assert.ok(!setup.includes('FindHero')&&!setup.includes('FindScene')&&!setup.includes('FindRoadPhoto'));
 });
 test('UI selectors use UE theme and configurable race fields',()=>{
  const native=readFileSync('native-ue/Source/OctaneNative/UI/Painter.h','utf8');

@@ -84,7 +84,7 @@ void Heading(FPainter& P,const FString& Over,const FString& Title,const FView& v
     if(!Under.IsEmpty())P.Text(Under,Margin,256,28,Theme::Paper,EFace::Medium);
 }
 void Backdrop(FPainter& P,const FView& v){
-    if(v.Screen==EOctaneScreen::Track||v.Screen==EOctaneScreen::Event){P.Rect(0,0,P.W,P.H,Theme::Ink);P.Raise();return;}
+    if(v.Screen==EOctaneScreen::Track){P.Rect(0,0,P.W,P.H,Theme::Ink);P.Raise();return;}
     if(IsStrip(v.Screen))P.Fade(0,0,P.W*.56f,P.H,Theme::Fade(Theme::Ink,.88f),Theme::Fade(Theme::Ink,0));
     else {const float Solid=Margin+RowWidth-60;P.Fade(0,0,Solid,P.H,Theme::Fade(Theme::Ink,.93f),Theme::Fade(Theme::Ink,.80f));P.Fade(Solid,0,P.W*.24f,P.H,Theme::Fade(Theme::Ink,.80f),Theme::Fade(Theme::Ink,0));}
 P.Fade(0,P.H-300,P.W,300,Theme::Fade(Theme::Ink,0),Theme::Fade(Theme::Ink,.74f),true);
@@ -121,7 +121,7 @@ void PaintChips(FPainter& P,const FView& v){
     }
 }
 void CarPage(FPainter& P,const FView& v){
-    const FCarInfo& c=OctaneCatalog::Cars()[v.Settings->Car];Heading(P,(v.bSetupFlow?TEXT("01 / 03   CHOOSE CAR   /   "):TEXT(""))+Upper(c.Maker),Upper(c.Name),v,c.Story);Strip(P,v);const bool bPaint=v.Car&&v.Car->CanRepaint();if(bPaint)PaintChips(P,v);
+    const FCarInfo& c=OctaneCatalog::Cars()[v.Settings->Car];Heading(P,(v.bSetupFlow?TEXT("CHOOSE CAR   /   "):TEXT(""))+Upper(c.Maker),Upper(c.Name),v,c.Story);Strip(P,v);const bool bPaint=v.Car&&v.Car->CanRepaint();if(bPaint)PaintChips(P,v);
     const bool bMph=v.Settings->UsesMph();
     FactColumn(P,P.W-Margin,150,{{TEXT("POWER"),Number(c.PowerKw),TEXT("kW")},{TEXT("MASS"),Number(c.MassKg),TEXT("kg")},{TEXT("POWER PER TONNE"),Number(1000.*c.PowerKw/c.MassKg),TEXT("kW")},{TEXT("TOP SPEED"),Number(c.TopKmh*(bMph?.621371:1)),bMph?TEXT("mph"):TEXT("km/h")},{TEXT("GEARS"),Number(c.Gears),TEXT("")}},v.SelectionAge);
     P.Text(Upper(c.Drive),P.W-Margin,664,24,Theme::Paper,EFace::SemiBold,EAlign::Right,60);
@@ -162,7 +162,7 @@ void TrackPage(FPainter& P,const FView& v,const FTrackPreviewCache& Previews){
     }
     Hints(P,v,{{TEXT("LEFT / RIGHT"),TEXT("D-PAD"),TEXT("Choose")},{TEXT("ENTER"),TEXT("A"),v.bCourseReady?(v.bSetupFlow?TEXT("Configure race"):TEXT("Drive here")):TEXT("Not built yet")},{TEXT("ESC"),TEXT("B"),TEXT("Back")}});
 }
-constexpr float SetupEdge=46,SetupDockY=884,SetupDockH=110,SetupFloor=837;
+constexpr float SetupEdge=46,SetupDockY=884,SetupDockH=110;
 int32 SetupCourse(const FView& V){return OctaneCatalog::Courses().IsValidIndex(V.CourseSelection)?V.CourseSelection:V.Settings->Course;}
 int32 SetupNeighbor(int32 Chosen,int32 Slot,int32 Count){return (Chosen+Slot-1+Count)%Count;}
 struct FSetupDock {
@@ -180,12 +180,6 @@ struct FSetupDock {
 void FittedText(FPainter& P,const FString& Text,float X,float Y,float Size,float Width,const FLinearColor& Color,EFace Face,EAlign Align=EAlign::Left){
     const float Fit=FMath::Min(Size,Size*Width/FMath::Max(1.f,P.Measure(Text,Size,Face)));
     P.Text(Text,X,Y,Fit,Color,Face,Align);
-}
-void PictureFill(FPainter& P,UTexture2D& Texture,float X,float Y,float Width,float Height,float Zoom=1,float Pan=0){
-    const float Aspect=float(Texture.GetSizeX())/FMath::Max(1,Texture.GetSizeY()),Target=Width/FMath::Max(1.f,Height);
-    const FVector2f Span(FMath::Min(1.f,Target/Aspect)/Zoom,FMath::Min(1.f,Aspect/Target)/Zoom);
-    const FVector2f Center(.5f+.5f*(1-Span.X)*Pan,.5f);
-    P.Picture(Texture,X,Y,Width,Height,Center-Span*.5f,Center+Span*.5f);
 }
 void SetupStrip(FPainter& P,const FView& v,const FSetupDock& Dock,bool bCar,int32 First,int32 Count,int32 Chosen,const TCHAR* Header){
     const bool bActive=v.Selected>=First&&v.Selected<First+Count;const float X=Dock.Left(bCar),Y=Dock.Y;
@@ -228,34 +222,15 @@ FString SetupDrive(const FCarInfo& Car){
     if(FCString::Stricmp(Car.Drive,TEXT("Front wheel drive"))==0)return TEXT("FWD");
     return Upper(Car.Drive);
 }
-void SetupPage(FPainter& P,const FView& v,const FTrackPreviewCache& Previews){
+void SetupPage(FPainter& P,const FView& v){
     const int32 Car=v.Settings->Car,Course=SetupCourse(v),CarCount=OctaneCatalog::Cars().Num(),CourseCount=OctaneCatalog::Courses().Num();
     const FCarInfo& Model=OctaneCatalog::Cars()[Car];const FCourseInfo& Track=OctaneCatalog::Courses()[Course];
     const float Right=P.W-SetupEdge;
-    P.Rect(0,0,P.W,P.H,Theme::Ink);P.Raise();
-    const bool Road=Previews.HasRoadPhoto(Car);
-    auto* Photo=Road?Previews.FindRoadPhoto(Car,Course):Previews.FindScene(Course);
-    if(Photo){
-        const float Pulse=.5f+.5f*FMath::Sin(v.ScreenAge*.20f);
-        // Keep both axles in view on wide displays and smaller windows.
-        const float Width=Road?FMath::Min(P.W,P.H*1.94f):P.W;
-        const float Height=Road?FMath::Min(P.H,Width*.677f):P.H;
-        PictureFill(P,*Photo,(P.W-Width)*.5f,(P.H-Height)*.5f,Width,Height,
-                    Road?1.f+.012f*Pulse:1.015f+.025f*Pulse,Road?0.f:FMath::Sin(v.ScreenAge*.11f));
-        P.Raise();
-    }
+    // The viewport supplies the parked car, road, light and contact shadows.
     P.Fade(0,0,P.W,330,Theme::Fade(Theme::Ink,.75f),Theme::Fade(Theme::Ink,0),true);
     P.Corner(false,P.W*.59f,520,Theme::Fade(Theme::Ink,.84f));
     P.Fade(0,P.H-252,P.W,252,Theme::Fade(Theme::Ink,0),Theme::Fade(Theme::Ink,.96f),true);P.Raise();
-
-    auto* Hero=Road?nullptr:Previews.FindHero(Car,Track.bNight);
-    if(Hero){
-        const float Aspect=float(Hero->GetSizeX())/FMath::Max(1,Hero->GetSizeY());
-        const float Wide=FMath::Min(P.W*.86f,Aspect*590.f),High=Wide/Aspect;
-        P.PictureAlpha(*Hero,(P.W-Wide)*.5f,SetupFloor-High,Wide,High);P.Raise();
-    }else if(!Road||!Photo){
-        P.Text(Previews.IsComplete()?TEXT("VEHICLE PREVIEW UNAVAILABLE"):TEXT("PREPARING VEHICLE PREVIEW"),P.W*.5f,545,25,Theme::Paper,EFace::SemiBold,EAlign::Center,45);
-    }
+    if(v.bPreviewLoading||Course!=v.Settings->Course)P.Text(v.bPreviewLoading?TEXT("PREPARING CAR"):TEXT("PREPARING CIRCUIT"),SetupEdge+20,470,25,Theme::Paper,EFace::SemiBold);
 
     Brand(P,SetupEdge+20,24,47);
     P.Line({{SetupEdge+270,34},{SetupEdge+262,65}},Theme::Fade(Theme::Paper,.8f),2);
@@ -493,13 +468,13 @@ void DrawMenus(FPainter& P,const FView& v,const FTrackPreviewCache& Previews){
         Brand(P,Margin-3,96,112);Rows(P,v);Hints(P,v,{Move,Select});
         if(v.PersonalBest>0){P.Text(TEXT("PERSONAL BEST HERE"),P.W-Margin,P.H-168,22,Theme::Muted,EFace::Medium,EAlign::Right,60);P.Digits(FormatTime(v.PersonalBest),P.W-Margin,P.H-142,62,Theme::Paper,EFace::BoldItalic,EAlign::Right);}
         break;
-    case EOctaneScreen::Setup:SetupPage(P,v,Previews);break;
+    case EOctaneScreen::Setup:SetupPage(P,v);break;
     case EOctaneScreen::Car:CarPage(P,v);GaragePreparation(P,v);break;
     case EOctaneScreen::Track:TrackPage(P,v,Previews);break;
     case EOctaneScreen::Event:
         Heading(P,(v.bSetupFlow?TEXT("02 / 02   CONFIGURE   /   "):TEXT(""))+Upper(OctaneCatalog::Courses()[v.Settings->Course].Name),TEXT("RACE"),v,Upper(OctaneCatalog::Cars()[v.Settings->Car].Name));
         Rows(P,v);Note(P,v);
-        if(P.W>1100)PreviewImage(P,Previews,v.Settings->Course,Margin+RowWidth+26,288,P.W-2*Margin-RowWidth-26,532);
+        // The live viewport continues behind the race settings.
         Hints(P,v,{Move,Change,{TEXT("ENTER"),TEXT("A"),TEXT("Start")},Back});break;
     case EOctaneScreen::Options:
         if(v.Page==EOptionPage::Graphics)GraphicsPage(P,v);

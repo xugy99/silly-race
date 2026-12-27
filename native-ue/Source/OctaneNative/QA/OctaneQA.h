@@ -8,7 +8,7 @@ public:
     static TUniquePtr<FOctaneQA> Create(AOctaneGameMode& Game);
     void Tick(float DeltaSeconds);
 private:
-    struct FStep {FString Name;TFunction<void()> Set;double Settle=2.5;};
+    struct FStep {FString Name;TFunction<void()> Set;double Settle=2.5;int32 ExpectedCar=INDEX_NONE,ExpectedCourse=INDEX_NONE;};
     explicit FOctaneQA(AOctaneGameMode& InGame):Game(InGame){}
     AOctaneGameMode& Game;FString Folder,Mode,Pending;TArray<FStep> Steps;int32 Step=INDEX_NONE,Settled=0;double Deadline=0;
     TArray<double> FrameMs,GpuMs;
