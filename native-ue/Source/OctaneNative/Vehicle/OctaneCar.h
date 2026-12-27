@@ -61,6 +61,7 @@ public:
     void SetCameraSettings(double Smoothing,double Shake){CameraSettings={Smoothing,Shake};}
     void SetExposure(const FCameraExposure& Exposure);
     /** Frames the car for a menu page; the camera glides there. */
+    void SetMenuBeautyFrame(int32 Page);
     void SetBeautyShot(const FVector& Location,const FVector& Target,float FieldOfView,bool bCut=false);
     void SetPersonalBest(double Seconds){Lap.Best=Seconds;}
 
@@ -126,6 +127,10 @@ private:
     double NumbersDrawn=-1,Accumulator=0,PreviousAlong=0,LastTravel=0;int32 GearDrawn=0;size_t EventMark=0;int32 RouteHint=0,CarSetup=0,TraceMode=-1;int64 Ticks=0;
     FVector ShotLocation=FVector::ZeroVector,ShotTarget=FVector::ZeroVector,EyeLocation=FVector::ZeroVector,EyeTarget=FVector::ZeroVector;
     float ShotFov=40,EyeFov=40;double BeautyTime=0;
+    int32 MenuBeautyPage=0;
+    bool bMenuSightReady=false;double MenuSightYaw=0,MenuSightPitch=10,MenuSightAspect=0,MenuSightFov=0;
+    FVector MenuSightEye=FVector::ZeroVector,MenuSightTarget=FVector::ZeroVector;
+    void FitMenuBeauty(FVector& Eye,FVector& Target,float Fov);
     OctaneDrivingCamera::Settings CameraSettings;
     FVector ChaseOffset=FVector::ZeroVector,SeatOffset=FVector::ZeroVector;
     FQuat CameraOrientation=FQuat::Identity;

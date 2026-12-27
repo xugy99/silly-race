@@ -8,6 +8,7 @@
 | Cross-platform keyboard and controller mappings | [Controls](controls.md) |
 | Pick a course | [Track guide](tracks.md) |
 | Change or test the game | [Contributor instructions and code map](../AGENTS.md), then [testing and packaging](development.md) |
+| Review the local live setup draft and its pending checks | [Live setup preview](menu-live-preview.md) |
 | Check the physics project status | [Simcade design and acceptance](simcade/README.md) |
 | Develop and validate the audio upgrade | [Audio system](audio-system.md) |
 | Work on vehicles or check attributions | [Vehicle art](vehicle-art.md), [2008 FAW Mazda6 2.3 automatic](mazda6.md), [Polo and Fabia tuning](rally.md), [Polo Highline](polo-2009.md), [asset credits](asset-credits.md) |

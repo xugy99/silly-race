@@ -173,6 +173,7 @@ export function wetAsphalt(road,city,level){
       capture(renderer,scene,view,target,hide);
       last=now;
     },
-    mainView(enabled){active.value=Number(enabled);}
+    mainView(enabled){active.value=Number(enabled);},
+    dispose(){target.dispose();}
   };
 }

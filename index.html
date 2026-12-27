@@ -223,7 +223,7 @@
 </div>
 
 <main id="menu" class="hidden" data-page="setup" inert>
-  <div class="nativePhoto" aria-hidden="true"><img id="nativeLandscape" alt=""><img id="nativeHero" alt=""></div>
+  <div id="nativePreviewStatus" role="status" aria-live="polite">Preparing circuit…</div>
   <div class="nativeShade" aria-hidden="true"></div>
   <div class="nativeIdentity"><span id="nativeMaker"></span><h1 id="nativeCarName"></h1><p id="nativeSpecs"></p></div>
   <div class="nativeCircuit"><div><h2 id="nativeTrackName"></h2><p id="nativeTrackInfo"></p></div><canvas id="nativeRoute" width="240" height="150" aria-label="Circuit layout"></canvas></div>
@@ -239,7 +239,7 @@
     <h1>OCTANE <em>GP</em></h1><button id="nativeRace">RACE</button><button id="nativeOnline">MULTIPLAYER</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
   </div>
   <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><p id="nativeDetailStory"></p><div id="nativePaintChips"><span>PAINT <b id="nativePaintName">Factory</b></span><div></div></div><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure><img id="nativeTrackDetailPhoto" alt="Native track preview"><figcaption>TRACK PREVIEW &nbsp; <button id="nativeTrack3D">3D TRACK + CAR</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div><canvas id="nativeElevation" width="500" height="38"></canvas><div class="nativeElevationLabel">ELEVATION <b id="nativeElevationRange"></b></div></aside></div><div id="nativeDetailStrip"></div></div>
-  <div class="nativeEvent"><span>02 / 02 &nbsp; CONFIGURE &nbsp; / &nbsp; <b id="nativeEventTrack"></b></span><h1>RACE</h1><p id="nativeEventCar"></p><figure><img id="nativeEventPhoto" alt="Circuit preview"><figcaption>CIRCUIT PREVIEW</figcaption></figure></div>
+  <div class="nativeEvent"><span>02 / 02 &nbsp; CONFIGURE &nbsp; / &nbsp; <b id="nativeEventTrack"></b></span><h1>RACE</h1><p id="nativeEventCar"></p></div>
   <div class="nativeOptionsPanel"><span>DRIVING AND SOUND</span><h1>OPTIONS</h1><div class="nativeSettings">
     <label>Self driving <select id="nativeAssist"><option value="off">Off</option><option value="on">On</option></select></label>
     <label>Driving view <select id="nativeCam"><option value="cockpit">Cockpit</option><option value="chase">Chase</option><option value="close">Close</option></select></label>

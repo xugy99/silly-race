@@ -21,6 +21,7 @@ def main():
     if args.check=="garage-switch" and "OctaneGarageNoShots" in args.option:expected=0
     if args.check=="garage-heroes" and "OctaneHeroRoadOnly" in args.option:expected=3
     if args.check=="setup" and "OctaneHeroRoadOnly" in args.option:expected=9 if "OctaneIncludeRally" in args.option else 6
+    if args.check=="setup" and "OctaneSetupMatrix" in args.option:expected=13 if "OctaneSingleCourse" in args.option else 117
     if args.check=='road-gallery':
         courses=('lake','cape','blossom','orbit','forest','city','mesa','alpine','neon')
         if 'OctaneNightPhotos' in args.option:courses=('orbit','city','neon')

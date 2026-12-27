@@ -13,8 +13,8 @@ public:
     mutable OctaneUI::FTrackPreviewCache TrackPreviews;
     virtual int32 OnPaint(const FPaintArgs&,const FGeometry& Geometry,const FSlateRect&,FSlateWindowElementList& Out,int32 Layer,const FWidgetStyle&,bool) const override {
         if(!View.Settings||Geometry.GetLocalSize().Y<1)return Layer;
-        TrackPreviews.Tick(View.Screen==EOctaneScreen::Setup?View.Settings->Car:INDEX_NONE,
-                           View.CourseSelection==INDEX_NONE?View.Settings->Course:View.CourseSelection);
+        // Only the circuit detail page needs an image. Setup is a live world.
+        if(View.Screen==EOctaneScreen::Track)TrackPreviews.Tick(INDEX_NONE,View.CourseSelection);
         OctaneUI::FPainter P(Out,Geometry,Layer);if(View.Car&&!View.bLoading){OctaneUI::DrawHud(P,View);OctaneUI::DrawTelemetry(P,View);}OctaneUI::DrawMenus(P,View,TrackPreviews);return P.GetLayer()+1;
     }
     virtual FVector2D ComputeDesiredSize(float) const override {return FVector2D(1920,1080);}

@@ -18,6 +18,10 @@ public:
     bool bRaceOnArrival=false;
     /** Continue the three-step race setup after the selected map opens. */
     bool bEventOnArrival=false;
+    /** Restore the live menu after a preview map change. */
+    int32 PreviewScreenOnArrival=INDEX_NONE;
+    /** Guarded setup capture continues its sequence across real map changes. */
+    int32 SetupCaptureStep=INDEX_NONE;
     /** The first map of this launch has been checked against the saved circuit. */
     bool bLaunched=false;
     /** The title page shows once per launch. */

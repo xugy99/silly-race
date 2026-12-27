@@ -6,14 +6,8 @@ import { menuShortcut } from '../race/controller-actions.mjs';
 import { navigateControls } from './controller-navigation.mjs';
 const $=id=>document.getElementById(id);
 const ASSETS='./native-ue/Content/UI/';
-const roadPhoto=new Set(['mazda6','polo2009','golf']);
-const heroes=new Set(['comet','manta','duck','pelican','f1','ferrari','mclaren','puma','polo','skoda']);
 const makers={mazda6:'FAW MAZDA / 2008',polo2009:'SHANGHAI VOLKSWAGEN / 2009',golf:'VOLKSWAGEN / MK8',polo:'VOLKSWAGEN',skoda:'ŠKODA',puma:'FORD',mclaren:'McLAREN',ferrari:'FERRARI',f1:'FORMULA RACING',comet:'COMET',manta:'MANTA',duck:'DUCK',pelican:'PELICAN',van:'VAN',truck:'TRUCK'};
 const drive={mazda6:'FWD',polo2009:'FWD',golf:'FWD',polo:'AWD',puma:'AWD',skoda:'AWD',mclaren:'RWD',ferrari:'RWD',f1:'RWD'};
-export function setupArt(car,course,night=false){
-  const photo=roadPhoto.has(car),hero=heroes.has(car);
-  return {road:photo,placeholder:!photo&&!hero,background:ASSETS+(photo?'CarPreviews/'+course+'-'+car+'.jpg':'TrackPreviews/'+course+'-scene.jpg'),hero:hero?ASSETS+'CarPreviews/'+car+(night?'-night':'')+'-hero.png':null,event:ASSETS+'TrackPreviews/'+course+'.jpg'};
-}
 function route(canvas,facts){
   const c=canvas.getContext('2d'),points=facts.map;
   const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),x0=Math.min(...xs),z0=Math.min(...zs),w=Math.max(...xs)-x0,h=Math.max(...zs)-z0;
@@ -22,8 +16,8 @@ function route(canvas,facts){
   c.clearRect(0,0,canvas.width,canvas.height);c.beginPath();points.forEach((v,i)=>i?c.lineTo(...p(v)):c.moveTo(...p(v)));c.closePath();c.lineJoin='round';c.lineCap='round';c.strokeStyle='#090c10c0';c.lineWidth=10;c.stroke();c.strokeStyle='#f4f1ea';c.lineWidth=6;c.stroke();c.beginPath();c.arc(...p(facts.start),6,0,Math.PI*2);c.fillStyle='#ff8000';c.fill();
 }
 export function makeNativeMenus(callbacks){
-  const menu=$('menu'),photo=menu.querySelector('.nativePhoto');
-  let selected=0,previous='setup',page='setup',lastArt='',paintIndex=0;
+  const menu=$('menu');
+  let selected=0,previous='setup',page='setup',paintIndex=0;
   const labels={title:'TITLE',graphics:'GRAPHICS',setup:'RACE SETUP',main:'MAIN MENU',garage:'CHOOSE CAR',track:'CHOOSE CIRCUIT',track3d:'3D TRACK + CAR',event:'CONFIGURE RACE',options:'OPTIONS'};
   function show(next){
     if(next==='options'&&page!=='graphics')previous=page;
@@ -72,13 +66,6 @@ export function makeNativeMenus(callbacks){
     const strip=$('nativeDetailStrip'),keys=page==='track'?courseKeys:carKeys;
     strip.replaceChildren(...keys.map(k=>{const button=document.createElement('button');button.textContent=page==='track'?courses[k].name:carLabel(k);const sub=document.createElement('small');sub.textContent=page==='track'?nativeCourses[k]?.surface:nativeCars[k]?.class??'Road';button.append(sub);button.classList.toggle('active',k===(page==='track'?course:car));button.onclick=()=>page==='track'?callbacks.selectTrack(k):callbacks.selectCar(k);return button;}));
 
-    const art=setupArt(car,course,!!t.night),signature=car+'/'+course;
-    if(lastArt!==signature){
-      lastArt=signature;
-      photo.classList.toggle('road',art.road);photo.classList.toggle('fallback',art.placeholder);
-      $('nativeLandscape').src=art.background;$('nativeEventPhoto').src=art.event;
-      $('nativeHero').hidden=!art.hero;if(art.hero)$('nativeHero').src=art.hero;else $('nativeHero').removeAttribute('src');
-    }
     $('nativePaintChips').classList.toggle('hidden',v.fixedPaint===true||callbacks.paintDisabled(car));
     $('nativeRallyAutoRow').classList.toggle('hidden',!$('pumaSetupOption').classList.contains('hidden'));
   }

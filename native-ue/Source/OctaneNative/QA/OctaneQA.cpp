@@ -41,6 +41,7 @@ TUniquePtr<FOctaneQA> FOctaneQA::Create(AOctaneGameMode& Game){
     if(!FPlatformFileManager::Get().GetPlatformFile().CreateDirectoryTree(*q->Folder)){UE_LOG(LogTemp,Error,TEXT("Cannot make %s"),*q->Folder);q->Finish(false);return q;}
     if(Mode==TEXT("stills"))q->PlanStills();else if(Mode==TEXT("camera"))q->PlanCamera();else if(Mode==TEXT("car"))q->PlanCar();else if(Mode==TEXT("tour"))q->PlanTour();else if(Mode==TEXT("controls"))q->PlanControls();else if(Mode==TEXT("setup"))q->PlanSetup();else if(Mode==TEXT("pause-graphics"))q->PlanPauseGraphics();else if(Mode==TEXT("items"))q->PlanItems();
     else if(Mode!=TEXT("road-gallery")&&Mode!=TEXT("drive")&&Mode!=TEXT("race")&&Mode!=TEXT("film")&&Mode!=TEXT("garage-switch")&&Mode!=TEXT("garage-portraits")&&Mode!=TEXT("garage-heroes")&&Mode!=TEXT("tracks-preview")&&Mode!=TEXT("scenic-gallery")&&Mode!=TEXT("travel")){UE_LOG(LogTemp,Error,TEXT("Unknown check %s"),*Mode);q->Finish(false);}
+    if(Mode==TEXT("setup")&&q->Steps.IsValidIndex(Game.GetSession().SetupCaptureStep))q->Step=Game.GetSession().SetupCaptureStep;
     q->Deadline=FPlatformTime::Seconds()+FirstWait;UE_LOG(LogTemp,Display,TEXT("OCTANE_CHECK %s"),*Mode);return q;
 }
 void FOctaneQA::PlanStills(){
@@ -141,6 +142,16 @@ void FOctaneQA::PlanPauseGraphics(){
 }
 void FOctaneQA::PlanSetup(){
     const auto Select=[this](int32 Car,int32 Course){Game.SelectSetupItem(Car);Game.SelectSetupItem(OctaneCatalog::Cars().Num()+Course);};
+    if(FParse::Param(FCommandLine::Get(),TEXT("OctaneSetupMatrix"))){
+        const auto& Cars=OctaneCatalog::Cars();const auto& Courses=OctaneCatalog::Courses();
+        const bool Single=FParse::Param(FCommandLine::Get(),TEXT("OctaneSingleCourse"));
+        const int32 First=Single?Game.ActiveCourse:0,End=Single?First+1:Courses.Num();
+        for(int32 Course=First;Course<End;++Course)for(int32 Car=0;Car<Cars.Num();++Car){
+            FString Name=FString::Printf(TEXT("matrix-%s-%s"),Courses[Course].Key,Cars[Car].Key);
+            Steps.Add({Name,[this,Select,Course,Car]{if(Game.GetView().Screen!=EOctaneScreen::Setup)Game.Show(EOctaneScreen::Setup);Select(Car,Course);},1.,Car,Course});
+        }
+        return;
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("OctaneHeroRoadOnly"))){
         Steps.Add({TEXT("00-lake-mazda"),[this,Select]{Game.Accept();Game.Accept();
             if(Game.GetView().Screen!=EOctaneScreen::Setup){Finish(false);return;}
@@ -193,6 +204,7 @@ bool FOctaneQA::IsBusy(){
 void FOctaneQA::Finish(bool bOk){UE_LOG(LogTemp,Display,TEXT("OCTANE_CHECK_%s"),bOk?TEXT("DONE"):TEXT("FAILED"));Steps.Reset();Mode=TEXT("done");FPlatformMisc::RequestExitWithStatus(false,bOk?0:3);}
 void FOctaneQA::Next(){
     if(++Step>=Steps.Num()){Finish(true);return;}
+    if(Mode==TEXT("setup"))Game.GetSession().SetupCaptureStep=Step;
     Steps[Step].Set();if(Mode==TEXT("done")||!Steps.IsValidIndex(Step))return;Settled=0;Deadline=FPlatformTime::Seconds()+Steps[Step].Settle;
 }
 void FOctaneQA::Tick(float){
@@ -204,14 +216,20 @@ void FOctaneQA::Tick(float){
     }
     if(IsBusy())return;if(Step==INDEX_NONE){Next();return;}
     if(Mode==TEXT("setup")){
-        const int32 Car=Game.GetSession().Settings.Car;
-        const auto& Cache=Game.Overlay->TrackPreviews;
-        if(Cache.HasRoadPhoto(Car)&&!Cache.FindRoadPhoto(Car,Game.GetView().CourseSelection)){
-            if(FPlatformTime::Seconds()>Deadline+ShotTimeout){
-                UE_LOG(LogTemp,Error,TEXT("Road photo unavailable for setup step %d"),Step);Finish(false);
+        const auto& View=Game.GetView();
+        if(Game.HasPendingGarageCar()||View.bLoading||View.CourseSelection!=Game.ActiveCourse){
+            if(FPlatformTime::Seconds()>Deadline+180){
+                UE_LOG(LogTemp,Error,TEXT("Live preview unavailable for setup step %d"),Step);Finish(false);
             }
             return;
         }
+    }
+    const auto& Requested=Steps[Step];
+    if(Requested.ExpectedCar!=INDEX_NONE){
+        if(Game.GetCar()->GetCarIndex()!=Requested.ExpectedCar||Game.ActiveCourse!=Requested.ExpectedCourse){
+            UE_LOG(LogTemp,Error,TEXT("OCTANE_SETUP_MATRIX WRONG CAR/COURSE: wanted %d/%d actual %d/%d"),Requested.ExpectedCar,Requested.ExpectedCourse,Game.GetCar()->GetCarIndex(),Game.ActiveCourse);Finish(false);return;
+        }
+        UE_LOG(LogTemp,Display,TEXT("OCTANE_SETUP_MATRIX %s VERIFIED car=%d course=%d"),*Requested.Name,Requested.ExpectedCar,Requested.ExpectedCourse);
     }
     Pending=Folder/Steps[Step].Name+TEXT(".png");FScreenshotRequest::RequestScreenshot(Pending,Mode!=TEXT("car"),false);Deadline=FPlatformTime::Seconds()+ShotTimeout;
 }

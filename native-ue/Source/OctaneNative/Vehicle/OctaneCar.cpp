@@ -1,5 +1,6 @@
 #include "OctaneCar.h"
 #include "Render/OctaneMirrors.h"
+#include "Render/MenuFrame.h"
 #include "Core/OctaneSettings.h"
 #include "Simcade/Presets.h"
 #include "Camera/CameraComponent.h"
@@ -7,9 +8,11 @@
 #include "Engine/AssetManager.h"
 #include "Engine/GameViewportClient.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Materials/MaterialInterface.h"
@@ -195,7 +198,141 @@ void AOctaneCar::SetExposure(const FCameraExposure& e){
     Lamps.Set(Dash.Brake,Night,bLightsOn);
 }
 void AOctaneCar::SetBeautyShot(const FVector& Location,const FVector& Target,float FieldOfView,bool bCut){
+    MenuBeautyPage=0;BeautyCamera->bOverrideAspectRatioAxisConstraint=false;
     ShotLocation=Location;ShotTarget=Target;ShotFov=FieldOfView;if(bCut){EyeLocation=Location;EyeTarget=Target;EyeFov=FieldOfView;}
+}
+void AOctaneCar::SetMenuBeautyFrame(int32 Page){
+    MenuBeautyPage=Page;bMenuSightReady=false;MenuSightYaw=0;
+    // Existing road station, safely past the start gantry; the race still uses
+    // PlaceOnGrid. No geometry, lateral lane offset or vehicle scale changes.
+    if(Page&&Track)PlaceAt(FMath::Clamp(int32(90/Track->Step),1,Track->Count()-1));
+}
+void AOctaneCar::FitMenuBeauty(FVector& Eye,FVector& Target,float Fov){
+    FVector2D Viewport(1920,1080);
+    if(GEngine&&GEngine->GameViewport)GEngine->GameViewport->GetViewportSize(Viewport);
+    if(Viewport.X<1||Viewport.Y<1)return;
+    const double Aspect=Viewport.X/Viewport.Y,MenuViewportWidth=1080*Aspect;
+    BeautyCamera->SetAspectRatio(float(Aspect));
+    BeautyCamera->bOverrideAspectRatioAxisConstraint=true;
+    BeautyCamera->AspectRatioAxisConstraint=AspectRatio_MaintainXFOV;
+    if(bMenuSightReady&&FMath::IsNearlyEqual(MenuSightAspect,Aspect,1e-4)&&FMath::IsNearlyEqual(MenuSightFov,double(Fov),.1)){
+        Eye=MenuSightEye;Target=MenuSightTarget;return;
+    }
+    // Mesh bounds include wings, mirrors and tires. Cameras, lamps, decals
+    // and hidden cockpit parts must not enlarge the frame.
+    const auto ReadBounds=[&](){
+        FBox Result(ForceInit);
+        TInlineComponentArray<UStaticMeshComponent*> Meshes;GetComponents(Meshes);
+        for(const auto* Mesh:Meshes){
+            if(!Mesh->GetStaticMesh()||!Mesh->IsVisible()||Mesh->bHiddenInGame)continue;
+            bool bHiddenByParent=false;
+            for(auto* Parent=Mesh->GetAttachParent();Parent&&Parent!=CarRoot;Parent=Parent->GetAttachParent())
+                if(!Parent->IsVisible()||Parent->bHiddenInGame){bHiddenByParent=true;break;}
+            if(bHiddenByParent)continue;
+            const FTransform Relative=Mesh->GetComponentTransform().GetRelativeTransform(CarRoot->GetComponentTransform());
+            Result+=Mesh->CalcBounds(Relative).GetBox();
+        }
+        return Result;
+    };
+    FBox Bounds=ReadBounds();if(!Bounds.IsValid)return;
+    FVector Centre=Bounds.GetCenter();
+    const double PreferredYaw=FMath::RadiansToDegrees(FMath::Atan2(ShotLocation.Y-ShotTarget.Y,ShotLocation.X-ShotTarget.X));
+    const auto SolveView=[&](double Yaw,double Pitch,FVector& OutEye,FVector& OutTarget){
+    const double A=FMath::DegreesToRadians(Yaw),B=FMath::DegreesToRadians(Pitch);
+    const FVector Forward(-std::cos(A)*std::cos(B),-std::sin(A)*std::cos(B),-std::sin(B));
+    const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward).GetSafeNormal();
+    const FVector Up=FVector::CrossProduct(Forward,Right).GetSafeNormal();
+    std::array<OctaneMenuFrame::Point,8> Points;
+    for(int32 i=0;i<8;++i){
+        const FVector Corner((i&1)?Bounds.Max.X:Bounds.Min.X,(i&2)?Bounds.Max.Y:Bounds.Min.Y,(i&4)?Bounds.Max.Z:Bounds.Min.Z);
+        const FVector Delta=Corner-Centre;
+        Points[i]={FVector::DotProduct(Delta,Right),FVector::DotProduct(Delta,Up),FVector::DotProduct(Delta,Forward)};
+    }
+    // Page 1: setup, 2: car/paint, 3: event. Positions follow Menus.cpp's
+    // 1080-high design space. Keep whole tires above the strips at y=884.
+    OctaneMenuFrame::Rect Safe{.22,.28,.96,.78};double CX=.60,CY=.53;
+    if(MenuBeautyPage==2){Safe={.07,.40,std::max(.45,1-490/MenuViewportWidth),.78};CX=(Safe.Left+Safe.Right)*.5;CY=.59;}
+    if(MenuBeautyPage==3){Safe={std::min(.70,790/MenuViewportWidth),.30,.96,.80};CX=(Safe.Left+Safe.Right)*.5;CY=.55;}
+    const auto Fit=OctaneMenuFrame::Solve(Points,std::tan(FMath::DegreesToRadians(double(Fov)*.5)),Aspect,Safe,CX,CY);
+    OutTarget=Centre-Right*Fit.Horizontal-Up*Fit.Vertical;
+    OutEye=OutTarget-Forward*Fit.Distance;
+    };
+    if(!bMenuSightReady||!FMath::IsNearlyEqual(MenuSightAspect,Aspect,1e-4)||!FMath::IsNearlyEqual(MenuSightFov,double(Fov),.1)){
+        std::vector<OctaneMenuFrame::Point> Road;
+        if(Track)for(const auto& Station:Track->Stations)Road.push_back({Station.X*100.,Station.Y*100.,Station.Z*100.});
+        const auto Point=[](const FVector& V){return OctaneMenuFrame::Point{V.X,V.Y,V.Z};};
+        // Imported scenery has NO_COLLISION. Retain ALL visible component and
+        // instance bounds, including course-wide aggregates and low vegetation.
+        // Their conservative intersections are evidence of uncertainty, never
+        // a reason to treat an omitted barrier/grass mesh as transparent.
+        TArray<FBox> Obstacles;
+        for(TActorIterator<AActor> It(GetWorld());It;++It){
+            if(*It==this||It->IsHidden())continue;
+            TInlineComponentArray<UStaticMeshComponent*> Parts;It->GetComponents(Parts);
+            for(const auto* Part:Parts){
+                if(!Part->IsVisible()||Part->bHiddenInGame||!Part->GetStaticMesh())continue;
+                bool bHiddenByParent=false;
+                for(auto* Parent=Part->GetAttachParent();Parent;Parent=Parent->GetAttachParent())
+                    if(!Parent->IsVisible()||Parent->bHiddenInGame){bHiddenByParent=true;break;}
+                if(bHiddenByParent)continue;
+                if(const auto* Instances=Cast<UInstancedStaticMeshComponent>(Part)){
+                    for(int32 i=0;i<Instances->GetInstanceCount();++i){FTransform Transform;
+                        if(Instances->GetInstanceTransform(i,Transform,true))Obstacles.Add(Part->GetStaticMesh()->GetBoundingBox().TransformBy(Transform).ExpandBy(12));}
+                }else Obstacles.Add(Part->Bounds.GetBox().ExpandBy(12));
+            }
+        }
+        double Best=1e30;int BestStation=RouteHint;bool Found=false;
+        // Keep the Mesa fix's station first. Only move to another actual road
+        // station when no clear safe view exists; physical scale stays intact.
+        for(double Metres:{90.,160.,260.,380.}){
+            const int Station=Track?FMath::Clamp(int32(Metres/Track->Step),1,Track->Count()-1):RouteHint;
+            if(Track&&Station!=RouteHint)PlaceAt(Station);
+            Bounds=ReadBounds();if(!Bounds.IsValid)continue;Centre=Bounds.GetCenter();
+            const FTransform Pose=CarRoot->GetComponentTransform();
+            const FVector WorldCentre=Pose.TransformPosition(Centre);
+            struct FCandidate {double Yaw,Pitch;FVector Eye,Aim,Start;};
+            TArray<FCandidate> Candidates;
+            FBox ViewRegion=Bounds.TransformBy(Pose);
+            for(double Pitch:{10.,16.,22.})for(double Yaw:{PreferredYaw,-PreferredYaw,30.,-30.,20.,-20.,10.,-10.,0.,180.,160.,-160.}){
+                FVector Candidate,Aim;SolveView(Yaw,Pitch,Candidate,Aim);
+                const FVector Start=Pose.TransformPosition(Candidate);
+                if(!Track||!OctaneMenuFrame::RoadSightSafe(Road,Point(Start),Point(WorldCentre),Track->RoadHalf*100.))continue;
+                Candidates.Add(FCandidate{Yaw,Pitch,Candidate,Aim,Start});ViewRegion+=Start;
+            }
+            // Exact broad-phase envelope of all checked eyes and body corners.
+            // This cannot drop an obstacle crossed by any candidate sight ray.
+            TArray<FBox> Nearby;
+            for(const FBox& Box:Obstacles)if(Box.Intersect(ViewRegion))Nearby.Add(Box);
+            for(const FCandidate& Candidate:Candidates){
+                double Score=0;
+                for(int32 i=0;i<9;++i){
+                    const FVector Local=i==8?Centre:FVector((i&1)?Bounds.Max.X:Bounds.Min.X,(i&2)?Bounds.Max.Y:Bounds.Min.Y,(i&4)?Bounds.Max.Z:Bounds.Min.Z);
+                    const FVector End=Pose.TransformPosition(FMath::Lerp(Local,Centre,.06));
+                    const FVector Direction=End-Candidate.Start;
+                    // Count each bound: an enclosing aggregate must not mask
+                    // the additional cost of a real foreground pole/arch.
+                    for(const FBox& Obstacle:Nearby)if(FMath::LineBoxIntersection(Obstacle,Candidate.Start,End,Direction))Score+=1;
+                }
+                if(Score<Best){Best=Score;BestStation=Station;MenuSightYaw=Candidate.Yaw;MenuSightPitch=Candidate.Pitch;MenuSightEye=Candidate.Eye;MenuSightTarget=Candidate.Aim;Found=true;}
+                if(Score==0)break;
+            }
+            if(Best==0)break;
+        }
+        if(Track&&RouteHint!=BestStation)PlaceAt(BestStation);
+        bMenuSightReady=true;MenuSightAspect=Aspect;MenuSightFov=Fov;
+        // All supported-road tests find a fitted view. If malformed/new input
+        // defeats the search, stay over the road rather than reuse the rejected
+        // roadside eye. This emergency view is explicitly NOT a framing pass.
+        if(!Found){
+            const FTransform Pose=CarRoot->GetComponentTransform();
+            const FVector WorldEye=Pose.TransformPosition(Eye);
+            const auto OnRoad=OctaneMenuFrame::ProjectRoad(Road,Point(WorldEye));
+            MenuSightEye=std::isfinite(OnRoad.Distance)?Pose.InverseTransformPosition(FVector(OnRoad.Centre.X,OnRoad.Centre.Y,std::max(WorldEye.Z,OnRoad.Centre.Z+100))):Eye;
+            MenuSightTarget=Centre;
+        }
+        UE_LOG(LogTemp,Display,TEXT("OCTANE_MENU_SIGHT car=%d course=%d yaw=%.1f score=%.2f roadSafe=%d station=%d pitch=%.1f"),CarIndex,CourseIndex,MenuSightYaw,Best,int(Found),BestStation,MenuSightPitch);
+    }
+    Eye=MenuSightEye;Target=MenuSightTarget;
 }
 FRacePose AOctaneCar::ReadPose() const {
     if(bFun)return Field.Drawn(0,1);
@@ -376,14 +513,15 @@ void AOctaneCar::DrawCameras(double DeltaSeconds){
         BeautyTime+=DeltaSeconds;const double k=Ease(2.2);
         EyeLocation=FMath::Lerp(EyeLocation,ShotLocation,k);EyeTarget=FMath::Lerp(EyeTarget,ShotTarget,k);EyeFov=FMath::Lerp(EyeFov,ShotFov,float(k));
         static const bool FixedShot=FParse::Param(FCommandLine::Get(),TEXT("RenderOffScreen"))&&FParse::Param(FCommandLine::Get(),TEXT("OctaneFixedShot"));
-        const FVector Eye=FixedShot?EyeLocation:(EyeLocation-EyeTarget).RotateAngleAxis(3.5*FMath::Sin(BeautyTime*.16),FVector::UpVector)+EyeTarget;
-        BeautyCamera->SetRelativeLocationAndRotation(Eye,(EyeTarget-Eye).Rotation());BeautyCamera->SetFieldOfView(EyeFov);
+        FVector Eye=(FixedShot||MenuBeautyPage)?EyeLocation:(EyeLocation-EyeTarget).RotateAngleAxis(3.5*FMath::Sin(BeautyTime*.16),FVector::UpVector)+EyeTarget;
+        FVector Target=EyeTarget;if(MenuBeautyPage){EyeFov=ShotFov;FitMenuBeauty(Eye,Target,EyeFov);}
+        BeautyCamera->SetRelativeLocationAndRotation(Eye,(Target-Eye).Rotation());BeautyCamera->SetFieldOfView(EyeFov);
         auto& p=BeautyCamera->PostProcessSettings;
         p.bOverride_LumenFrontLayerTranslucencyReflections=true;p.LumenFrontLayerTranslucencyReflections=true;
         p.DepthOfFieldFstop=2.8f;p.CameraShutterSpeed=250.f*FMath::Square(8.f/2.8f);p.bOverride_DepthOfFieldFocalDistance=true;
         p.bOverride_LumenFinalGatherQuality=true;p.LumenFinalGatherQuality=1.5f;p.bOverride_LumenReflectionQuality=true;p.LumenReflectionQuality=1.5f; // still shots can afford it
         // wider lens, faster shutter: same brightness
-        p.DepthOfFieldFocalDistance=float((Eye-EyeTarget).Size()-60);return;
+        p.DepthOfFieldFocalDistance=float((Eye-Target).Size()-60);return;
     }
     using namespace OctaneDrivingCamera;
     const Race::Racer& Me=Field.Player();const auto& v=Me.V;
