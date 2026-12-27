@@ -13,6 +13,7 @@ export const SPECIALS={
   truck:   {type:'shield', name:'Fortress',      reload:14,duration:5}
 };
 SPECIALS.mclaren=SPECIALS.f1;
+SPECIALS.polo2009=SPECIALS.mazda6;
 SPECIALS.polo=SPECIALS.puma=SPECIALS.skoda;
 
 export function power(p){

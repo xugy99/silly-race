@@ -1,6 +1,6 @@
 # Tracks
 
-Lakeside GP and Alpine Pass are in the solo garage. The links below open the full garage. Daylight is the default even when the course artwork depicts a different time; add `time=dusk` or `time=night` to use it.
+Lakeside GP and Alpine Pass are in the solo garage. The links below use the full garage, which is also the default. Daylight is the default even when the course artwork depicts a different time; add `time=dusk` or `time=night` to use it.
 
 | Track | What to expect |
 | --- | --- |
@@ -10,13 +10,13 @@ Lakeside GP and Alpine Pass are in the solo garage. The links below open the ful
 | [Red Mesa Rally](../index.html?full=1&track=mesa&car=polo) | A 3.56 km gravel loop with five jumps, sandstone towers and dry washes. [Drive the Puma at dusk](../index.html?full=1&track=mesa&car=puma&time=dusk&mute=1&demo=0). |
 | [Alpine Pass](../index.html?full=1&track=alpine&car=skoda) | 7.69 km on packed snow. Try the Ice / snow setup on the Fabia, Puma or Polo. |
 | [Neon Loop](../index.html?full=1&track=neon&car=ferrari) | 3.06 km of city streets with three lit tunnels. Brake before the end of the long straight. |
-| [Pine Ridge Rally](../index.html?full=1&track=forest&car=skoda) | A gravel race with ten rivals. Watch for dust, log piles, hay bales and sharp turns through the pines. |
+| [Pine Ridge Rally](../index.html?full=1&track=forest&car=skoda) | A gravel race with seven rivals by default. Watch for dust, log piles, hay bales and sharp turns through the pines. |
 | [Midnight Heights](../index.html?full=1&track=city&car=duck) | An asphalt race under elevated rail bridges. Follow the lit signs past shop windows, office towers and street crossings. |
 | [Lakeside GP](../index.html?full=1&track=lake&car=f1) | An asphalt run from the pits across a cable-stayed bridge and back through the pines. |
 
 ## Alpine Pass
 
-[Open Alpine Pass in solo mode](../index.html?track=alpine&items=off&mute=1).
+[Open Alpine Pass in solo mode](../index.html?full=0&track=alpine&items=off&mute=1).
 The **7.69 km** loop climbs about **149 m** from the ski village to the pass.
 Expect tight turns on packed snow. Brake early, especially in the McLaren.
 The yellow jump boards mark six crests. The first is about 416 m from the start.

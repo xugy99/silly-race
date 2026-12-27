@@ -9,7 +9,7 @@
 | Change or test the game | [Contributor instructions and code map](../AGENTS.md), then [testing and packaging](development.md) |
 | Check the physics project status | [Simcade design and acceptance](simcade/README.md) |
 | Develop and validate the audio upgrade | [Audio system](audio-system.md) |
-| Work on vehicles or check attributions | [Vehicle art](vehicle-art.md), [2008 FAW Mazda6 2.3 automatic](mazda6.md), [Polo and Fabia tuning](rally.md), [asset credits](asset-credits.md) |
+| Work on vehicles or check attributions | [Vehicle art](vehicle-art.md), [2008 FAW Mazda6 2.3 automatic](mazda6.md), [Polo and Fabia tuning](rally.md), [Polo Highline](polo-2009.md), [asset credits](asset-credits.md) |
 
 The guides describe this checkout. The public Pages game is built from
 `main`; it can differ from `physics`.

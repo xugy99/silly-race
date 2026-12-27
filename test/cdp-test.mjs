@@ -1,4 +1,5 @@
 // Headless Chrome CDP smoke test for Octane GP
+import {readLaunchOptions,configuredGridSize} from '../src/race/launch-options.mjs';
 import {tour} from '../src/cinema/screenplay.mjs';
 import {COURSES} from '../src/tracks/courses.mjs';
 import {courseWeather} from '../src/race/course-weather.mjs';
@@ -7,11 +8,11 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
 const PORT = Number(process.env.OCTANE_DEBUG_PORT || 9333);
-const targetURL = new URL(process.env.OCTANE_URL || 'http://127.0.0.1:8123/index.html?engine=arcade&lowfx=1&blur=0');
+const targetURL = new URL(process.env.OCTANE_URL || 'http://127.0.0.1:8123/index.html?full=0&engine=arcade&lowfx=1&blur=0');
 if(!targetURL.searchParams.has('demo'))targetURL.searchParams.set('demo','0');
 const TARGET=targetURL.href;
 const expected = new URL(TARGET).searchParams;
-const solo=expected.get('full')!=='1';
+const launch=readLaunchOptions(expected),solo=!launch.full,expectedGrid=configuredGridSize(launch);
 const puma=expected.get('car')==='puma';
 const soloCar=puma?'puma':'mclaren';
 // Check both halves of the gear readout in the lower part of the view.
@@ -1376,7 +1377,7 @@ if(sdkMode){
     if(process.env.OCTANE_SDK_FX)console.log('Barrier FX',await evalJs('__game.sdkFx'));
   }
   if(process.env.OCTANE_MIXED&&!solo){
-    if(!await evalJs('__game.ai.length===10&&!__game.settings.items'))throw Error('SDK mixed grid or item rules missing');
+    if(!await evalJs('__game.ai.length==='+ (expectedGrid-1) +'&&!__game.settings.items'))throw Error('SDK mixed grid or item rules missing');
     const {createRaceConfig,configureCourse}=await import('../src/race/config.js');
     const {buildTrackData}=await import('../src/tracks/track-data.js');
     const {DIMENSIONS}=await import('../src/vehicles/catalog.js');
@@ -1787,11 +1788,11 @@ console.log('   AI state:', JSON.stringify(ai));
 if(solo){
   if(ai.length||await evalJs('__game.rank!==1'))throw Error('Unexpected rival in solo run');
 }else{
-  if(ai.length!==10 || new Set([selection[1],...ai.map(a=>a.kind)]).size!==11)throw Error('Expected a unique eleven-car grid');
+  if(ai.length!==expectedGrid-1 || new Set([selection[1],...ai.map(a=>a.kind)]).size!==expectedGrid)throw Error('Expected a unique configured '+expectedGrid+'-car grid');
   if(process.env.OCTANE_MCLAREN&&!ai.some(a=>a.kind==='f1'))throw Error('Original F1 missing from McLaren race');
 
   const aiMoving = ai.filter((a) => a.speed > 5).length;
-  if (aiMoving < 6) throw new Error('AI cars not moving: ' + JSON.stringify(ai));
+  if (aiMoving < Math.min(6,expectedGrid-1)) throw new Error('AI cars not moving: ' + JSON.stringify(ai));
 }
 
 const gameErrors = [];
@@ -1799,9 +1800,9 @@ if (process.env.OCTANE_FULL_RACE) {
   await evalJs('__game.setTimeScale(4)');
   await waitJs("__game.mode==='finished'", 240000, 'race finish');
   await waitJs("!document.querySelector('#results').classList.contains('hidden')", 6000, 'results');
-  await waitJs(`__game.lap===__game.settings.laps && document.querySelectorAll('#resultstable tr').length===${solo?2:12}`, 2000, 'configured laps and finish rows');
+  await waitJs(`__game.lap===__game.settings.laps && document.querySelectorAll('#resultstable tr').length===${expectedGrid+1}`, 2000, 'configured laps and finish rows');
   const result=await evalJs(`[document.querySelector('#resultsummary').textContent,document.querySelector('#resultstable tr.me td').textContent,__game.rank]`);
-  if(result[1]!=='P'+result[2]||!result[0].startsWith(solo?'Solo run ':'You finished '+result[1]+' of 11 '))throw Error('Inconsistent result '+result);
+  if(result[1]!=='P'+result[2]||!result[0].startsWith(solo?'Solo run ':'You finished '+result[1]+' of '+expectedGrid+' '))throw Error('Inconsistent result '+result);
   console.log(result[0]);
   await shot('7-results');
   for(const [width,height] of [[1366,768],[844,390],[390,844]]){

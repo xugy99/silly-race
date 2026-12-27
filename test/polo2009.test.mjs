@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {polo2009} from '../src/simcade/presets/polo2009.js';
+import {DATA} from '../src/race/vehicle-physics.mjs';
+import {createVehicleCatalog,BASE_VEHICLE_ORDER} from '../src/vehicles/catalog.js';
+import {selectPhysicsEngine,isRallyCar} from '../src/race/engine-selection.mjs';
+import {polo2009Available,POLO_ASSET,POLO_TEXTURES} from '../src/vehicles/polo2009-assets.js';
+import {readLaunchOptions} from '../src/race/launch-options.mjs';
+test('Polo is a distinct 1.4 FWD road model with exact factory geometry',()=>{
+  const p=polo2009,v=createVehicleCatalog().polo2009;
+  assert.equal(p.chassis.massKg,1168);assert.equal(p.drivetrain.layout,'FWD');
+  assert.equal(p.drivetrain.displacementCc,1390);assert.equal(p.drivetrain.gearbox.gearRatios.length,6);
+  assert.equal(p.tires.front.widthM,.195);assert.equal(v.wheelFZ,-1.23);assert.equal(v.wheelRZ,1.23);
+  assert.equal(v.wheelX,.7175);assert.equal(v.wheelRearX,.7125);assert.equal(v.length,3.916);
+  assert.deepEqual(v.shellScale,[1,1,1]);assert.equal(v.eyeX,-.335);assert.deepEqual(v.cock,[1.135,-.075]);
+  assert.equal(DATA.polo2009.kw,63);assert.notEqual(DATA.polo.kw,63);assert.equal(isRallyCar('polo2009'),false);
+  assert.equal(selectPhysicsEngine('simcade','polo2009','lake','sport'),'simcade');
+  assert.equal(selectPhysicsEngine('simcade','polo2009','lake','simulation'),'simcade');
+  assert.equal(selectPhysicsEngine('simcade','polo2009','lake','fun'),'arcade');
+  assert.ok(!BASE_VEHICLE_ORDER.includes('polo2009'));
+});
+test('Polo is available by default only when all seven published assets exist',async()=>{
+  let calls=0;const ok=async()=>{calls++;return {ok:true,headers:new Headers({'content-length':'20758264'})};};
+  assert.equal(await polo2009Available({full:false,fetcher:ok}),false);
+  assert.equal(calls,0);
+  assert.equal(await polo2009Available({full:readLaunchOptions('').full,fetcher:ok}),true);
+  assert.equal(calls,1+POLO_TEXTURES.length);
+  assert.equal(await polo2009Available({full:true,fetcher:async url=>({ok:true,headers:new Headers({'content-type':url===POLO_ASSET?'model/gltf-binary':'image/jpeg'})})}),true);
+  assert.equal(await polo2009Available({full:true,fetcher:async()=>({ok:true,headers:new Headers({'content-type':'text/html','content-length':'20758264'})})}),false);
+  const oneMissing=async url=>url===POLO_TEXTURES[3]?{ok:false,headers:new Headers()}:ok();
+  assert.equal(await polo2009Available({full:true,fetcher:oneMissing}),false);
+  const badModel=async url=>url===POLO_ASSET?{ok:true,headers:new Headers({'content-length':'500'})}:ok();
+  assert.equal(await polo2009Available({full:true,fetcher:badModel}),false);
+  assert.equal(await polo2009Available({full:true,fetcher:async()=>({ok:false})}),false);
+  assert.equal(await polo2009Available({full:true,fetcher:async()=>{throw Error('offline')}}),false);
+});
