@@ -37,3 +37,7 @@ for name in leather_white dirty_carpet; do
   done
 done
 touch "$output/.nojekyll"
+
+cp scripts/cache/boot.mjs "$output/octane-cache-boot.mjs"
+cp scripts/cache/worker.js "$output/octane-cache-worker.js"
+node scripts/cache/build-manifest.mjs "$output"
