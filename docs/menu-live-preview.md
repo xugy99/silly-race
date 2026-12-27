@@ -58,3 +58,11 @@ For UE, use the guarded `native-ue/Tools/capture-mac.py` setup check after
 building the editor. Capture each of the nine circuits separately with
 `--option OctaneSetupMatrix --option OctaneSingleCourse` and its track ID.
 Do not run foreground game windows during background verification.
+
+After integrating the current controller, multiplayer and cache changes, the
+242 browser unit tests, native asset/parity/sound checks, 2,304 projected-bound
+fits and 486 road-safe envelopes passed. The native editor built successfully
+and the guarded setup flow captured all 14 expected screenshots. Browser
+controller navigation (McLaren and Puma), a two-client Alpine Sport online
+race, and cold/warm cache behavior were also exercised successfully. This
+does not certify public-network latency or hardware controller compatibility.
