@@ -1,0 +1,3 @@
+Comet 36, original locally authored Blender model, reviewed revision V20.
+Fan-inspired racing design; no external game or cartoon meshes used.
+Preview for private review; publication permission is not established.

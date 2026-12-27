@@ -42,7 +42,18 @@ inline bool IsRally(Kind k){return k==Kind::Puma||k==Kind::Skoda||k==Kind::Polo;
 /** Handling on the course's road. Rally cars keep more grip on loose roads. */
 inline Vehicle OnSurface(Kind kind,bool gravel,bool snow){
     Vehicle v=VehicleOf(kind);if(!gravel)return v;
-    const bool ready=IsRally(kind);v.bLoose=true;
+    v.bLoose=true;
+    // Match the browser's Fun-only loose-road tuning for the fantasy racers.
+    if(kind==Kind::Comet||kind==Kind::Manta){
+        const bool red=kind==Kind::Comet;
+        v.Mu=snow?(red?.97:.91):(red?1.12:1.05);
+        v.BrakeMu=snow?(red?1.04:.98):(red?1.20:1.14);
+        v.Launch=snow?(red?.78:.82):(red?.88:.93);
+        v.Top=snow?(red?45:48):(red?58:61);
+        v.Angle=red?.58:.54;v.Steer=red?10.2:9.4;
+        v.Aero*=snow?.21:.27;v.Roll+=snow?.034:.026;return v;
+    }
+    const bool ready=IsRally(kind);
     if(snow){
         v.Mu=ready?.78:std::min(.57,v.Mu*.58);v.BrakeMu=ready?.82:std::min(.61,v.BrakeMu*.59);v.Launch=ready?.72:std::min(.5,v.Launch*.61);v.Aero*=.21;v.Roll+=.034;return v;
     }

@@ -60,7 +60,7 @@ test('rally tires have an advantage on gravel',()=>{
     const loose=onSurface(k,true);
     assert.ok(loose.mu<DATA[k].mu);
     if(k==='puma'||k==='polo')assert.ok(loose.mu===r.mu && loose.brakeMu===r.brakeMu);
-    else if(k!=='skoda')assert.ok(r.mu>loose.mu && r.brakeMu>loose.brakeMu);
+    else if(k!=='skoda'&&k!=='comet'&&k!=='manta')assert.ok(r.mu>loose.mu && r.brakeMu>loose.brakeMu);
   }
 });
 test('a loaded truck can restart on a 15 percent gravel climb at Easy throttle',()=>{
@@ -70,4 +70,34 @@ test('a loaded truck can restart on a 15 percent gravel climb at Easy throttle',
   assert.ok(speed>1);
   assert.equal(accelerate(truck,0,0,0,h,0,.15),0);
   assert.ok(accelerate(truck,10,0,0,h,0,-.15)>10);
+});
+
+test('pig Fun loose-road handling: tighter turns, stronger braking, distinct cars',()=>{
+  for(const k of ['comet','manta']){
+    assert.deepEqual(onSurface(k,false),DATA[k]);
+    for(const snow of [false,true]){
+      const v=onSurface(k,true,snow),oldMu=snow?.57:.70,oldBrake=snow?.61:.74;
+      const old={...DATA[k],mu:oldMu,brakeMu:oldBrake,aero:v.aero,roll:v.roll,gravel:true};
+      assert.ok(v.top<DATA[k].top&&v.steer>DATA[k].steer&&v.angle>DATA[k].angle);
+      for(const speed of [15,25,35]){
+        assert.ok(steerYaw(v,speed)>steerYaw(old,speed)*1.4);
+        assert.ok(limits(v,speed).brake>limits(old,speed).brake*1.4);
+      }
+      // Actual full-lock turn and brake at the same entry speed, not just a coefficient.
+      const travel=(profile)=>{
+        let theta=0,speed=25,input=0;
+        for(let i=0;i<120;i++){
+          input+=(1-input)*(1-Math.exp(-h*profile.steer));
+          speed=accelerate(profile,speed,0,.35,h,Math.abs(input)*Math.min(speed/32,1));
+          theta+=input*steerYaw(profile,speed)*h;
+        }
+        return {theta,speed};
+      };
+      const a=travel(old),b=travel(v);
+      assert.ok(b.theta>a.theta*1.5&&b.speed<a.speed);
+      console.log(k,snow?'snow':'gravel','1s corner yaw',a.theta.toFixed(3),'->',b.theta.toFixed(3),'exit m/s',a.speed.toFixed(2),'->',b.speed.toFixed(2));
+    }
+  }
+  assert.ok(onSurface('comet',true).mu>onSurface('manta',true).mu);
+  assert.ok(onSurface('manta',true).top>onSurface('comet',true).top);
 });

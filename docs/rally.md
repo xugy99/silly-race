@@ -171,3 +171,16 @@ Only two of the four samples averaged at least 100 fps.
   30.10 seconds from the first shot through the title and back to the
   garage. Skip restored the original setup. This checks the live edit
   only. The buffered video on main has its own recording step.
+
+## Pig racers: Arcade/Fun loose-road handling
+
+Comet 36 and Manta 82 have distinct loose-road Arcade tuning. On gravel and
+snow only, the steering responds more quickly, uses greater low-speed lock,
+and has greater lateral and braking grip. The loose-road maximum speeds are
+208.8/219.6 km/h (gravel) and 162/172.8 km/h (snow), respectively, rather than
+the asphalt top speeds. Comet is more agile; Manta is faster on the straight.
+Asphalt profiles and the Simcade Sport/Pro/Simulation solver are unchanged.
+Both browser and native Arcade use identical values; the Native Fun race parity
+suite drives both cars with the same scripted full-key inputs on Blossom,
+Pine Ridge, Red Mesa and Alpine. This is deterministic controller regression,
+not personal driving acceptance.

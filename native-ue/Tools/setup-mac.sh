@@ -8,7 +8,8 @@ if [[ "${1:-}" == --assets-only ]]; then ASSETS_ONLY=true; shift; fi
 REPO="$(cd .. && pwd)"
 WEB_GAME="${WEB_GAME:-$REPO}"
 export WEB_GAME
-read -ra WEB_CARS <<< "$(node --input-type=module -e 'import {sharedModelKeys} from "../assets/vehicles/catalog.mjs";console.log(sharedModelKeys.join(" "))')"
+read -ra WEB_CARS <<< "$(node --input-type=module -e 'import {sharedModelKeys,vehicleAsset} from "../assets/vehicles/catalog.mjs";console.log(sharedModelKeys.filter(k=>vehicleAsset(k).nativeSource!=="rigged-glb").join(" "))')"
+read -ra RIGGED_CARS <<< "$(node --input-type=module -e 'import {VEHICLE_ASSETS} from "../assets/vehicles/catalog.mjs";console.log(Object.keys(VEHICLE_ASSETS).filter(k=>VEHICLE_ASSETS[k].nativeSource==="rigged-glb").join(" "))')"
 read -ra CARS <<< "$(node --input-type=module -e 'import {detailedModelKeys} from "../assets/vehicles/catalog.mjs";console.log(detailedModelKeys.join(" "))')"
 case "${MODEL_SOURCE:-default}" in
   default) ;;
@@ -46,6 +47,7 @@ bash Tools/blender.sh Tools/effects/build.py
 for car in ${CARS[@]+"${CARS[@]}"}; do bash Tools/blender.sh "Tools/cars/$car.py" -- export quiet; done
 python3 Tools/export_web_car.py "$WEB_GAME" "${WEB_CARS[@]}"
 for car in "${WEB_CARS[@]}"; do bash Tools/blender.sh Tools/cars/web_car.py -- "$car"; done
+python3 Tools/prepare_pig_source.py "${RIGGED_CARS[@]}"
 
 echo "3/4 Checks and native build"
 python3 Tests/test_assets.py
@@ -61,5 +63,5 @@ python3 Tools/ue.py props
 python3 Tools/ue.py effects
 python3 Tools/ue.py sounds
 python3 Tools/ue.py track "${COURSES[@]}"
-python3 Tools/ue.py car ${CARS[@]+"${CARS[@]}"} "${WEB_CARS[@]}"
+python3 Tools/ue.py car ${CARS[@]+"${CARS[@]}"} "${WEB_CARS[@]}" "${RIGGED_CARS[@]}"
 echo "Ready. Start the game with Tools/run-mac.sh"

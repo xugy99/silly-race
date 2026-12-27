@@ -43,6 +43,7 @@ export function createDrivingCamera(camera, G, player) {
     for(const part of P.car.interior)part.visible=G.camMode==='cockpit';
     for(const part of P.car.driverParts)part.visible=G.camMode!=='cockpit';
     P.car.helmet.visible=(P.car.kind==='f1'||P.car.kind==='mclaren')&&G.camMode!=='cockpit';
+    const pig=P.car.kind==='comet'||P.car.kind==='manta';
     const rally=isRallyCar(P.car.kind), sedan=P.car.kind==='mazda6'||P.car.kind==='polo2009';
     const sdkPose=Boolean(telemetry&&P.car.group.userData.simcadePose);
     const feedback=sdkPose?cameraFeedback(telemetry.chassis,settings,dt,G.shake,G.time):null;
@@ -97,7 +98,7 @@ export function createDrivingCamera(camera, G, player) {
       if(gravel)eye.y+=.007*vr*(Math.sin(P.s*1.7)+Math.sin(P.s*2.13));
       eye.x += (Math.random() - 0.5) * G.shake * 0.22;
       eye.y += (Math.random() - 0.5) * G.shake * 0.22;
-      const slopePitch=mclaren?P.motion.pitch+P.car.chassis.rotation.x-.189:rally?P.motion.pitch+P.car.chassis.rotation.x-.153:P.motion.pitch*.85-(sedan?.162:0);
+      const slopePitch=mclaren?P.motion.pitch+P.car.chassis.rotation.x-.189:rally?P.motion.pitch+P.car.chassis.rotation.x-.153:P.motion.pitch*.85-(sedan?.162:pig?14*Math.PI/180:0);
       // Look partway along the slide to keep the exit in view.
       if(P.drift)fwd.applyAxisAngle(WORLD_UP,P.drift*(rally?.16:.34));
       _m.lookAt(eye, tmpV3.copy(eye).add(fwd), WORLD_UP);
@@ -106,14 +107,14 @@ export function createDrivingCamera(camera, G, player) {
       _q2.setFromEuler(_euler.set(slopePitch, 0, rollExtra, 'XYZ'));
       camera.quaternion.copy(_q1).multiply(_q2);
       camera.position.copy(eye);
-      setDrivingFov(mclaren?50+4*vr:sedan?72+4*vr:rally?68+6*vr:72+16*vr,mclaren);
+      setDrivingFov(mclaren?50+4*vr:sedan?72+4*vr:rally?68+6*vr:pig?86:72+16*vr,mclaren);
     } else {
       // Dampen the camera's angle relative to the car instead of lagging
       // behind its world position, which made the car shrink at high speed.
       const close=G.camMode==='close';
       const chaseDistance=playerV.mass>5000?9.6:5.16+playerV.wheelRZ*1.05;
       const distance=close?5.42+vr*.31+Math.abs(P.drift)*.82:chaseDistance+vr*.45+Math.abs(P.drift)*.97;
-      const height=close?1.94:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:P.car.pig?2.37:2.55;
+      const height=close?1.94:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:pig?2.37:2.55;
       // Chase the travel direction so the tail stepping out remains visible.
       const travel=sdkPose?stableAngles.yaw:P.yaw+P.drift;
       fwd.set(-Math.sin(travel),0,-Math.cos(travel));

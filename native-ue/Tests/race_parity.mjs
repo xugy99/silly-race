@@ -13,8 +13,8 @@ const web=process.env.OCTANE_WEB??join(homedir(),'src/silly-race'),source=file=>
 if(!existsSync(join(web,'src/race/simulation.js')))throw Error(`No web game at ${web}; set OCTANE_WEB`);
 registerHooks({resolve:(name,context,next)=>name==='three'?{url:source('three.module.js'),shortCircuit:true}:next(name,context)});
 const T=await import('three');
-const [{createSimulation},{raceItems},{COURSES},{buildTrackData},{createRaceConfig,configureCourse,LEVELS},{createVehicleCatalog,applyCourseSurface},{resolveVehiclePair},{ITEMS},{SPECIALS}]=await Promise.all(
-  ['src/race/simulation.js','src/render/item-effects.js','src/tracks/courses.mjs','src/tracks/track-data.js','src/race/config.js','src/vehicles/catalog.js','src/race/obb-contact.mjs','src/race/items.mjs','src/race/abilities.mjs'].map(f=>import(source(f))));
+const [{DATA,limits,steerYaw},{createSimulation},{raceItems},{COURSES},{buildTrackData},{createRaceConfig,configureCourse,LEVELS},{createVehicleCatalog,applyCourseSurface},{resolveVehiclePair},{ITEMS},{SPECIALS}]=await Promise.all(
+  ['src/race/vehicle-physics.mjs','src/race/simulation.js','src/render/item-effects.js','src/tracks/courses.mjs','src/tracks/track-data.js','src/race/config.js','src/vehicles/catalog.js','src/race/obb-contact.mjs','src/race/items.mjs','src/race/abilities.mjs'].map(f=>import(source(f))));
 
 const folder=mkdtempSync(join(tmpdir(),'race-'));test.after(()=>rmSync(folder,{recursive:true}));
 function build(name){const out=join(folder,name);execFileSync('c++',['-std=c++20','-O2','-Wall','-Wextra','-Werror',new URL(`${name}.cpp`,import.meta.url).pathname,'-o',out]);return out;}
@@ -32,8 +32,14 @@ function racer(kind,catalog){
 }
 const DT=1/120;
 /** Plays one race on the web game. `drive(i,player)` gives the player's controls and is recorded for the native side. */
-function play({course:key,field,difficulty='Normal',laps=1,seconds,drive,items=true,assist=false,gap=8.1}){
+function play({course:key,field,difficulty='Normal',laps=1,seconds,drive,items=true,assist=false,gap=8.1,legacyPig=false}){
   const course=COURSES[key],CFG=createRaceConfig();configureCourse(CFG,course);CFG.laps=laps;const track=buildTrackData(course,CFG),catalog=createVehicleCatalog();applyCourseSurface(catalog,Object.keys(catalog),course);
+  if(legacyPig){
+    const k=field[0],v=catalog[k],base=DATA[k];
+    Object.assign(v,{mu:course.snow?.57:.70,brakeMu:course.snow?.61:.74,
+      launch:course.snow?.50:.61,top:base.top,steer:base.steer,angle:base.angle});
+    v.grip=limits(v,40).lateral;
+  }
   const G={mode:'racing',time:0,assist,shake:0,rank:1,countdown:0},level=LEVELS[difficulty],[player,...ais]=field.map(k=>racer(k,catalog)),scene=new T.Group();
   // The drift getter must not be copied, so rivals keep the plain fields the game gives them.
   ais.forEach((ai,i)=>Object.assign(ai,{skill:level.pace*(1-.012*i),top:ai.car.v.top,gripFrac:Math.min(1,Math.sqrt(ai.car.v.grip/CFG.alatMax)),phase:i*.7,finished:false}));
@@ -60,9 +66,9 @@ function play({course:key,field,difficulty='Normal',laps=1,seconds,drive,items=t
 }
 const names=['tick','car','x','y','z','yaw','speed','s','lateral','drift','spin','front damage','rear damage','lap','best lap','in the air','item wait','stun','power wait','shield','item hits','power hits','total time'];
 function compare(setup,tolerance=1e-6){
-  const {rows,scenario,G,player,ais}=play(setup),lines=run(native,scenario),place=lines.pop();assert.equal(lines.length,rows.length);
+  const {rows,scenario,G,player,ais,track}=play(setup),lines=run(native,scenario),place=lines.pop();assert.equal(lines.length,rows.length);
   for(const [i,row] of rows.entries()){const other=lines[i].split(' ').map(Number);for(const [k,value] of row.entries())assert.ok(Math.abs(other[k]-value)<=tolerance*Math.max(1,Math.abs(value)),`${names[k]} of car ${row[1]} at ${(row[0]/120).toFixed(2)} s: native ${other[k]}, web ${value}`);}
-  assert.equal(place,`place ${G.rank}`);return {G,player,ais};
+  assert.equal(place,`place ${G.rank}`);return {G,player,ais,rows,track};
 }
 /** Steers along the centre line with a slow weave, so the run stays on the road but uses every part of the model. */
 function weave(t,p,{track}){
@@ -75,6 +81,30 @@ for(const kind of cars)test(`${kind}: acceleration, steering, slides, walls and 
 });
 for(const [course,kind] of [['mesa','skoda'],['blossom','comet'],['alpine','puma'],['forest','golf']])test(`${course}: loose road, jumps and landings match`,()=>{
   const {player}=compare({course,field:[kind],seconds:60,drive:weave});assert.ok(player.motion.jumps>0||course==='alpine'||kind==='golf','the run should include a jump');
+});
+for(const kind of ['comet','manta'])for(const course of ['mesa','alpine'])test(`${kind}: Fun loose-road keyboard steering and drift on ${course}`,()=>{
+  compare({course,field:[kind],seconds:35,items:false,drive:t=>({throttle:t<7||t>13&&t<27?1:0,brake:t>=7&&t<9||t>29?1:0,steering:t>4&&t<7?.65:t>9&&t<12?-1:t>12&&t<13?1:t>18&&t<21?.7:0,handbrake:t>10&&t<10.3||t>19&&t<19.3?1:0})});
+});
+// Keyboard-only controller looking ahead along the real circuit. No B-assist or
+// telemetry injection: it sends ordinary full-key steering/throttle/brake.
+function keyboardRally(t,p,{track}){
+  const v=p.car.v,look=10+.42*Math.abs(p.speed);
+  const aim=track.pos[track.sToIdx(p.s+look)],dx=aim.x-p.pos.x,dz=aim.z-p.pos.z;
+  const error=Math.atan2(Math.sin(Math.atan2(-dx,-dz)-p.yaw),Math.cos(Math.atan2(-dx,-dz)-p.yaw));
+  const demand=-2*Math.max(6,Math.abs(p.speed))*Math.sin(error)/Math.max(4,Math.hypot(dx,dz))/Math.max(.25,steerYaw(v,p.speed));
+  // 1.0/-1.0 steering with a small dead zone, like a keyboard; keep speed
+  // target the same between revisions so the comparison tests cornering.
+  const target=track.vSafe[p.idx]*.86;
+  return {steering:Math.abs(demand)>.12?Math.sign(demand):0,throttle:p.speed<target-1?1:0,brake:p.speed>target+1?1:0};
+}
+for(const kind of ['comet','manta'])for(const course of ['blossom','forest','mesa','alpine'])test(`${kind}: keyboard rally circuit ${course}`,()=>{
+  const setup={course,field:[kind],seconds:course==='alpine'?420:220,laps:1,items:false,drive:keyboardRally};
+  const old=play({...setup,legacyPig:true}),fresh=compare(setup,1e-5);
+  const metric=r=>({lap:r.player.lap,best:r.player.best,lat:Math.max(...r.rows.map(row=>Math.abs(row[8]))),hits:r.player.motion.hits,s:r.player.s,speed:r.player.speed,mask:r.player.sectorsMask,length:r.track.length});
+  console.log('PIG_KEYBOARD',kind,course,JSON.stringify(metric(old)),'->',JSON.stringify(metric(fresh)));
+  assert.ok(fresh.player.best>0,'finish one timed lap');
+  assert.ok(fresh.player.best<old.player.best,'faster timed lap with the same keyboard controller');
+  assert.ok(fresh.player.motion.hits<=old.player.motion.hits,'no increase in wall impacts');
 });
 for(const [difficulty,course] of [['Easy','lake'],['Normal','city'],['Hard','orbit'],['Expert','mesa']])test(`eight cars race the same on ${course}, ${difficulty}, with items and powers`,()=>{
   const field=['mclaren','manta','ferrari','duck','skoda','golf','comet','pelican'];

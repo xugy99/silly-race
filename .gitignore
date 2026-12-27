@@ -24,3 +24,6 @@
 *.log
 __pycache__/
 *.pyc
+# Authored review assets, one shared GLB per vehicle.
+!/assets/vehicle-previews/pig-comet.glb
+!/assets/vehicle-previews/pig-manta.glb
