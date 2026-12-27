@@ -25,7 +25,7 @@ try{
  const shot=async name=>{await sleep(300);const r=await send('Page.captureScreenshot',{format:'png'});writeFileSync(join(dir,name+'.png'),Buffer.from(r.result.data,'base64'));console.log(name);};
  await send('Runtime.enable');await send('Log.enable');await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:960,height:540,mobile:false,deviceScaleFactor:1});
  await wait("window.__game?.ready && !document.getElementById('startbtn').disabled");
- await wait("document.getElementById('nativeLandscape').naturalWidth>0 && document.getElementById('nativeHero').naturalWidth>0");
+ await wait("__game.menuPreview?.course==='lake' && __game.menuPreview?.car===__game.vehicle.kind && !__game.menuPreview.loading");
  await ev("window.virtualPad={connected:true,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[virtualPad]});");
  async function tap(n){
    await ev(`virtualPad.buttons[${n}]={pressed:true,value:1}`);await sleep(180);
