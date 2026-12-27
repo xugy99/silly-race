@@ -50,7 +50,7 @@ try{
   const end=Date.now()+240000;
   let result;
   while(Date.now()<end){
-   result=await ev('({lap:__game.player.lap,lapTimes:__game.player.lapTimes,rescues:__game.rescue.count,mode:__game.mode})');
+   result=await ev('({lap:__game.player.lap,lapTimes:__game.player.lapTimes,rescues:__game.rescue?.count??0,mode:__game.mode})');
    if(result.lap>=1&&result.lapTimes.length)break;
    if(errors.length)throw Error(errors.join('\n'));
    await sleep(500);
