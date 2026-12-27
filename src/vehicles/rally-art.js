@@ -1,3 +1,4 @@
+import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
 import * as T from 'three';
 import {loadModel,reflectCoat,reflectionProbe} from './vehicle-finish.js';
 import {rallyCockpit} from './rally-cockpit.js';
@@ -57,7 +58,7 @@ function brakeLights(car,mesh){
 }
 
 export async function fitRally(car,anisotropy,progress,preview=false){
-  const model=await loadModel('./assets/vehicle-previews/'+car.kind+'.glb',anisotropy,progress,preview);
+  const model=await loadModel(vehicleModelURL(car.kind),anisotropy,progress,preview);
   const coats=[],cabinEnv={value:null},polo=car.kind==='polo';
   car.interior=[];car.driverParts=[];
   model.traverse(source=>{

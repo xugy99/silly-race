@@ -1,10 +1,11 @@
+import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
 import {cockpit} from './mclaren-cockpit.js';
 import {loadModel,reflectCoat,reflectionProbe} from './vehicle-finish.js';
 import {
   BoxGeometry, CircleGeometry, TorusGeometry, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
   SRGBColorSpace, TextureLoader, Box3, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Vector3 } from 'three';
 
-const asset = './assets/vehicle-previews/mclaren-mcl39.glb';
+const asset = vehicleModelURL('mclaren');
 
 
 function displayMesh(source, matrix, geometry=source.geometry) {

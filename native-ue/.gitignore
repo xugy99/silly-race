@@ -1,0 +1,28 @@
+/Binaries/
+/Intermediate/
+/Saved/
+/DerivedDataCache/
+/Content/Generated/
+/Content/Maps/
+/GeneratedInput/
+/.cache/
+/Builds/
+*.xcworkspace
+*.xcodeproj
+__pycache__/
+
+# Unreal-generated packaging templates, logs and version counters.
+/Build/
+
+# Local comparison renders superseded by the 27 in-game road photos.
+/Content/UI/CarPreviews/mazda6-*hero.png
+/Content/UI/CarPreviews/polo2009-*hero.png
+/Content/UI/CarPreviews/golf-*hero.png
+/Content/Developers/
+/Content/__ExternalActors__/
+/Content/__ExternalObjects__/
+/.vs/
+*.xcuserstate
+*.sav
+*.pyc
+.DS_Store

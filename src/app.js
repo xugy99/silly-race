@@ -1,3 +1,4 @@
+import {VEHICLE_ASSETS} from '../assets/vehicles/catalog.mjs';
 import { WIDTH, HEIGHT, fitScreen, showSpecs, bindHelp, loadingScreen, nextPaint, loadCourse } from './ui/garage.js';
 import { hexString } from './shared/art.js';
 import * as THREE from 'three';
@@ -64,15 +65,7 @@ let level=LEVELS.Normal,itemsRequested=true,itemsEnabled=true,itemSystem;
 const colors={};
 
 const VEHICLES = createVehicleCatalog();
-async function loadRally(){return (await import('./vehicles/rally-art.js')).fitRally;}
-const importedCars = {
-  mclaren: async () => (await import('./vehicles/mclaren-art.js')).fitMcLaren,
-  puma: async () => (await import('./vehicles/puma-art.js')).fitPuma,
-  skoda: loadRally,
-  polo: loadRally,
-  polo2009: async () => (await import('./vehicles/polo2009-art.js')).fitPolo2009,
-  mazda6: async () => (await import('./vehicles/mazda-art.js')).fitMazda,
-};
+const importedCars=Object.fromEntries(Object.entries(VEHICLE_ASSETS).filter(([,entry])=>entry.loader).map(([id,entry])=>[id,async()=> (await import('./vehicles/'+entry.loader))[entry.fit]]));
 const soloCars=['mclaren','puma','skoda','polo'];
 const hasPolo2009=await polo2009Available({full:launch.full||launch.car==='polo2009'});
 const VEHICLE_ORDER = solo ? [...soloCars,...(hasPolo2009?['polo2009']:[])] : ['f1',...soloCars,...BASE_VEHICLE_ORDER.slice(1).filter(kind=>!soloCars.includes(kind)),...(hasPolo2009?['polo2009']:[])];
