@@ -23,8 +23,16 @@ test -s "$output/three.module.js"
 # Ship only the approved vehicle files. A local garage may have other art.
 cars=assets/vehicle-previews
 mkdir -p "$output/$cars"
-for file in mclaren-mcl39{,-garage}.glb ford-puma-rally1{,-garage}.glb {puma,polo,skoda,mazda6}-credit.txt {polo,skoda,mazda6}{,-garage}.glb mazda6-faw-badge.png; do
+for file in mclaren-mcl39{,-garage}.glb ford-puma-rally1{,-garage}.glb {puma,polo,skoda,mazda6}-credit.txt {polo,skoda,mazda6}{,-garage}.glb mazda6-faw-badge.png polo2009.glb polo2009-credit.txt; do
   test -s "$cars/$file"
   cp "$cars/$file" "$output/$cars/$file"
+done
+mkdir -p "$output/assets/polo2009"
+for name in leather_white dirty_carpet; do
+  for map in diff nor_gl rough; do
+    file="${name}_${map}_1k.jpg"
+    test -s "assets/polo2009/$file"
+    cp "assets/polo2009/$file" "$output/assets/polo2009/$file"
+  done
 done
 touch "$output/.nojekyll"

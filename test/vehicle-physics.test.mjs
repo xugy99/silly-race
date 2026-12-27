@@ -16,7 +16,7 @@ function stop(k,speed) {
   return +d.toFixed(2);
 }
 test('each selectable car has a finite, positive physical profile',()=>{
-  assert.equal(Object.keys(DATA).length,14);
+  assert.equal(Object.keys(DATA).length,15);
   for(const [name,v] of Object.entries(DATA)){
     assert.ok(v.mass>0 && v.kw>0 && v.base>0,name);
     for(const input of [0,5,15,25,v.top]) {

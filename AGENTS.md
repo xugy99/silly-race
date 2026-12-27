@@ -36,9 +36,9 @@ before changing physics, handling, controls or their tests.
 
 ## Architecture and code map
 
-The browser loads native ES modules. Default play is a solo McLaren run at
-Lakeside GP. The full garage and all other courses are available with
-`?full=1`.
+The browser loads native ES modules. Default play is a McLaren race at Lakeside GP with eight total cars and the full garage.
+Explicit `?full=0` is the original restricted solo-practice garage; `grid=2..11`
+overrides the total field size for a normal race without changing cinematic footage.
 
 ```text
 index.html -> game.js -> src/app.js
@@ -78,7 +78,7 @@ builder through `course-world.js`. For a new car, update the catalog, physics
 data and model builder. Update its items, abilities and previews as needed.
 
 Record origin, author, permitted use and modifications before adding third-party
-assets. Do not publish local-only model binaries or use game-extracted assets.
+assets. Do not publish local-only model binaries or use game-extracted assets. The specific Polo Highline derivative in the Pages allowlist has an owner-approved release based on the upstream CC BY declaration; see docs/polo-2009-release.md. This does not authorize publishing other private assets.
 
 ## Verify changes
 

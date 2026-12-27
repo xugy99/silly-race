@@ -8,7 +8,7 @@ import { pigRacer } from './pig-racers.js';
 import { loft, interpolateRows, coachwork, instrumentCluster, putBadge, aerodynamicWing } from './car-detail.js';
 
 export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false, preview=false, raceNumber=17}={}) {
-  const imported=['mclaren','puma','skoda','polo','mazda6'].includes(kind);
+  const imported=['mclaren','puma','skoda','polo','mazda6','polo2009'].includes(kind);
   const contactMap=canvasTexture(128,128,(c,w,h)=>{const grad=c.createRadialGradient(w/2,h/2,12,w/2,h/2,w/2);grad.addColorStop(0,'rgba(0,0,0,.82)');grad.addColorStop(.55,'rgba(0,0,0,.53)');grad.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=grad;c.fillRect(0,0,w,h);});
   if(kind==='pelican'){
     const bike=pelicanBike(VEHICLES[kind],colorHex,contactMap,preview);
@@ -201,7 +201,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
     const width=kind==='f1'?(front?.295:.375):kind==='truck'?.28:kind==='duck'?.13:kind==='ferrari'?(front?.24:.30):.205;
     const pivot = new THREE.Group();
     pivot.position.set(x, radius, z);
-    if(imported)return mount(new THREE.Group(),pivot,kind==='mazda6'?.205:kind==='puma'?.22:kind!=='mclaren'?.21:front?.295:.375,radius,front);
+    if(imported)return mount(new THREE.Group(),pivot,kind==='polo2009'?.195:kind==='mazda6'?.205:kind==='puma'?.22:kind!=='mclaren'?.21:front?.295:.375,radius,front);
     const profile=[[radius*.58,-width*.44],[radius*.74,-width*.5],[radius*.91,-width*.5],[radius*.975,-width*.42],[radius,-width*.29],[radius,width*.29],[radius*.975,width*.42],[radius*.91,width*.5],[radius*.74,width*.5],[radius*.58,width*.44]].map(p=>new THREE.Vector2(...p));
     const tire = new THREE.Mesh(new THREE.LatheGeometry(profile,preview?32:64).rotateZ(Math.PI/2), tireMat);
     tire.castShadow = true;
@@ -277,7 +277,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
     return mount(tire,pivot,width,radius,front);
   }
   for(const side of [-1,1]){
-    wheel(side*wx,zf,true);wheel(side*wx,zr,false);
+    wheel(side*wx,zf,true);wheel(side*(V.wheelRearX??wx),zr,false);
     if(V.tagAxleZ)wheel(side*wx,V.tagAxleZ,false);
   }
 

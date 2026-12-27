@@ -1,3 +1,4 @@
+import {polo2009} from '../simcade/presets/polo2009.js';
 import {mazda6} from '../simcade/presets/mazda6.js';
 import {isRallyCar} from './engine-selection.mjs';
 
@@ -14,6 +15,7 @@ export const DATA = {
   mazda6:  { mass: mazda6.chassis.massKg, kw: 120, top: 201/3.6, mu: .96, launch: .53, brakeMu: 1.00, cda: .65, aero: 0, base: mazda6.chassis.dimensions.wheelbaseM,
     angle: mazda6.steering.maxSteerAngleDeg*Math.PI/180, steer: 4.7, roll: .013,
     tires: [mazda6.tires.front.radiusM, mazda6.tires.rear.radiusM], gears: 5 },
+  polo2009: {mass:polo2009.chassis.massKg,kw:63,top:172/3.6,mu:.91,launch:.40,brakeMu:.92,cda:.634,aero:0,base:2.460,angle:polo2009.steering.maxSteerAngleDeg*Math.PI/180,steer:4.3,roll:.013,tires:[polo2009.tires.front.radiusM,polo2009.tires.rear.radiusM],gears:6},
   golf:    { mass: 1430,  kw: 180, top: 69.4, mu: 1.03, launch: .61, brakeMu: 1.08, cda: .69, aero: 0, base: 2.63, angle: .57, steer: 5.8, roll: .012, tires: [.325, .325], gears: 7 },
   van:     { mass: 2080,  kw: 209, top: 58, mu: .81, launch: .42, brakeMu: .87, cda: .89, aero: 0, base: 3.00, angle: .52, steer: 3.8, roll: .014, tires: [.36, .36], gears: 10 },
   truck:   { mass: 18000, kw: 368, top: 25, mu: .61, launch: .22, brakeMu: .57, cda: 6.2, aero: 0, base: 4.60, angle: .46, steer: 2.3, roll: .008, tires: [.50, .51], gears: 12 },
