@@ -7,11 +7,12 @@ export function peerQuality({rtt,loss,jitter,received,samples,rttAt},serverRTT,t
   return samples>=3&&time-received<220&&time-(rttAt??time)<3500&&Number.isFinite(rtt)&&rtt<Math.min(250,(Number.isFinite(serverRTT)?serverRTT:180)+5)
     &&loss<=.08&&jitter<=45;
 }
-export function mergePeerPose(authority,peer,elapsed) {
+export function mergePeerPose(authority,peer,elapsed,serverRTT=0) {
   if(!authority||!peer||(authority.flags&6))return authority;
   // This is a visual prediction only; ranking/checkpoints and collisions
   // remain based on the server. A forged peer packet cannot teleport a car.
-  const maxError=clamp(Math.abs(authority.speed)*.20+3,4,18);
+  const ageAllowance=.20+clamp(Number.isFinite(serverRTT)?serverRTT:0,0,400)/2000;
+  const maxError=clamp(Math.abs(authority.speed)*ageAllowance+3,4,36);
   if(Math.hypot(peer.x-authority.x,peer.z-authority.z)>maxError||Math.abs(peer.y-authority.y)>4||
       Math.abs(peer.speed-authority.speed)>25)return authority;
   // Do not extrapolate stale packets; blend server and fresh direct inputs.
@@ -20,7 +21,8 @@ export function mergePeerPose(authority,peer,elapsed) {
 }
 function control(type,value){const b=new ArrayBuffer(9),v=new DataView(b);v.setUint8(0,type);v.setFloat64(1,value,true);return b;}
 export function createPeerMesh({send,enabled=true,rtc=globalThis.RTCPeerConnection,clock=now,onStatus=()=>{}}) {
- const peers=new Map();let localID=null,iceServers=[],room=null,seq=0,lastPump=0,closed=false;
+ const peers=new Map();let localID=null,iceServers=[],room=null,seq=0,lastPump=0,closed=false,authoritativeRTT=0;
+ const sendData=(dc,b)=>{try{if(dc?.readyState==='open'&&dc.bufferedAmount<8192)dc.send(b);}catch{/* WSS is independent. */}};
  const supports=()=>enabled&&typeof rtc==='function'&&!closed;
  const canRelay=()=>iceServers.some(s=>s.urls&&[s.urls].flat().some(u=>/^turns?:/.test(u)));
  const status=()=>onStatus([...peers.values()].map(p=>({id:p.id,path:p.path??'WSS',rtt:Number.isFinite(p.rtt)?Math.round(p.rtt):null,loss:Math.round((p.loss||0)*1000)/10,jitter:Math.round(p.jitter||0)})));
@@ -39,7 +41,7 @@ export function createPeerMesh({send,enabled=true,rtc=globalThis.RTCPeerConnecti
    if(p.dead||!(e.data instanceof ArrayBuffer))return;
    const b=e.data;if(b.byteLength===9){
     const v=new DataView(b),type=v.getUint8(0),stamp=v.getFloat64(1,true);
-    if(type===3&&dc.readyState==='open'&&dc.bufferedAmount<4096)dc.send(control(4,stamp));
+    if(type===3)sendData(dc,control(4,stamp));
     if(type===4&&stamp===p.pingAt){const r=clock()-stamp;if(r>=0&&r<3000){p.rtt=Number.isFinite(p.rtt)?p.rtt*.7+r*.3:r;p.rttAt=clock();p.pingAt=null;}}
     return;
    }
@@ -113,10 +115,10 @@ export function createPeerMesh({send,enabled=true,rtc=globalThis.RTCPeerConnecti
   }catch{}
  }
  function pump(serverRTT,time=clock()){
-  if(time-lastPump<500)return;lastPump=time;
+  authoritativeRTT=serverRTT;if(time-lastPump<500)return;lastPump=time;
   for(const p of peers.values()){
    if(p.dc?.readyState==='open'){
-    if(p.pingAt==null||time-p.pingAt>2000){p.pingAt=time;if(p.dc.bufferedAmount<4096)p.dc.send(control(3,time));}
+    if(p.pingAt==null||time-p.pingAt>2000){p.pingAt=time;sendData(p.dc,control(3,time));}
     if(!p.lastStats||time-p.lastStats>2000){p.lastStats=time;void getPath(p);}
    }
    const fresh=p.dc?.readyState==='open'&&peerQuality(p,serverRTT,time);
@@ -128,11 +130,11 @@ export function createPeerMesh({send,enabled=true,rtc=globalThis.RTCPeerConnecti
   }
   status();
  }
- function publish(pose){const b=encodePose(++seq,pose);for(const p of peers.values())if(p.dc?.readyState==='open'&&p.dc.bufferedAmount<8192)p.dc.send(b);}
+ function publish(pose){const b=encodePose(++seq,pose);for(const p of peers.values())sendData(p.dc,b);}
  function visual(authority,time=clock()){
   const p=peers.get(authority.id);if(!p||p.path==='WSS'||!p.latest||time-p.received>220)return authority;
   const pose=interpolatePose(p.prev,p.latest,clamp((time-p.received)/50+.5,0,1));
-  return mergePeerPose(authority,pose,time-p.received);
+  return mergePeerPose(authority,pose,time-p.received,authoritativeRTT);
  }
  return {init,reconcile,receive,pump,publish,visual,setEnabled,clear,close(){closed=true;clear();},get status(){return [...peers.values()].map(p=>({id:p.id,path:p.path,rtt:Number.isFinite(p.rtt)?Math.round(p.rtt):null,loss:Math.round((p.loss||0)*1000)/10,jitter:Math.round(p.jitter||0),samples:p.samples,state:p.pc?.connectionState??'new',ice:p.pc?.iceConnectionState??'new',signaling:p.pc?.signalingState??'new',channel:p.dc?.readyState??'none',local:!!p.pc?.localDescription,remote:!!p.pc?.remoteDescription,sentCandidates:p.sentCandidates??0,receivedCandidates:p.receivedCandidates??0,error:p.error??null}));}};
 }

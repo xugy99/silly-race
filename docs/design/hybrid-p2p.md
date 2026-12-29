@@ -64,3 +64,16 @@ Set its endpoint and debug ports using the existing test variables;
 configure the private server with a test TURN endpoint. Set
 `OCTANE_P2P_TEST=1` to assert Direct instead. Do not treat WSS fallback
 as a successful direct test.
+
+The lightweight eight-browser-tab test (`node test/peer-mesh-browser.mjs`)
+also opened all 28 peer pairs (seven per player) through the local TCP TURN
+fixture. AUTO selected the relay only where competitive with local WSS,
+and the test closed one player's peer transport without closing the room.
+An additional public Cloudflare STUN attempt on the same Mac still failed
+to establish a direct UDP path; WSS continued to work. This is a measured
+network limitation, not evidence that direct will work across every ISP.
+
+On production builds the private server defaults to the free Cloudflare
+public STUN endpoint unless the operator explicitly sets `STUN_URLS`.
+A TURN service remains optional and separately configured; do not assume
+Northflank itself provides UDP/TURN relay capabilities.
