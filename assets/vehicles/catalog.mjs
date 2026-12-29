@@ -14,10 +14,10 @@ export const VEHICLE_ASSETS=Object.freeze({
   f1:authored(),ferrari:authored(),golf:authored(),comet:pig('comet'),manta:pig('manta'),rose:webPig('rose'),ember:webPig('ember'),abyss:webPig('abyss'),star:webPig('star'),duck:authored(),pelican:authored(),
   van:authored('unsupported'),truck:authored('unsupported'),
 });
-export const cartoonVehicleKeys=Object.freeze(["comet","manta","rose","ember","abyss","star","polo2009","mazda6"]);
+export const cartoonVehicleKeys=Object.freeze(["comet","manta","rose","ember","abyss","star","polo2009","mazda6","pelican"]);
 export function cartoonVehicleFiles(){
   const files=new Set(["mazda6-faw-badge.png"]);
-  for(const id of cartoonVehicleKeys){const a=vehicleAsset(id);files.add(a.model);if(a.loader==='pig-shared-art.js')files.add(a.model.replace('.glb','-lod.glb'));if(a.garage)files.add(a.garage);files.add(a.credit+"-credit.txt");}
+  for(const id of cartoonVehicleKeys){const a=vehicleAsset(id);if(a.source!=='glb')continue;files.add(a.model);if(a.loader==='pig-shared-art.js')files.add(a.model.replace('.glb','-lod.glb'));if(a.garage)files.add(a.garage);files.add(a.credit+"-credit.txt");}
   return [...files].sort();
 }
 export function vehicleAsset(id){

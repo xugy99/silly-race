@@ -112,9 +112,9 @@ export function createDrivingCamera(camera, G, player) {
       // Dampen the camera's angle relative to the car instead of lagging
       // behind its world position, which made the car shrink at high speed.
       const close=G.camMode==='close';
-      const chaseDistance=playerV.mass>5000?9.6:5.16+playerV.wheelRZ*1.05;
+      const chaseDistance=playerV.mass>5000?9.6:(pig?4.72:5.16)+playerV.wheelRZ*1.05;
       const distance=close?5.42+vr*.31+Math.abs(P.drift)*.82:chaseDistance+vr*.45+Math.abs(P.drift)*.97;
-      const height=close?2.15:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:pig?2.85:2.85;
+      const height=close?2.15:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:pig?2.42:2.85;
       // Chase the travel direction so the tail stepping out remains visible.
       const travel=sdkPose?stableAngles.yaw:P.yaw+P.drift;
       fwd.set(-Math.sin(travel),0,-Math.cos(travel));
@@ -138,7 +138,7 @@ export function createDrivingCamera(camera, G, player) {
         sdkActive=true;
       }
       camera.lookAt(origin.x+fwd.x*3.1,origin.y+(close?.49:playerV.mass>5000?1.6:.866),origin.z+fwd.z*3.1);
-      setDrivingFov(close?53+5*vr:56+7*vr);
+      setDrivingFov(close?53+5*vr:pig?52+6*vr:56+7*vr);
     }
   }
   return { setCamera, updateCamera, reset, get sdkFeedback(){return sdkFeedback;} };

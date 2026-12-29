@@ -50,7 +50,11 @@ export function createSpeedBlur(renderer,lowfx){
         }
         if(amount>.001){
           vec2 trail=radial*min(amount,.049);
+          // Both kernels have an odd tap count. Reuse the centre sample
+          // already in rgb, keeping its original double weight.
+          rgb+=rgb;
           for(int i=0;i<TAPS;i++){
+            if(i==TAPS/2)continue;
             float f=(float(i)+.5)/float(TAPS)-.5;
             rgb+=texture2D(frameMap,st+trail*f).rgb;
           }

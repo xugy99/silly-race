@@ -18,7 +18,7 @@ export function createCourseWorld(options) {
     },
     start(car){car.setCabinLight?.(conditions);},
     frame(subject,player,time,camera,weatherTime){
-      followSun(subject.pos,track.tan[subject.idx]);
+      followSun(subject.pos,options.livePreview?null:track.tan[subject.idx]);
       cartoon.frame(subject,time);
     }
   };

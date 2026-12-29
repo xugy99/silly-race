@@ -18,7 +18,7 @@ source=source.replace("'three'",JSON.stringify(new URL('../three.module.js',impo
  .replace("'../tracks/course-world.js'",JSON.stringify(stub('export function createCourseWorld(o){return globalThis.liveSetupHarness.world(o)}')))
  .replace("'./garage.js'",JSON.stringify(stub('export async function loadCourse(m,build){build()}')));
 const {makeLiveSetup}=await import(stub(source));
-function fixture(stage){
+function fixture(stage,postcards,rivals){
  globalThis.matchMedia=()=>({matches:true});
  let disposed=0,rendered=0,frames=0;
  globalThis.liveSetupHarness={
@@ -27,12 +27,12 @@ function fixture(stage){
  };
  const renderer={compileAsync:async()=>{},render(scene,camera){assert.ok(scene.isScene&&camera.isCamera);rendered++;},info:{memory:{},render:{calls:1}}};
  const status={hidden:false,textContent:''};
- const preview=makeLiveSetup(renderer,status,stage);
+ const preview=makeLiveSetup(renderer,status,stage,postcards,rivals);
  return {preview,status,renderer,get disposed(){return disposed;},get frames(){return frames;},get rendered(){return rendered;}};
 }
 function options(courseKey){const CFG=createRaceConfig();configureCourse(CFG,COURSES[courseKey]);return {courseKey,CFG,track:buildTrackData(COURSES[courseKey],CFG),conditions:{time:'day',weather:'clear'},LOWFX:true};}
 function car(kind){return {kind,group:new T.Group(),v:{length:4,height:1.3}};}
-test('all eight selectable cartoon vehicle IDs and nine routes pass through the live scene lifecycle',async()=>{
+test('all nine selectable cartoon vehicle IDs and nine routes pass through the live scene lifecycle',async()=>{
  const f=fixture();
  for(const course of Object.keys(COURSES)){
   f.preview.request(options(course));await f.preview.ready();
@@ -42,7 +42,7 @@ test('all eight selectable cartoon vehicle IDs and nine routes pass through the 
    assert.ok(vehicle.group.parent?.isScene);assert.equal(f.status.hidden,true);
   }
  }
- assert.equal(f.rendered,72);assert.equal(f.frames,72);
+ assert.equal(f.rendered,81);assert.equal(f.frames,81);
  await f.preview.dispose();assert.equal(f.disposed,9);
 });
 test('rapid changes keep the old scene and discard obsolete prepared worlds',async()=>{
@@ -93,4 +93,36 @@ test('selection changed during compile never publishes the stale world',async()=
  f.preview.request(options('alpine'));f.renderer.compileAsync=async()=>{};resume();await f.preview.ready();
  assert.equal(f.preview.state.course,'alpine');assert.equal(f.disposed,1);
  f.preview.render(.016,'setup');assert.equal(f.disposed,2);await f.preview.dispose();assert.equal(f.disposed,3);
+});
+
+test('circuit art draws once per world and restores the hero before drawing the menu',async()=>{
+ const vehicle=car('comet'),draws=[];
+ const canvas={dataset:{},width:420,height:236,hidden:true,
+  getContext:()=>({drawImage(){draws.push(vehicle.group.visible);}})};
+ const f=fixture(undefined,[canvas]);
+ f.preview.show(vehicle);
+ for(const course of ['lake','cape']){
+  f.preview.request(options(course));await f.preview.ready();
+  for(const page of ['setup','garage','event'])f.preview.render(.016,page);
+  assert.equal(canvas.dataset.course,course);
+  assert.equal(canvas.hidden,false);
+  assert.equal(vehicle.group.visible,true);
+ }
+ assert.deepEqual(draws,[false,false]);
+ assert.equal(f.rendered,8);
+ await f.preview.dispose();
+});
+
+test('returning from title reuses the checked main camera and detaches the menu rival',async()=>{
+ const rival=car('manta'),released=[];
+ const f=fixture(undefined,[],{load:async()=>rival,release:model=>released.push(model)});
+ f.preview.show(car('comet'));f.preview.request(options('lake'));await f.preview.ready();
+ f.preview.render(.016,'main');await Promise.resolve();
+ f.preview.render(.016,'title');
+ const rays=f.preview.state.placement.sight.rays;
+ f.preview.render(.016,'main');
+ assert.equal(f.preview.state.placement.sight.rays,rays);
+ assert.equal(rival.group.parent,null);
+ await f.preview.dispose();
+ assert.deepEqual(released,[rival]);
 });

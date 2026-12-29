@@ -254,7 +254,7 @@
   <div id="nativePreviewStatus" role="status" aria-live="polite">Preparing circuit…</div>
   <div class="nativeShade" aria-hidden="true"></div>
   <div class="nativeIdentity"><span id="nativeMaker"></span><h1 id="nativeCarName"></h1><p id="nativeSpecs"></p></div>
-  <div class="nativeCircuit"><div><h2 id="nativeTrackName"></h2><p id="nativeTrackInfo"></p></div><canvas id="nativeRoute" width="240" height="150" aria-label="Circuit layout"></canvas></div>
+  <div class="nativeCircuit"><canvas class="courseShot" width="420" height="236"></canvas><div><h2 id="nativeTrackName"></h2><p id="nativeTrackInfo"></p></div><canvas id="nativeRoute" width="240" height="150" aria-label="Circuit layout"></canvas></div>
   <header class="nativeBrand"><div class="brand">SILLY <b>RACE</b></div><strong id="nativePageTitle">RACE SETUP</strong><div class="nativeTools"><button id="nativeMenu">Menu</button><button id="nativeOptions">Options</button><button id="nativeGarage">Pick a racer</button></div></header>
   <section class="nativeDock" aria-label="Select car and circuit">
     <div class="nativeChoice" id="nativeCarChoice"><h3>YOUR RACER</h3><div><button id="nativeCarPrev" aria-label="Previous car"></button><button id="nativeCarCurrent" aria-label="Selected car"></button><button id="nativeCarNext" aria-label="Next car"></button></div></div>
@@ -262,12 +262,18 @@
     <button id="nativeConfigure">LET’S RACE! &rsaquo;</button><button id="nativeOnlineSetup">MULTIPLAYER</button>
   </section>
   <div class="nativeHints" id="nativeHints"><kbd>↑ ↓ / D-PAD</kbd> Focus / change <kbd>Enter / A</kbd> Configure <kbd>P / RB</kbd> Garage <kbd>LB</kbd> Options <kbd>Esc / B</kbd> Back</div>
-  <div class="nativeTitle"><div class="cartoonTitleBadge"><p class="cartoonEyebrow">READY • SET • FUN!</p><h1>SILLY<br><em>RACE</em></h1><i aria-hidden="true"></i></div><span id="nativeTitleCircuit"></span><button id="nativeTitleStart">PRESS START &nbsp; »</button></div>
+  <div class="nativeTitle"><h1 class="raceLogo">Silly Race</h1><span id="nativeTitleCircuit" hidden></span><button id="nativeTitleStart">PRESS START »</button></div>
   <div class="nativeMain" aria-label="Main menu">
-    <div class="cartoonMainLogo"><p class="cartoonEyebrow">CHOOSE YOUR ADVENTURE</p><h1>SILLY <em>RACE</em></h1></div><button id="nativeRace"><i aria-hidden="true">⚑</i> PLAY</button><button id="nativeOnline"><i aria-hidden="true">◎</i> ONLINE</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions"><i aria-hidden="true">⚙</i> SETTINGS</button><button id="nativeWatch" class="cartoonCompatibility">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
+    <h1 class="raceLogo">Silly Race</h1>
+    <button id="nativeRace">PLAY</button><button id="nativeOnline">ONLINE</button>
+    <button id="nativeMainOptions">SETTINGS</button>
+    <div class="shortcuts"><button id="nativeQuit" aria-label="Back to title"></button>
+    <button id="nativeCarPage">CAR <span hidden id="nativeMainCar"></span></button>
+    <button id="nativeTrackPage">CIRCUIT <span hidden id="nativeMainTrack"></span></button></div>
+    <button id="nativeWatch" class="cartoonCompatibility">WATCH DEMO</button>
   </div>
   <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><p id="nativeDetailStory"></p><div id="nativePaintChips"><span>PAINT <b id="nativePaintName">Factory</b></span><div></div></div><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure class="cartoonTrackAction"><figcaption><span>LIVE 3D PREVIEW</span><button id="nativeTrack3D">EXPLORE TRACK &rsaquo;</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div><canvas id="nativeElevation" width="500" height="38"></canvas><div class="nativeElevationLabel">ELEVATION <b id="nativeElevationRange"></b></div></aside></div><div class="cartoonDetailDock"><div id="nativeDetailStrip"></div><button id="cartoonDetailContinue">CONTINUE &nbsp; »</button></div></div>
-  <div class="nativeEvent"><span>GET READY!</span><h1>RACE SETUP</h1><div class="cartoonEventTrack"><button id="cartoonEventPrev" aria-label="Previous circuit">‹</button><div><b id="nativeEventTrack"></b><canvas id="cartoonEventRoute" width="240" height="112" aria-label="Circuit layout"></canvas></div><button id="cartoonEventNext" aria-label="Next circuit">›</button></div><p id="nativeEventCar"></p></div>
+  <div class="nativeEvent"><span>GET READY!</span><h1>RACE SETUP</h1><div class="cartoonEventTrack"><button id="cartoonEventPrev" aria-label="Previous circuit">‹</button><div><canvas class="courseShot" width="420" height="236"></canvas><b id="nativeEventTrack"></b><canvas id="cartoonEventRoute" width="240" height="112" aria-label="Circuit layout"></canvas></div><button id="cartoonEventNext" aria-label="Next circuit">›</button></div><p id="nativeEventCar"></p></div>
   <div class="nativeOptionsPanel"><span>DRIVING AND SOUND</span><h1>OPTIONS</h1><div class="nativeSettings">
     <label>Self driving <select id="nativeAssist"><option value="off">Off</option><option value="on">On</option></select></label>
     <label>Driving view <select id="nativeCam"><option value="cockpit">Cockpit</option><option value="chase">Chase</option><option value="close">Close</option></select></label>
@@ -360,7 +366,7 @@
     </div>
     <div class="setupRow">
       <label class="selectBox">Laps<select id="lapCount"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option><option>10</option></select></label>
-      <label class="selectBox" id="gridOption">Cars on the grid<select id="gridCount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+      <label class="selectBox" id="gridOption">Racers<select id="gridCount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
       <label class="selectBox" id="opponents">Rivals<select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Expert</option></select></label>
       <fieldset class="cartoonCompatibility"><legend>Weather</legend>
         <label><input type="radio" name="weather" value="clear" checked><svg><use href="#sun"/></svg>Clear</label>

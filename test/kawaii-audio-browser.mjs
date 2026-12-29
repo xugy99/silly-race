@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {cartoonRacerNames} from '../src/vehicles/cartoon-names.mjs';
 
 import {spawn} from 'node:child_process';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
@@ -34,14 +35,32 @@ try{
  await click('nativeMenu');
  await wait("__game.kawaiiAudio.loaded===14");
  await shot('02-main');
+ await click('nativeMainOptions');await shot('options');
+ await click('nativeGraphicsPage');await shot('graphics');
+ await click('nativeGraphicsBack');await click('nativeOptionsBack');
+ await click('nativeTrackPage');await shot('circuit');
+ assert.equal(await ev("document.querySelectorAll('#nativeDetailStrip button').length"),9);
+ await click('nativeMenu');
  await click('nativeQuit');await shot('01-title');
  await click('nativeTitleStart');await click('nativeCarPage');await shot('03-choose-car');
  assert.equal(await ev("document.querySelectorAll('#nativeDetailStrip button[aria-pressed=true]').length"),1);
+ assert.equal(await ev("document.querySelectorAll('#nativeDetailStrip .racerBadge').length"),9);
+ const heroNames=Object.values(cartoonRacerNames);
+ const garageText=await ev("document.getElementById('nativeDetailStrip').innerText");
+ for(const name of heroNames) assert.ok(garageText.toLowerCase().includes(name.toLowerCase()),name);
+ assert.doesNotMatch(garageText,/\p{Script=Han}/u);
+ assert.equal(await ev("document.getElementById('nativeDetailTitle').textContent"),cartoonRacerNames.comet.toUpperCase());
+
  await click('cartoonDetailContinue');await shot('04-race-setup');
  await click('nativeOnlineSetup');await wait("!document.getElementById('onlinePanel').classList.contains('hidden')");await shot('05-online-connect');
+ const onlineNames=await ev("Array.from(document.getElementById('netCar').options).map(o=>o.textContent)");
+ for(const name of heroNames) assert.ok(onlineNames.includes(name),name);
+ assert.doesNotMatch(onlineNames.join(' '),/\p{Script=Han}/u);
  await click('netClose');await wait("document.getElementById('onlinePanel').classList.contains('hidden')");
  const before=await ev('__game.kawaiiAudio.sampled');
- await click('nativeConfigure');await shot('06-race-rules');await choose('gridCount','8');await click('startbtn');
+ await click('nativeConfigure');await shot('06-race-rules');
+ assert.equal(await ev("document.querySelector('.cartoonEventTrack .courseShot:not([hidden])')?.dataset.course"),'lake');
+ await choose('gridCount','8');await click('startbtn');
  await wait("__game.mode==='racing' && document.getElementById('countnum').classList.contains('hidden')");
  const after=await ev('__game.kawaiiAudio');
  assert.equal(after.loaded,14);assert.ok(after.sampled>=before+4,JSON.stringify({before,after}));

@@ -30,7 +30,7 @@ export const tour={
     shot('rose','low',24,.84,1.12,['mazda6','polo2009']),
     shot('mazda6','trackside',92,.74,1.21,['rose','rose','polo2009']),
     shot('polo2009','sweep',187,.82,1.2,['manta','mazda6']),
-    shot('manta','wheel',187,.55,1.25,[],'','impact')
+    shot('pelican','wheel',187,.55,1.25,[],'','impact')
   ],
   mesa:[
     shot('abyss','overhead',31,.95,1.17,['polo2009','rose']),

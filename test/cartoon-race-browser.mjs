@@ -13,7 +13,7 @@ const chrome=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
  '--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'
 ],{stdio:'ignore'});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const roster=['comet','manta','rose','ember','abyss','star','polo2009','mazda6'];
+const roster=['comet','manta','rose','ember','abyss','star','polo2009','mazda6','pelican'];
 const courses=(process.env.CARTOON_COURSES||'lake').split(',');
 const hero=process.env.CARTOON_CAR||'comet',grid=Number(process.env.CARTOON_GRID||8);
 try{
@@ -76,13 +76,22 @@ try{
    continue;
   }
   await shot(course+'-'+car+'-setup');
+  if(car==='pelican'){
+   await ev("document.getElementById('nativeGarage').click()");
+   await wait("document.getElementById('menu').dataset.page==='garage'");
+   await sleep(500);await shot(course+'-'+car+'-garage');
+  }
   const garageMs=performance.now()-start;await ev('__game.start()');await wait("__game.mode==='racing'");
   await ev('__game.autopilot(true);__game.setCamera("chase")');
   await sleep(3500);await shot(course+'-'+car+'-race');
   assert.equal(await ev('__game.ai.length'),grid-1);
-  if(grid===8)assert.deepEqual((await ev('[__game.vehicle.kind,...__game.ai.map(a=>a.kind)]')).sort(),roster.slice().sort());
-  const result=await ev('({vehicle:__game.vehicle,art:__game.vehicleArt,speed:__game.speed,settings:__game.settings,ai:__game.ai.map(a=>({kind:a.kind,art:a.art})),fps:__game.player.fps,stats:__game.vehicleVisibleStats,wheels:__game.vehicleGroup.getObjectByName("Export_WheelML")?6:4,pickups:__game.itemPickups})');
-  assert.ok(result.speed>0);assert.equal(result.wheels,car==='star'?6:4);
+  if(grid===8){
+   const lineup=await ev('[__game.vehicle.kind,...__game.ai.map(a=>a.kind)]');
+   assert.equal(new Set(lineup).size,8);assert.ok(lineup.every(k=>roster.includes(k)));
+  }
+  const result=await ev('({vehicle:__game.vehicle,art:__game.vehicleArt,speed:__game.speed,settings:__game.settings,ai:__game.ai.map(a=>({kind:a.kind,art:a.art})),fps:__game.player.fps,stats:__game.vehicleVisibleStats,wheels:__game.vehicleWheelCount,pickups:__game.itemPickups})');
+  assert.ok(result.speed>0);assert.equal(result.wheels,car==='pelican'?2:car==='star'?6:4);
+  if(car==='pelican')assert.ok(await ev('Number.isFinite(__game.player.bike?.angle) && Math.abs(__game.player.bike.angle-.52)>1'));
   console.log('CARTOON_RACE_PASS',course,car,JSON.stringify({garageMs:Math.round(garageMs),...result}));
   if(process.env.CARTOON_COCKPIT==='1'){await ev('__game.setCamera("cockpit")');await sleep(800);await shot(course+'-'+car+'-cockpit');}
   if(process.env.CARTOON_LAP==='1'){

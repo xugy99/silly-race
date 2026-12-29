@@ -33,7 +33,7 @@ const paints = {
   polo2009:'Polo China 2009 OEM silver metallic', mazda6:'25H Silver Contrail Metallic',
 };
 
-for (const kind of cartoonVehicleKeys) {
+for (const kind of cartoonVehicleKeys.filter(key=>key!=='pelican')) {
   test(kind+' keeps its rig, original paint and maps under the Web finish', () => {
     const car = sample(kind);
     const map = new Texture();

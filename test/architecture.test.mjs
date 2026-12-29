@@ -38,7 +38,7 @@ test('vehicle catalog keeps all models and restores asphalt tuning after snow', 
   const vehicles = createVehicleCatalog();
   const kinds = Object.keys(DATA);
   assert.deepEqual(new Set(Object.keys(vehicles)), new Set(kinds));
-  assert.deepEqual(BASE_VEHICLE_ORDER,['comet','manta','rose','ember','abyss','star','polo2009','mazda6']);
+  assert.deepEqual(BASE_VEHICLE_ORDER,['comet','manta','rose','ember','abyss','star','polo2009','mazda6','pelican']);
   assert.equal(vehicles.f1.label, 'F1 Prototype');
   assert.equal(vehicles.puma.label, 'Ford Puma Rally1');
   assert.ok(Math.abs(vehicles.puma.wheelRZ-vehicles.puma.wheelFZ-DATA.puma.base)<1e-6);

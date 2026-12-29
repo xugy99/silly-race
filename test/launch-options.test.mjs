@@ -22,7 +22,7 @@ test('old driving modes, weather, photoreal intro and removed cars cannot be act
    assert.equal(o.mode,'fun');assert.equal(o.engine,'arcade');assert.equal(o.time,'day');assert.equal(o.weather,'clear');assert.equal(o.car,'comet');assert.equal(o.demo,false);assert.equal(o.blur,true);assert.equal(o.setup,'auto');
  }
  for(const car of cartoonVehicleKeys)assert.equal(readLaunchOptions('?car='+car).car,car);
- for(const car of ['puma','skoda','golf','truck','van','f1','rally','pelican','duck'])assert.equal(readLaunchOptions('?car='+car).car,'comet');
+ for(const car of ['puma','skoda','golf','truck','van','f1','rally','duck'])assert.equal(readLaunchOptions('?car='+car).car,'comet');
 });
 test('embedded reel tooling accepts only cartoon roster and the fixed day profile',()=>{
  const o=readLaunchOptions('?reel=1',{embedded:true});assert.equal(o.reel,true);assert.equal(o.time,'day');assert.equal(o.car,'comet');

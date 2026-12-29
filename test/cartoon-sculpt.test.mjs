@@ -38,7 +38,7 @@ function axle(car,x,y,z) {
   return spinner;
 }
 
-for(const kind of cartoonVehicleKeys) {
+for(const kind of cartoonVehicleKeys.filter(key=>key!=='pelican')) {
   test(kind+' restores player body positions in the cockpit and leaves the source untouched',()=>{
     const {car,panel}=sample(kind,false);
     const dash=car.interior[0].children[0].geometry;

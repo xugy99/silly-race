@@ -1,26 +1,35 @@
+import {icon,racerBadge} from './menu-art.js';
 import {createMultiplayer,validateServerEndpoint} from '../net/multiplayer.mjs';
 const $=id=>document.getElementById(id);
 export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHandoff,onResults,onItem}){
  const panel=document.createElement('section');panel.id='onlinePanel';panel.className='onlinePanel hidden';panel.setAttribute('aria-label','Multiplayer');
- panel.innerHTML=`<header><div><small>SILLY RACE / ONLINE</small><h1>FRIENDS <em>RACE</em></h1></div><button id="netClose">BACK</button></header>
- <div id="netConnect"><h2>Friends race</h2><p>Private password-protected race · 8 drivers + 8 spectators</p>
+ panel.innerHTML=`<header><div><small>SILLY RACE / ONLINE</small><h1>ONLINE / FRIENDS RACE</h1></div><button id="netClose">BACK</button></header>
+ <div id="netConnect"><h2>${icon('people')} Friends race</h2><p>Private password-protected race · 8 drivers + 8 spectators</p>
  <label>SERVER <input id="netEndpoint" type="url" placeholder="wss://server.example/ws"></label>
- <label>YOUR NAME <input id="netNick" maxlength="24" autocomplete="nickname"></label>
+ <label>NICKNAME <input id="netNick" maxlength="24" placeholder="Enter nickname" autocomplete="nickname"></label>
  <label>ROOM NAME <input id="netName" maxlength="40" placeholder="New room"></label>
  <label>ROOM CODE <input id="netCode" maxlength="16" placeholder="Join an existing room"></label>
- <label>PASSWORD <input id="netPassword" type="password" minlength="4" maxlength="64" autocomplete="off"></label>
+ <label>PASSWORD <input placeholder="Room password" id="netPassword" type="password" minlength="4" maxlength="64" autocomplete="off"></label>
  <details id="netOwnerAccess"><summary>OWNER ACCESS · CREATE ONLY</summary><label>OWNER CREATION KEY <input id="netCreatorKey" type="password" maxlength="128" autocomplete="off" placeholder="Only the server owner needs this"></label></details>
- <div class="onlineActions"><button id="netJoin">JOIN RACE »</button><button id="netWatch">SPECTATE</button><button id="netCreate">CREATE ROOM (OWNER)</button></div></div>
+ <div class="onlineActions"><button id="netJoin">${icon('paw')} JOIN RACE »</button><button id="netWatch">${icon('eye')} SPECTATE</button><button id="netCreate">${icon('plus')} CREATE ROOM (OWNER)</button></div></div>
  <div id="netLobby" hidden><section class="onlineRosterCard"><h2 id="netRoom"></h2><p id="netPhase"></p><div class="onlineReadiness"><progress id="netReadyProgress" max="1" value="0"></progress><span id="netReadyCount"></span></div><div id="netPlayers" class="onlinePlayers"></div></section><section class="onlineRulesCard"><h2>RACE SETUP</h2>
- <div class="onlineConfig"><label>CAR <select id="netCar"></select></label><label>CIRCUIT <select id="netTrack"></select></label>
+ <div class="onlineConfig"><label><span id="netPortrait"></span><select aria-label="Car" id="netCar"></select></label><label><canvas class="courseShot" width="420" height="236" hidden></canvas><select aria-label="Circuit" id="netTrack"></select></label>
  <label class="cartoonCompatibility">DRIVING <select id="netMode"><option>fun</option></select></label>
  <label>LAPS <select id="netLaps"></select></label><label>GRID <select id="netGrid"></select></label>
  <label>DIFFICULTY <select id="netDifficulty"><option>Easy</option><option>Normal</option><option>Hard</option><option>Expert</option></select></label>
  <label class="cartoonCompatibility">TIME <select id="netTime"><option>day</option></select></label><label class="cartoonCompatibility">WEATHER <select id="netWeather"><option>clear</option></select></label>
  <label><input type="checkbox" id="netItems"> POWER-UPS</label><label><input type="checkbox" id="netAssist"> DRIVE ASSIST</label><label><input type="checkbox" id="netSpectate"> SPECTATORS</label></div>
- <div class="onlineActions"><button id="netReady">READY</button><button id="netStart">START RACE</button><button id="netCopy">COPY ROOM LINK</button><button id="netLeave">LEAVE</button></div></section></div>
+ <div class="onlineActions"><button id="netReady">READY</button><button id="netStart">${icon('flag')}START RACE</button><button id="netCopy">COPY ROOM LINK</button><button id="netLeave">${icon('back')}LEAVE</button></div></section></div>
+ <section id="netWaiting" hidden><div>${icon('flag')} ${icon('flag')}</div><small></small><h2>Waiting for drivers</h2><progress></progress><strong></strong></section>
  <div id="netStatus" role="status"></div>`;
  document.body.append(panel);
+ for(const [id,symbol] of Object.entries({netLaps:'flag',netGrid:'people',netDifficulty:'speed',netItems:'power',netAssist:'gear',netSpectate:'eye'})){
+   const field=$(id);
+   field.parentNode.insertAdjacentHTML(field.type==='checkbox'?'beforeend':'afterbegin',icon(symbol));
+ }
+ panel.querySelectorAll('#netConnect>label').forEach((label,i)=>{
+   label.insertAdjacentHTML('afterbegin',icon(['server','people','flag','power','key'][i]));
+ });
  const opts=(id,entries)=>{for(const [value,label] of entries){const o=new Option(label,value);$(id).append(o);}};
  opts('netCar',Object.entries(vehicles).map(([k,v])=>[k,v.label]));opts('netTrack',Object.entries(courses).map(([k,v])=>[k,v.name]));opts('netLaps',[1,2,3,4,5,8,10].map(v=>[v,v]));opts('netGrid',Array.from({length:7},(_,i)=>[i+2,i+2]));
  const controlIds={Track:'netTrack',Mode:'netMode',Laps:'netLaps',Grid:'netGrid',Difficulty:'netDifficulty',Time:'netTime',Weather:'netWeather',Items:'netItems',Assist:'netAssist',Spectate:'netSpectate'};
@@ -37,13 +46,33 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
    const players=e.members.filter(m=>m.role==='player'),ready=players.filter(m=>m.online&&(m.ready||m.loaded)).length;
    $('netReadyProgress').max=Math.max(1,players.length);$('netReadyProgress').value=ready;$('netReadyCount').textContent=ready+' / '+players.length+' READY';
    panel.dataset.phase=e.phase;
-   $('netPlayers').replaceChildren(...e.members.map(m=>{const d=document.createElement('div'),name=document.createElement('strong'),car=document.createElement('small'),badge=document.createElement('span');name.textContent=m.nick+(m.id===e.host?' · HOST':'');car.textContent=m.role==='spectator'?'WATCHING':(vehicles[m.car]?.label??m.car.toUpperCase());badge.textContent=!m.online?'OFFLINE':m.loaded?'LOADED':m.ready?'READY':'WAITING';badge.dataset.state=badge.textContent.toLowerCase();d.append(name,car,badge);return d;}));
+   panel.querySelector('header h1').textContent='ROOM LOBBY';
+   const wait=$('netWaiting'),loaded=players.filter(m=>m.online&&m.loaded).length;
+   wait.hidden=e.phase!=='preparing';
+   wait.querySelector('small').textContent='ROOM CODE · '+e.room;
+   wait.querySelector('progress').max=Math.max(1,players.length);
+   wait.querySelector('progress').value=loaded;
+   wait.querySelector('strong').textContent=loaded+' / '+players.length+' LOADED';
+   const shot=panel.querySelector('.courseShot'),source=document.querySelector('.nativeCircuit .courseShot');
+   if(source.dataset.course===e.config.track&&shot.dataset.course!==e.config.track){
+     shot.getContext('2d').drawImage(source,0,0);
+     shot.dataset.course=e.config.track;
+   }
+   shot.hidden=shot.dataset.course!==e.config.track;
+   const portrait=$('netPortrait');
+   if(portrait.dataset.car!==me?.car){
+     portrait.dataset.car=me?.car??'';
+     portrait.innerHTML=vehicles[me?.car]?racerBadge(me.car):icon('eye');
+   }
+   $('netPlayers').replaceChildren(...e.members.map(m=>{const d=document.createElement('div'),name=document.createElement('strong'),car=document.createElement('small'),badge=document.createElement('span');name.textContent=m.nick+(m.id===e.host?' · HOST':'');car.textContent=m.role==='spectator'?'WATCHING':(vehicles[m.car]?.label??m.car.toUpperCase());badge.textContent=!m.online?'OFFLINE':m.loaded?'LOADED':m.ready?'READY':'WAITING';badge.dataset.state=badge.textContent.toLowerCase();d.insertAdjacentHTML('afterbegin',m.role==='spectator'?icon('eye'):vehicles[m.car]?racerBadge(m.car):icon('people'));
+     if(m.id===e.host)d.classList.add('roomHost');
+     d.append(name,car,badge);return d;}));
    if(lobby){for(let i=players.length;i<e.config.grid;i++){const d=document.createElement('div'),name=document.createElement('strong'),badge=document.createElement('span');d.className='onlineAISlot';name.textContent='AI SLOT '+(i-players.length+1);badge.textContent='OPEN';badge.dataset.state='ai';d.append(name,badge);$('netPlayers').append(d);}}
    for(const id of Object.values(controlIds))$(id).disabled=!host||!lobby;
    $('netCar').disabled=!lobby||me?.role!=='player';if(me?.car)$('netCar').value=me.car;
    $('netReady').disabled=!lobby||me?.role!=='player';$('netReady').textContent=me?.ready?'NOT READY':'READY';
    $('netStart').disabled=!lobby||!host||e.members.filter(m=>m.role==='player').length<2||!e.members.filter(m=>m.role==='player').every(m=>m.ready&&m.online);
-   if(['preparing','countdown','racing'].includes(e.phase)&&!loading){loading=true;onRoom(e,session,me).catch(err=>{loadError=true;setStatus(err.message);});}
+   if(['preparing','countdown','racing'].includes(e.phase)&&!loading){loading=true;onRoom(e,session,me).catch(err=>{loadError=true;$('netWaiting').hidden=true;setStatus(err.message);});}
    if(e.phase==='lobby'&&loading){setStatus('Preparation ended; return to the garage to retry.');}
    if(e.phase==='results'&&priorPhase!=='results')onResults(e);priorPhase=e.phase;
   }else if(e.type==='error'||e.type==='status'){setStatus(e.message);if(e.type==='error'&&e.message.includes('resume token'))sessionStorage.removeItem('octane.online');}

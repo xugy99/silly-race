@@ -107,7 +107,7 @@ obstacles in the track or hiding signs/visibility behind scenery.
 - On Polo and Mazda, look for a clear break between the silver doors, blue
   glass and dark tires. Keep the lamp shapes and badges legible. Check the
   change in brake lights when pressing and releasing the brake.
-- Compare all eight vehicles in setup, chase, close and cockpit views.
+- Compare all nine vehicles in setup, chase, close and cockpit views.
   Check the setup camera after automatic framing. For a fair comparison,
   also capture the new body from the previous camera position and angle.
 - Keep the source meshes and shared dimensions intact. The Web display
@@ -212,10 +212,36 @@ physics; do not use generated scenes as production background textures.
 - The generated mockups are local design references in .cartoon-review;
   they are not in-game screenshots or shipping vehicle art.
 
-Validation: 310 Web unit tests, static build, menu-to-race WebAudio browser
+### Reviewing the live menus
+
+The title uses a front view and the main menu looks over the rear wing.
+A single low-detail rival appears in these two views. It uses the track pose
+and stays separate from the race grid. Parked shadows refresh when the
+composition changes. The garage fits the projected car inside the space above the nine cards.
+Check tire contact and clearance around the wing when switching models.
+The small badges are original vector illustrations. Keep private models
+and captures out of the repository and release package.
+
+The track picture comes from a separate draw of the active preview world
+with the car hidden. The map uses the actual route, rotated to fit the card.
+The lobby only shows the picture when its track matches the loaded preview.
+During preparation, count loaded drivers separately from local asset progress.
+
+Validation: Web unit tests, static build, menu-to-race WebAudio browser
 smoke, and local two-human plus spectator browser flow passed (five spectator
 cameras). Run the UI-specific multiplayer smoke with `OCTANE_UI_ONLY=1` and
 `OCTANE_GRID=2`. The current legacy Go server fills AI seats using its historic
 vehicle roster, which includes cars excluded from this edition. A mixed
 human/AI cartoon room needs a versioned cartoon-specific server roster;
 the client now reports an incompatible roster rather than silently stalling.
+
+### English presentation
+
+Use English throughout the Web edition's built-in interface. The six hero
+racer display names are Flame Tiger, Sonic Leopard, Crimson Mirage,
+Thunderwing, Frost Phantom and Starfall. Define them in
+`src/vehicles/cartoon-names.mjs` and reuse them across the garage, race HUD
+and online lobby. Do not change the stable vehicle IDs or authentic model
+badges and credits. Player-chosen names are not restricted by UI language.
+
+Pelican Sprint is the ninth selectable racer: a procedural teal-and-gold bicycle with a cream-feathered rider, animated pedals/lean, rounded toy-enamel frame and expressive eyes. Preserve the original bicycle contact points and physics. Race grids still have at most eight entrants.

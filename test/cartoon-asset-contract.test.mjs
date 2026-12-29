@@ -13,8 +13,8 @@ function meta(name){
    return {d,triangles:d.meshes.flatMap(m=>m.primitives).reduce((sum,p)=>sum+(p.indices!==undefined?d.accessors[p.indices].count:d.accessors[p.attributes.POSITION].count)/3,0),size:statSync(path).size};
  }finally{closeSync(fd);}
 }
-test('cartoon Web build contains exactly eight approved roster models and six compact rival assets',()=>{
- assert.deepEqual(cartoonVehicleKeys,['comet','manta','rose','ember','abyss','star','polo2009','mazda6']);
+test('cartoon Web build contains exactly nine approved roster models and six compact rival assets',()=>{
+ assert.deepEqual(cartoonVehicleKeys,['comet','manta','rose','ember','abyss','star','polo2009','mazda6','pelican']);
  const files=cartoonVehicleFiles();assert.equal(new Set(files).size,files.length);
  for(const file of files)assert.ok(statSync(new URL(file,root)).size>0,file);
  assert.ok(!files.some(f=>/mclaren|puma|skoda|polo\.glb|f1|golf|van|truck/.test(f)));

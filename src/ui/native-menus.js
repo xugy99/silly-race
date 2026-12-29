@@ -1,3 +1,4 @@
+import {icon,racerBadge} from './menu-art.js';
 // UE SetupPage / Event / CarPage / TrackPage themes and navigation.
 // Engine-specific rendering stays with its owning subsystem.
 import {nativeCircuitFacts} from "./native-circuit-facts.mjs";
@@ -6,19 +7,26 @@ import { menuShortcut } from '../race/controller-actions.mjs';
 import { navigateControls } from './controller-navigation.mjs';
 const $=id=>document.getElementById(id);
 
-const makers={rose:'绯光炫影',ember:'玄霆赤羽',abyss:'寒渊潜影',star:'星陨无痕',mazda6:'FAW MAZDA / 2008',polo2009:'SHANGHAI VOLKSWAGEN / 2009',golf:'VOLKSWAGEN / MK8',polo:'VOLKSWAGEN',skoda:'ŠKODA',puma:'FORD',mclaren:'McLAREN',ferrari:'FERRARI',f1:'FORMULA RACING',comet:'COMET',manta:'MANTA',duck:'DUCK',pelican:'PELICAN',van:'VAN',truck:'TRUCK'};
+const makers={rose:'PIG RACERS',ember:'PIG RACERS',abyss:'PIG RACERS',star:'PIG RACERS',mazda6:'FAW MAZDA / 2008',polo2009:'SHANGHAI VOLKSWAGEN / 2009',golf:'VOLKSWAGEN / MK8',polo:'VOLKSWAGEN',skoda:'ŠKODA',puma:'FORD',mclaren:'McLAREN',ferrari:'FERRARI',f1:'FORMULA RACING',comet:'PIG RACERS',manta:'PIG RACERS',duck:'DUCK',pelican:'PELICAN',van:'VAN',truck:'TRUCK'};
 const drive={mazda6:'FWD',polo2009:'FWD',golf:'FWD',polo:'AWD',puma:'AWD',skoda:'AWD',mclaren:'RWD',ferrari:'RWD',f1:'RWD'};
 function route(canvas,facts){
-  const c=canvas.getContext('2d'),points=facts.map;
+  const c=canvas.getContext('2d');
+  const span=i=>Math.max(...facts.map.map(p=>p[i]))-Math.min(...facts.map.map(p=>p[i]));
+  const orient=span(1)>span(0)?([x,z])=>[z,-x]:p=>p;
+  const points=facts.map.map(orient);
   const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),x0=Math.min(...xs),z0=Math.min(...zs),w=Math.max(...xs)-x0,h=Math.max(...zs)-z0;
   const scale=Math.min((canvas.width-32)/Math.max(1,w),(canvas.height-24)/Math.max(1,h));
   const p=v=>[(canvas.width-w*scale)/2+(v[0]-x0)*scale,(canvas.height-h*scale)/2+(v[1]-z0)*scale];
-  c.clearRect(0,0,canvas.width,canvas.height);c.beginPath();points.forEach((v,i)=>i?c.lineTo(...p(v)):c.moveTo(...p(v)));c.closePath();c.lineJoin='round';c.lineCap='round';c.strokeStyle='#132957';c.lineWidth=10;c.stroke();c.strokeStyle='#fff7cb';c.lineWidth=6;c.stroke();c.beginPath();c.arc(...p(facts.start),6,0,Math.PI*2);c.fillStyle='#ff8000';c.fill();
+  c.clearRect(0,0,canvas.width,canvas.height);c.beginPath();points.forEach((v,i)=>i?c.lineTo(...p(v)):c.moveTo(...p(v)));c.closePath();c.lineJoin='round';c.lineCap='round';c.strokeStyle='#132957';c.lineWidth=canvas.width/18;c.stroke();c.strokeStyle='#fff7cb';c.lineWidth=canvas.width/31;c.stroke();c.beginPath();c.arc(...p(orient(facts.start)),9,0,Math.PI*2);c.fillStyle='#ec102d';c.fill();c.lineWidth=3;c.strokeStyle='white';c.stroke();
 }
 export function makeNativeMenus(callbacks){
   const menu=$('menu');
+  for(const [id,name] of Object.entries({nativeTitleStart:'paw',nativeRace:'flag',nativeOnline:'people',nativeMainOptions:'gear',nativeQuit:'back',nativeOnlineSetup:'people'})){
+    $(id).insertAdjacentHTML('afterbegin',icon(name));
+  }
+  $('startbtn').innerHTML=icon('flag')+' START RACE '+icon('flag');
   let selected=0,previous='setup',page='setup',paintIndex=0;
-  const labels={title:'TITLE',graphics:'GRAPHICS',setup:'RACE SETUP',main:'MAIN MENU',garage:'CHOOSE CAR',track:'CHOOSE CIRCUIT',track3d:'3D TRACK + CAR',event:'CONFIGURE RACE',options:'OPTIONS'};
+  const labels={title:'TITLE',graphics:'GRAPHICS',setup:'RACE SETUP',main:'MAIN MENU',garage:'SELECT CAR',track:'CHOOSE CIRCUIT',track3d:'3D TRACK + CAR',event:'RACE SETUP',options:'OPTIONS'};
   function show(next){
     if(next==='options'&&page!=='graphics')previous=page;
     page=next;menu.dataset.page=next;$('nativePageTitle').textContent=labels[next];
@@ -51,6 +59,7 @@ export function makeNativeMenus(callbacks){
     for(const [id,k] of [['nativeCarPrev',neighbor(carKeys,car,-1)],['nativeCarCurrent',car],['nativeCarNext',neighbor(carKeys,car,1)]])$(id).textContent=carLabel(k);
     for(const [id,k] of [['nativeTrackPrev',neighbor(courseKeys,course,-1)],['nativeTrackCurrent',course],['nativeTrackNext',neighbor(courseKeys,course,1)]])$(id).textContent=courses[k].name;
     const facts=nativeCircuitFacts(track);
+    for(const canvas of menu.querySelectorAll('.courseShot'))canvas.hidden=canvas.dataset.course!==course;
     route($('nativeRoute'),facts);
     route($('nativeDetailRoute'),facts);
     route($('cartoonEventRoute'),facts);
@@ -59,13 +68,15 @@ export function makeNativeMenus(callbacks){
     $('nativeDetailStory').textContent=page==='track'?trackInfo.story:carInfo.story;
 
     const details=[['POWER',v.kw,'kW'],['MASS',v.mass,'kg'],['POWER PER TONNE',Math.round(v.kw*1000/v.mass),'kW'],['TOP SPEED',Math.round(v.top*3.6),'km/h'],['GEARS',carInfo.gears??'—','']];
-    $('nativeCarFacts').replaceChildren(...details.map(([name,value,unit])=>{const el=document.createElement('div');el.innerHTML='<span>'+name+'</span><strong>'+value+' <small>'+unit+'</small></strong>';if(['POWER','MASS','TOP SPEED'].includes(name)){const meter=document.createElement('i');meter.className='cartoonStatMeter';meter.style.setProperty('--value',Math.min(100,Math.max(8,100*Number(value)/({POWER:400,MASS:1800,'TOP SPEED':350}[name])))+'%');el.append(meter);}return el;}));
+    $('nativeCarFacts').replaceChildren(...details.map(([name,value,unit])=>{const el=document.createElement('div');el.innerHTML='<span>'+name+'</span><strong>'+value+' <small>'+unit+'</small></strong>';if(['POWER','MASS','TOP SPEED'].includes(name)){el.insertAdjacentHTML('afterbegin',icon(({POWER:'power',MASS:'mass','TOP SPEED':'speed'})[name]));const meter=document.createElement('i');meter.className='cartoonStatMeter';meter.style.setProperty('--value',Math.min(100,Math.max(8,100*Number(value)/({POWER:400,MASS:1800,'TOP SPEED':350}[name])))+'%');el.append(meter);}return el;}));
     const driveLine=document.createElement('p');driveLine.textContent=(carInfo.drive||'').toUpperCase();driveLine.className='nativeDriveLine';$('nativeCarFacts').append(driveLine);
     $('nativeTrackFacts').replaceChildren(...[['LAP LENGTH',(facts.length/1000).toFixed(2)+' km'],['CORNERS',facts.corners],['LONGEST STRAIGHT',Math.round(facts.straight).toLocaleString('en-US')+' m'],['CLIMB PER LAP',Math.round(facts.climb)+' m']].map(([name,value])=>{const el=document.createElement('div');el.innerHTML='<span>'+name+'</span><strong>'+value+'</strong>';return el;}));
     const heights=facts.elevation,lo=facts.minZ,hi=facts.maxZ,chart=$('nativeElevation'),ctx=chart.getContext('2d');
     ctx.clearRect(0,0,chart.width,chart.height);ctx.beginPath();heights.forEach((h,i)=>{const x=i/(heights.length-1)*chart.width,y=chart.height-3-(h-lo)/Math.max(1,hi-lo)*(chart.height-6);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.strokeStyle='#ff8000';ctx.lineWidth=3;ctx.stroke();$('nativeElevationRange').textContent=(hi-lo).toFixed(1)+' m';
     const strip=$('nativeDetailStrip'),keys=page==='track'?courseKeys:carKeys;
-    strip.replaceChildren(...keys.map(k=>{const button=document.createElement('button');button.textContent=page==='track'?courses[k].name:carLabel(k);button.dataset.choice=k;button.setAttribute('aria-pressed',String(k===(page==='track'?course:car)));const sub=document.createElement('small');sub.textContent=page==='track'?nativeCourses[k]?.surface:nativeCars[k]?.class??'Road';button.append(sub);button.classList.toggle('active',k===(page==='track'?course:car));button.onclick=()=>page==='track'?callbacks.selectTrack(k):callbacks.selectCar(k);return button;}));
+    strip.replaceChildren(...keys.map(k=>{const button=document.createElement('button');button.textContent=page==='track'?courses[k].name:carLabel(k);button.dataset.choice=k;button.setAttribute('aria-pressed',String(k===(page==='track'?course:car)));const sub=document.createElement('small');sub.textContent=page==='track'?nativeCourses[k]?.surface:nativeCars[k]?.class??'Road';button.append(sub);
+      if(page==='garage')button.insertAdjacentHTML('afterbegin',racerBadge(k));
+      button.classList.toggle('active',k===(page==='track'?course:car));button.onclick=()=>page==='track'?callbacks.selectTrack(k):callbacks.selectCar(k);return button;}));
 
     $('nativePaintChips').classList.toggle('hidden',v.fixedPaint===true||callbacks.paintDisabled(car));
     $('nativeRallyAutoRow').classList.toggle('hidden',!$('pumaSetupOption').classList.contains('hidden'));

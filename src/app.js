@@ -412,6 +412,20 @@ function releaseCar(car){
   }
 }
 
+// A single optional LOD, independent of the selected car and race roster.
+async function loadMenuRival(kind){
+  const rival=buildCar(null,VEHICLES,paintFor(kind),kind,{});
+  try{
+    const fit=await importedCars[kind]();
+    await fit(rival,renderer.capabilities.getMaxAnisotropy(),undefined,true);
+    cartoonizeVehicle(rival);
+    return rival;
+  }catch(error){
+    releaseCar(rival);
+    throw error;
+  }
+}
+
 async function showGarageCar(){
   const kind=selKind, load=importedCars[kind], opening=loading.active;
   playerV=VEHICLES[kind];
@@ -1181,9 +1195,9 @@ function bindOnline(){
   onlineMenu=multiplayerMenu({vehicles:Object.fromEntries(VEHICLE_ORDER.map(k=>[k,VEHICLES[k]])),courses:COURSES,current,onRoom:prepareOnline,onContact:applyOnlineContact,onHandoff:applyHandoff,onResults:onlineResults,onItem:e=>{if(onlineRace&&itemSystem)itemSystem.applyNetworkEvent(e,id=>id===onlineRace.local.id?player:ais.find(a=>a.onlineID===id));}});
   for(const id of ['nativeOnline','nativeOnlineSetup'])$(id).onclick=()=>onlineMenu.open();
   onlineBar=document.createElement('div');onlineBar.className='onlineRaceBar hidden';
-  onlineBar.innerHTML='<span id="onlineRaceStatus"></span> <span id="spectatorStats" hidden></span> <select id="onlineTarget" aria-label="Spectate driver" hidden></select> <select id="onlineView" aria-label="Spectator camera" hidden><option>chase</option><option>cockpit</option><option>close</option><option>trackside</option><option>free</option></select> <select id="onlineQuick" aria-label="Quick message"><option value="">QUICK MESSAGE</option><option value="ready">Ready!</option><option value="nice">Nice driving!</option><option value="thanks">Thanks</option><option value="sorry">Sorry</option><option value="gg">GG</option></select> <button id="onlineQuitRace">LEAVE</button>';
+  onlineBar.innerHTML='<span id="onlineRaceStatus"></span> <span id="spectatorStats" hidden></span> <b class="watchLabel">DRIVER</b> <select id="onlineTarget" aria-label="Spectate driver" hidden></select> <b class="watchLabel">CAMERA</b> <select id="onlineView" aria-label="Spectator camera" hidden><option>chase</option><option>cockpit</option><option>close</option><option>trackside</option><option>free</option></select> <select id="onlineQuick" aria-label="Quick message"><option value="">QUICK MESSAGE</option><option value="ready">Ready!</option><option value="nice">Nice driving!</option><option value="thanks">Thanks</option><option value="sorry">Sorry</option><option value="gg">GG</option></select> <button id="onlineQuitRace">LEAVE</button>';
   document.body.append(onlineBar);
-  const spectatorBanner=document.createElement('div');spectatorBanner.className='cartoonSpectatorBanner';spectatorBanner.textContent='SILLY RACE · SPECTATING';document.body.append(spectatorBanner);
+  const spectatorBanner=document.createElement('div');spectatorBanner.className='cartoonSpectatorBanner';spectatorBanner.textContent='SPECTATING';document.body.append(spectatorBanner);
   $('onlineQuitRace').onclick=backToGarage;
   $('onlineQuick').onchange=e=>{if(e.target.value){onlineRace?.session.send({type:'quick',message:e.target.value});e.target.value='';e.target.blur();}};
   $('onlineTarget').onchange=()=>{onlineSubject=null;onlineCamera=null;};
@@ -1327,7 +1341,7 @@ async function boot() {
   }else{
     loading.report(15,'Lighting the garage');
     showroom=await makeShowroom(renderer,scene.environment,LOWFX);
-    liveSetup=makeLiveSetup(renderer,document.getElementById('nativePreviewStatus'),carStage);
+    liveSetup=makeLiveSetup(renderer,document.getElementById('nativePreviewStatus'),carStage,ui.menu.querySelectorAll('.courseShot'),{load:loadMenuRival,release:releaseCar});
     G.mode = 'menu';
 
     if(solo){
@@ -1431,6 +1445,7 @@ async function boot() {
     get vehicle() { return { kind: player.car.kind, color:player.car.color, mass: playerV.mass, kw: playerV.kw }; },
     get vehicleOptions(){return VEHICLE_ORDER.slice();},
     get vehicleGroup(){return player.car.group;},
+    get vehicleWheelCount(){return player.car.spinners.length;},
     inspectPoloCockpit(yaw,pitch,lean=false){if(player.car?.kind==='polo2009'&&G.camMode==='cockpit')poloCabinLook=Number.isFinite(yaw)&&Number.isFinite(pitch)?{yaw:Math.max(-2.85,Math.min(2.85,yaw)),pitch:Math.max(-.90,Math.min(.30,pitch)),showDriver:lean==='action',fov:lean==='front-center'?62:lean==='passenger'?66:lean==='console'||lean==='console-rear'?68:lean==='action'?72:null,offset:lean==='photo'?[.34,-.13,-.58]:lean==='front-center'?[.35,-.10,.0]:lean==='passenger'?[.62,-.08,-.18]:lean==='console'?[.34,-.12,-.11]:lean==='console-rear'?[.34,-.11,.28]:lean==='action'?[.78,-.03,-.12]:lean?[.15,-.03,-.22]:[0,0,0]}:null;},
     inspectPoloExterior(angle,distance=4.2,height=1.7,aimY=.78,fov=48){if(player.car?.kind==='polo2009'&&G.mode==='racing')poloExteriorLook=Number.isFinite(angle)?{angle,distance,height,aimY,fov}:null;},
     inspectPoloRay(x,y){if(player.car?.kind!=='polo2009')return [];const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(x,y),camera);const base=player.car.group.getObjectByName('Polo2008_Highline_1p4AT');return r.intersectObject(player.car.group,true).filter(h=>h.object.visible).slice(0,10).map(h=>({name:h.object.name,material:h.object.material?.name,point:base.worldToLocal(h.point.clone()).toArray()}));},
