@@ -183,3 +183,14 @@ Mazda cabin leather material: [Leather031](https://ambientcg.com/view?id=Leather
 Each native car and course has its own credit page in
 [native-ue/docs/credits](../native-ue/docs/credits/). A page names the sources, their
 licences and our changes, and lists the reference photos that were only looked at.
+
+## Cartoon Web hero racers
+
+The six locally authored Blender fan recreations are Flame Tiger (Comet V32),
+Sonic Leopard (Manta V34), Crimson Mirage (Rose V42), Thunderwing (Ember
+V39), Frost Phantom (Abyss V39), and Starfall (Star V43). The repository
+owner approved release of the independently authored meshes and compact
+LODs on 2026-12-29. The four newer recreations reference GG Bond racing
+character and promotional imagery; they are not extracted assets and no
+official license or endorsement is claimed. See the corresponding
+`assets/vehicle-previews/*-credit.txt` files for provenance.

@@ -31,7 +31,9 @@ Use English for all built-in player-facing Web text, including vehicle
 names, menus, HUD, alerts and multiplayer. Keep stable vehicle IDs, player
 input, source credits and authentic vehicle badges unchanged.
 Treat generated fan assets as private local test artifacts unless publication
-is explicitly approved. Verify real browser screenshots and performance;
+is explicitly approved. The owner approved these six specific cartoon Web
+racer meshes and their LODs for release on 2026-12-29; this does not extend
+to other assets. Verify real browser screenshots and performance;
 never use concept art as an implementation screenshot.
 
 The owner-approved [Web cartoon art direction](docs/design/web-cartoon-art-language.md)

@@ -30,3 +30,15 @@ __pycache__/
 
 # Local cartoon concept and screenshots
 .cartoon-review/
+
+# Owner-approved cartoon Web release: locally authored fan models and LODs.
+!/assets/vehicle-previews/pig-rose.glb
+!/assets/vehicle-previews/pig-ember.glb
+!/assets/vehicle-previews/pig-abyss.glb
+!/assets/vehicle-previews/pig-star.glb
+!/assets/vehicle-previews/pig-comet-lod.glb
+!/assets/vehicle-previews/pig-manta-lod.glb
+!/assets/vehicle-previews/pig-rose-lod.glb
+!/assets/vehicle-previews/pig-ember-lod.glb
+!/assets/vehicle-previews/pig-abyss-lod.glb
+!/assets/vehicle-previews/pig-star-lod.glb

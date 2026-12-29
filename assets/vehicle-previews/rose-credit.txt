@@ -1,3 +1,3 @@
 Local original fan-model recreation: 绯光炫影 (rose), Blender review V42.
 Geometry and materials independently authored with reference to the GG Bond / 猪猪侠竞速小英雄 animation and official character/racer promotional images; not an extracted game asset.
-For private local evaluation only. No intellectual property ownership, redistribution authorization, or official endorsement is claimed. Do not publish without obtaining appropriate rights.
+Repository owner directed publication of this independently authored fan recreation on 2026-12-29. No ownership of the underlying character or design, third-party license, or official endorsement is claimed.
