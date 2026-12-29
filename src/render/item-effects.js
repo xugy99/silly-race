@@ -200,7 +200,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
       for(const box of pickupBoxes){
         const racer=collectPickup(box,field,track.length,dt,enabled);
         if(racer===player){
-          sound('pickup');notify(({boost:'BOOST READY!',dual:'POWER-UP! BOOST + SPECIAL READY',special:'SPECIAL READY!'})[box.type],880);
+          sound(({boost:'charge',dual:'rare',special:'pickup'})[box.type]);notify(({boost:'BOOST READY!',dual:'POWER-UP! BOOST + SPECIAL READY',special:'SPECIAL READY!'})[box.type],880);
           fx.event('pickup',player);
         }
         box.mesh.visible=enabled&&box.wait===0;

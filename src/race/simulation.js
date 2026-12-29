@@ -197,7 +197,7 @@ export function createSimulation({
         sdkFx.landings++;
         tireMarks?.landSdk(telemetry,force);
         G.shake=Math.max(G.shake,Math.min(.49,force*.048));
-        AudioSys.beep(73,.16,Math.min(.16,force*.025));
+        AudioSys.gameCue?.('hit',Math.min(1,force*.10));
       }
     }
   }
@@ -701,7 +701,7 @@ export function createSimulation({
       tireMarks?.land(p,landing);
       if(p===player){
         G.shake=Math.max(G.shake,Math.min(.49,landing*.048));
-        AudioSys.beep(73,.16,.16);
+        AudioSys.gameCue?.('hit',.65);
       }
     }
     for(const pad of p.car.pads)pad.visible=d.clearance<.065;
@@ -720,7 +720,7 @@ export function createSimulation({
     }
     if(a===player){
       G.shake=Math.max(G.shake,Math.min(.65,.08+force*.032));
-      AudioSys.beep(95+Math.min(force*8,180),.088,.16);
+      AudioSys.gameCue?.('hit',Math.min(1.1,.35+force*.075));
     }
   }
 

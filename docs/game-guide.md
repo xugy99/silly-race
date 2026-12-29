@@ -68,6 +68,16 @@ the handbrake. Sport on Alpine with Ice / snow is the most aggressive
 tuned case. It backs off near road edges, traffic or airborne sections.
 Press **B** again for manual control.
 
+### Cartoon sound effects
+
+The Web cartoon edition uses short original sound effects for menu
+selection, three types of item pickup, boosts, special skills, collisions,
+drift onset, countdown and finishing. These use the same master volume and
+mute switch as engine audio and stop when the browser tab is hidden.
+The engine still follows the real vehicle speed and throttle. Sounds
+load asynchronously; the existing synthesized cues are the fallback
+when a sample is unavailable.
+
 ### Cartoon Web race HUD
 
 The red dot marks your place on the full circuit. Each rival has a different

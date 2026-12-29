@@ -32,6 +32,7 @@ try{
   const track={length:600,kSmooth:[0],sToIdx:()=>0};
   const sounds=[],notices=[];
   const audio=createAudio(true);audio.start('comet');
+  await audio.kawaiiReady;
   const played=[];
   const items=raceItems(scene,track,p,[],(s,lat,pos)=>pos.set(lat,0,s),(n)=>notices.push(n),()=>{},true,
     cue=>{sounds.push(cue);played.push(audio.itemSound(cue));},7);
@@ -48,14 +49,15 @@ try{
   const muted=audio.itemSound('boost');
   items.update(.032,.016,false);const off=visible();
   await audio.ctx?.close();
-  return {disabled,enabled,off,pickupCount,activated,sounds,played,hidden,muted,notices};
+  return {disabled,enabled,off,pickupCount,activated,sounds,played,hidden,muted,notices,loaded:audio.kawaiiBank.size,stats:audio.kawaiiStats};
  })()`});
  if(result.result?.exceptionDetails)throw Error(JSON.stringify(result.result.exceptionDetails));
  const out=result.result.result.value;
  assert.equal(out.disabled,0);assert.ok(out.enabled>0);assert.equal(out.off,0);
  assert.equal(out.pickupCount,1);assert.equal(out.activated,true);
- assert.deepEqual(out.sounds,['pickup','boost']);assert.deepEqual(out.played,[true,true]);
+ assert.deepEqual(out.sounds,['rare','boost']);assert.deepEqual(out.played,[true,true]);
  assert.equal(out.hidden,false);assert.equal(out.muted,false);
+ assert.equal(out.loaded,14);assert.equal(out.stats.sampled,2);assert.equal(out.stats.fallback,0);
  console.log('CARTOON_ITEMS_BROWSER_PASS',JSON.stringify(out));
  ws.close();
 }finally{chrome.kill();await sleep(500);try{rmSync(profile,{recursive:true,force:true});}catch{}}

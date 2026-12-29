@@ -528,7 +528,10 @@ function onPress(code) {
     simulation.requestRescue();
     return;
   }
-  if(G.mode==='menu'&&nativeMenus?.key(code))return;
+  if(G.mode==='menu'&&nativeMenus?.key(code)){
+    if(code==='Enter'||code.startsWith('Arrow')||['KeyA','KeyD','KeyQ','KeyE'].includes(code))AudioSys.menuSound('confirm');
+    return;
+  }
   if(G.mode==='menu' && (code==='KeyQ'||code==='KeyE')){cycleCourse(code==='KeyQ'?-1:1);return;}
   if((G.mode==='paused'||G.mode==='finished') && code==='KeyG'){backToGarage();return;}
   if (G.mode === 'menu' && (code === 'ArrowLeft' || code === 'KeyA')) { cycleCar(-1); return; }
@@ -937,6 +940,7 @@ function finishRace() {
   ui.resultstable.innerHTML = html;
   resultsTimer = setTimeout(() => ui.results.classList.remove('hidden'), 1200);
   showToast('CHEQUERED FLAG!', 1160);
+  AudioSys.gameCue('finish');
 }
 
 function clearBestLaps(){
@@ -953,7 +957,7 @@ function updateCountdown(sdt) {
   const n = Math.ceil(G.countdown);
   if (n !== G.lastCountInt) {
     G.lastCountInt = n;
-    if (n >= 1 && n <= 3) AudioSys.beep(660, 0.12);
+    if (n >= 1 && n <= 3) AudioSys.gameCue('count'+n);
   }
   ui.countnum.classList.remove('hidden');
   ui.countnum.textContent = G.countdown > 3 ? 'READY' : String(Math.max(1, n));
@@ -961,7 +965,7 @@ function updateCountdown(sdt) {
     G.mode = 'racing';
     world.setStartLights(0, true);
     ui.tl.forEach(el => el.className = 'tl go');
-    AudioSys.beep(1320, 0.4);
+    AudioSys.gameCue('go');
     ui.countnum.textContent = 'GO!';
     setTimeout(() => {
       ui.lights.classList.add('hidden');
@@ -1038,7 +1042,7 @@ function frame(now) {
       const panel=document.getElementById('onlinePanel');
       if(panel&&!panel.classList.contains('hidden')){if(button==='B')uiById('netClose').click();else {const code=menuShortcut(button);if(code)navigateControls(panel,code);}break;}
       if(button==='X'&&nativeMenus?.page==='setup'){uiById('nativeOnlineSetup').click();break;}
-      nativeMenus?.gamepad(button);if(loading.active||G.mode!=='menu')break;continue;
+      if(nativeMenus?.gamepad(button))AudioSys.menuSound('confirm');if(loading.active||G.mode!=='menu')break;continue;
     }
     if(G.mode==='paused'||onlinePaused){
       if(button==='B'||button==='MENU'){
@@ -1342,8 +1346,15 @@ async function boot() {
     bindHelp(ui.menu);
     // Pointer users can press Enter to start after clicking a selector.
     // Keep native Enter and Space activation for keyboard-focused buttons.
+    ui.menu.addEventListener('pointerover',event=>{
+      const b=event.target.closest('button');
+      if(b&&!b.disabled&&!b.contains(event.relatedTarget))AudioSys.menuSound('hover');
+    });
+    ui.menu.addEventListener('focusin',event=>{if(event.target.matches?.('button:not(:disabled)'))AudioSys.menuSound('hover');});
     ui.menu.addEventListener('click',event=>{
-      if(event.detail>0)event.target.closest('button')?.blur();
+      const b=event.target.closest('button');
+      if(b&&!b.disabled)AudioSys.menuSound('confirm');
+      if(event.detail>0)b?.blur();
     });
     setupRaceOptions();
     bindNativeGraphics();
@@ -1405,6 +1416,7 @@ async function boot() {
     get course(){return courseKey;},
     get online(){return onlineRace?{id:onlineRace.session.id,role:onlineRace.role,phase:onlineRace.session.room?.phase,ready:onlineRace.ready,remote:ais.map(a=>({id:a.onlineID,x:a.pos.x,z:a.pos.z,s:a.s,speed:a.speed})),spectator:onlineSubject?.onlineID}:null;},
     get soundEnabled(){return AudioSys.enabled;},
+    get kawaiiAudio(){return {loaded:AudioSys.kawaiiBank.size,...AudioSys.kawaiiStats};},
     get engineAudio(){return {kind:AudioSys.voiceKind,status:AudioSys.voiceStatus,context:AudioSys.ctx?.state,
       active:AudioSys.voice?.node.parameters.get('active').value??null,
       state:AudioSys.voiceState?{...AudioSys.voiceState}:null};},

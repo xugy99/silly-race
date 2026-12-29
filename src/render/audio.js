@@ -1,4 +1,5 @@
 import { playItemCue } from './audio/item-sounds.mjs';
+import { KAWAII_CUES, loadKawaiiBank, playKawaiiCue } from './audio/kawaii-bank.mjs';
 import { loadSampleBank } from './audio/sample-bank.mjs';
 import { ENGINE_VOICES } from './audio/engine-voice.mjs';
 import { engineState } from './audio/engine-state.mjs';
@@ -13,6 +14,20 @@ export function createAudio(enabled) {
     osc1: null, osc2: null, filt: null, engGain: null,
     windGain: null, master: null, hidden: false,
     voice: null, voiceKind: null, voiceState: null, voiceStatus: 'legacy',
+    kawaiiBank: new Map(), kawaiiReady:null, kawaiiLast:new Map(), kawaiiStats:{sampled:0,fallback:0}, driftAudible:false,
+
+    ensureContext() {
+      if(this.ctx)return true;
+      try {
+        const AC=window.AudioContext||window.webkitAudioContext;
+        this.ctx=new AC();
+        this.master=this.ctx.createGain();
+        this.master.gain.value=this.enabled && !this.hidden ? .8*this.volume : 0;
+        this.master.connect(this.ctx.destination);
+        this.kawaiiReady=loadKawaiiBank(this.ctx).then(bank=>{this.kawaiiBank=bank;return bank;}).catch(()=>this.kawaiiBank);
+        return true;
+      } catch { return false; }
+    },
 
     start(kind) {
       if (this.started) {
@@ -20,12 +35,8 @@ export function createAudio(enabled) {
         return;
       }
       try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        this.ctx = new AC();
+        if(!this.ensureContext())return;
         const t = this.ctx.currentTime;
-        this.master = this.ctx.createGain();
-        this.master.gain.value = this.enabled && !this.hidden ? .8*this.volume : 0;
-        this.master.connect(this.ctx.destination);
 
         this.filt = this.ctx.createBiquadFilter();
         this.filt.type = 'lowpass';
@@ -155,6 +166,9 @@ export function createAudio(enabled) {
       if (!this.started || !this.ctx) return;
       const on = this.enabled && racing && !this.hidden;
       const t = this.ctx.currentTime;
+      const isDrifting=on && Math.abs(speed)>8 && Math.abs(drift)/DRIFT_MAX_ANGLE>.48;
+      if(isDrifting&&!this.driftAudible)this.gameCue('drift');
+      this.driftAudible=isDrifting;
       const usingVoice = this.updateVoice(on, vehicle, speed, throttle, telemetry, t);
       const targets = telemetry ? simcadeAudioTargets(telemetry, vehicle.top) : null;
       this.sdkTargets = targets ? { ...targets, audible: on } : null;
@@ -196,9 +210,31 @@ export function createAudio(enabled) {
       o.start(t); o.stop(t + dur);
     },
 
-    itemSound(cue) {
-      if (!this.started || !this.ctx || !this.enabled || this.hidden || this.volume===0) return false;
-      return playItemCue(this.ctx,this.master,cue);
+    gameCue(cue,scale=1) {
+      if (!this.ctx || !this.enabled || this.hidden || this.volume===0 || !KAWAII_CUES[cue]) return false;
+      const now=this.ctx.currentTime;
+      const cooldown=cue==='hover' ? .085 : cue==='hit' ? .15 : cue==='drift' ? .75 : .055;
+      if(now-(this.kawaiiLast.get(cue)??-Infinity)<cooldown)return false;
+      this.kawaiiLast.set(cue,now);
+      const variable=['hover','confirm','pickup','rare','charge','boost','hit','drift'].includes(cue);
+      // Vary pitch without consuming the physics/AI random stream.
+      const rate=variable ? .97 + ((this.kawaiiStats.sampled*37+this.kawaiiStats.fallback*13)%61)/1000 : 1;
+      if(playKawaiiCue(this.ctx,this.master,this.kawaiiBank,cue,{scale,rate})){
+        this.kawaiiStats.sampled++;return true;
+      }
+      // Do not block the course loader or lose game feedback on slow/missing audio.
+      const fallback=({rare:'pickup',charge:'pickup',drift:'trap',hover:'pickup',confirm:'pickup',finish:'shield',count3:'pickup',count2:'pickup',count1:'pickup',go:'boost'})[cue]||cue;
+      if(playItemCue(this.ctx,this.master,fallback)){this.kawaiiStats.fallback++;return true;}
+      return false;
+    },
+    itemSound(cue) { return this.started && this.gameCue(cue); },
+    menuSound(cue) {
+      if(!this.enabled||this.hidden||this.volume===0)return false;
+      if(cue==='hover'&&!this.ctx)return false;
+      if(!this.ensureContext())return false;
+      if(cue==='confirm')this.ctx.resume?.().catch(()=>{});
+      if(this.ctx.state==='suspended'&&cue==='hover')return false;
+      return this.gameCue(cue);
     },
 
     setVolume(value){this.volume=Math.min(1,Math.max(0,value));this.syncMaster();},
