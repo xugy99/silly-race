@@ -1,3 +1,4 @@
+import {cartoon} from '../edition.mjs';
 import { playItemCue } from './audio/item-sounds.mjs';
 import { KAWAII_CUES, loadKawaiiBank, playKawaiiCue } from './audio/kawaii-bank.mjs';
 import { loadSampleBank } from './audio/sample-bank.mjs';
@@ -24,7 +25,7 @@ export function createAudio(enabled) {
         this.master=this.ctx.createGain();
         this.master.gain.value=this.enabled && !this.hidden ? .8*this.volume : 0;
         this.master.connect(this.ctx.destination);
-        this.kawaiiReady=loadKawaiiBank(this.ctx).then(bank=>{this.kawaiiBank=bank;return bank;}).catch(()=>this.kawaiiBank);
+        if(cartoon)this.kawaiiReady=loadKawaiiBank(this.ctx).then(bank=>{this.kawaiiBank=bank;return bank;}).catch(()=>this.kawaiiBank);
         return true;
       } catch { return false; }
     },
@@ -166,7 +167,7 @@ export function createAudio(enabled) {
       if (!this.started || !this.ctx) return;
       const on = this.enabled && racing && !this.hidden;
       const t = this.ctx.currentTime;
-      const isDrifting=on && Math.abs(speed)>8 && Math.abs(drift)/DRIFT_MAX_ANGLE>.48;
+      const isDrifting=cartoon&&on && Math.abs(speed)>8 && Math.abs(drift)/DRIFT_MAX_ANGLE>.48;
       if(isDrifting&&!this.driftAudible)this.gameCue('drift');
       this.driftAudible=isDrifting;
       const usingVoice = this.updateVoice(on, vehicle, speed, throttle, telemetry, t);
@@ -211,6 +212,7 @@ export function createAudio(enabled) {
     },
 
     gameCue(cue,scale=1) {
+      if(!cartoon)return false;
       if (!this.ctx || !this.enabled || this.hidden || this.volume===0 || !KAWAII_CUES[cue]) return false;
       const now=this.ctx.currentTime;
       const cooldown=cue==='hover' ? .085 : cue==='hit' ? .15 : cue==='drift' ? .75 : .055;
@@ -229,6 +231,7 @@ export function createAudio(enabled) {
     },
     itemSound(cue) { return this.started && this.gameCue(cue); },
     menuSound(cue) {
+      if(!cartoon)return false;
       if(!this.enabled||this.hidden||this.volume===0)return false;
       if(cue==='hover'&&!this.ctx)return false;
       if(!this.ensureContext())return false;

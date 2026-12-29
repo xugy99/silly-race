@@ -1,3 +1,4 @@
+import {cartoon} from '../edition.mjs';
 import * as T from 'three';
 import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
 import {rpmFor} from './instruments.js';
@@ -11,7 +12,7 @@ const rad=Math.PI/180;
 
 export async function fitPigShared(car,anisotropy,progress,preview=false) {
   const full=vehicleModelURL(car.kind);
-  const lowDetail=!car.group.userData.player&&!car.group.userData.preview;
+  const lowDetail=cartoon&&!car.group.userData.player&&!car.group.userData.preview;
   const model=await loadModel(lowDetail?full.replace(/\.glb$/,'-lod.glb'):full,anisotropy,progress,false);
   car.group.userData.lod=lowDetail?'rival':'full';
   const rig=model.userData.pigRig;

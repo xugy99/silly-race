@@ -1,12 +1,14 @@
+import {cartoon} from '../edition.mjs';
 import {vehicleAsset} from '../../assets/vehicles/catalog.mjs';
 import { hexString } from '../shared/art.js';
 import * as THREE from 'three';
 import { WORLD_UP } from '../shared/math.js';
 import { canvasTexture, makeSunTex } from '../shared/textures.js';
 import { tireLabel, raceTrim } from './race-trim.js';
-import { pelicanBike } from './pelican-bike.js';
 import { pigRacer } from './pig-racers.js';
 import { loft, interpolateRows, coachwork, instrumentCluster, putBadge, aerodynamicWing } from './car-detail.js';
+
+import {pelicanBike} from './pelican-bike.js';
 
 export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false, preview=false, raceNumber=17}={}) {
   const imported=vehicleAsset(kind).source==='glb';

@@ -4,17 +4,21 @@ A 3D racing game with two independent renderers, a browser edition and an Unreal
 
 ## Browser edition
 
-[Play online](https://xugy99.github.io/silly-race/) (published from `main`), or run locally with Python 3:
+- [Play Cartoon](https://xugy99.github.io/silly-race/?edition=cartoon) · The default game. Choose a pig racer, a road car or a racing bird. Race in daylight with optional items and ten music tracks.
+- [Play Simulation](https://xugy99.github.io/silly-race/?edition=simulation) · Race eleven real vehicles with cockpit views, changing weather and driving modes. Press a key to skip the opening movie.
+- [Modern](https://xugy99.github.io/silly-race/?edition=modern) is reserved for a future edition.
+
+Run locally with Python 3.
 
 ```sh
 make web
 ```
 
-Open [the local garage](http://127.0.0.1:8123/). Skip the opening film with any key, then enter the menu and select a car and circuit. Press Enter to configure the race, then Enter again to start. Use `?demo=0` to enter setup directly. Press P for the 3D garage/paint and Esc to return; `?full=0` opens solo practice. Ctrl+C stops the server.
+Choose [Cartoon](http://127.0.0.1:8123/?edition=cartoon) or [Simulation](http://127.0.0.1:8123/?edition=simulation&demo=0). Choose a car and a track, then press Enter to set up and start the race. See [launch options](docs/launch-options.md) for direct links. Stop the server with Ctrl+C.
 
-| F1 at Lakeside | Rally cockpit at Alpine |
+| Cartoon gameplay | Simulation gameplay |
 | --- | --- |
-| ![Web McLaren chase view](screenshots/mclaren-lakeside-chase.webp) | ![Web Puma Alpine cockpit](screenshots/puma-alpine-cockpit-telemetry.webp) |
+| ![Cartoon gameplay](screenshots/cartoon.jpg) | ![Simulation gameplay](screenshots/simulation.jpg) |
 
 ## Unreal Engine edition (Apple Silicon Mac)
 
