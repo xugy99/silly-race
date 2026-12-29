@@ -7,12 +7,14 @@ export function pelicanBike(v,color,contactMap,preview=false){
   const leanRoot=new T.Group(),pose=cyclePose();
   group.add(leanRoot);leanRoot.add(chassis,fork);chassis.add(rider);
   const mat=(color,metalness=.08,roughness=.38)=>new T.MeshStandardMaterial({color,metalness,roughness});
-  const paint=mat(color,.35,.22),white=mat(0xfff9e9),wing=mat(0xdce4ed),black=mat(0x151c2a);
-  const carbon=mat(0x232838),steel=mat(0xcad7eb,.77,.23),orange=mat(0xff8214),gold=mat(0xffbb36);
-  const red=mat(0xf33724),blue=mat(0x07cee8,.47,.15),ink=mat(0x070e24,.2,.15);
+  const paint=new T.MeshPhysicalMaterial({color,metalness:.035,roughness:.28,clearcoat:.68,clearcoatRoughness:.21});
+  const white=mat(0xfff0db,.0,.68),wing=mat(0xe4e9f4,.0,.61),black=mat(0x20324b,.0,.61);
+  const carbon=mat(0x25425d,.02,.45),steel=mat(0xffdf92,.22,.29),orange=mat(0xfba133,.0,.51),gold=mat(0xffcd53,.04,.35);
+  const red=mat(0xff6346,.0,.47),blue=mat(0x7cecf6,.10,.23),ink=mat(0x11264b,.04,.30);
+  const iris=mat(0x3381b1,.0,.33),cheek=mat(0xffba96,.0,.68),navy=mat(0x17365e,.0,.42);
   const lamp=new T.MeshBasicMaterial({color:0xdb1135});
   const up=new T.Vector3(0,1,0),vec=new T.Vector3();
-  const sphere=preview?new T.SphereGeometry(1,20,14):new T.SphereGeometry(1,32,22),cylinder=new T.CylinderGeometry(1,1,1,12);
+  const sphere=preview?new T.SphereGeometry(1,20,14):new T.SphereGeometry(1,26,18),cylinder=new T.CylinderGeometry(1,1,1,12);
   function add(g,geo,m,x=0,y=0,z=0){
     const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);o.castShadow=true;return o;
   }
@@ -38,15 +40,15 @@ export function pelicanBike(v,color,contactMap,preview=false){
     if(!front){leanRoot.add(pivot);pivot.position.set(0,.41,.79);}
     const wheel=new T.Group();pivot.add(wheel);spinners.push(wheel);
     wheel.userData={radius:.41,front};
-    ring(wheel,black,.363,.047,0,0,0);
-    ring(wheel,carbon,.306,.037,0,0,0);
+    ring(wheel,black,.351,.059,0,0,0);
+    ring(wheel,carbon,.293,.044,0,0,0);
     for(const side of [-1,1]){
-      ring(wheel,paint,.322,.009,side*.034,0,0);
-      ring(wheel,white,.362,.004,side*.047,0,0);
+      ring(wheel,gold,.313,.013,side*.044,0,0);
+      ring(wheel,white,.349,.006,side*.057,0,0);
     }
-    for(let j=0;j<22;j++){
-      const a=j*Math.PI/11;
-      rod(wheel,steel,[j%2?.04:-.04,0,0],[0,.29*Math.cos(a),.29*Math.sin(a)],.0045);
+    for(let j=0;j<10;j++){
+      const a=j*Math.PI/5;
+      rod(wheel,steel,[j%2?.04:-.04,0,0],[0,.285*Math.cos(a),.285*Math.sin(a)],.012);
     }
     rod(wheel,steel,[-.104,0,0],[.104,0,0],.044);
     ring(wheel,steel,.095,.012,-.052,0,0);
@@ -55,9 +57,10 @@ export function pelicanBike(v,color,contactMap,preview=false){
     pad.rotation.x=-Math.PI/2;pad.castShadow=false;pads.push(pad);
   }
   const crank=[0,.43,.08],seat=[0,1.07,.265],neck=[0,1.02,-.59];
-  rod(chassis,paint,seat,neck,.051);rod(chassis,paint,crank,[0,.82,-.66],.069);
+  rod(chassis,paint,seat,neck,.068);rod(chassis,paint,crank,[0,.82,-.66],.083);
+  rod(chassis,gold,[0,.52,-.04],[0,.76,-.55],.023);
   rod(chassis,paint,crank,seat,.048);rod(chassis,black,seat,[0,1.24,.31],.032);
-  oval(chassis,black,0,1.23,.32,.123,.058,.239);
+  oval(chassis,navy,0,1.23,.32,.137,.067,.239);
   oval(chassis,lamp,0,1.205,.525,.075,.034,.029);
   rod(chassis,white,[0,.595,-.023],[0,.863,.049],.059);
   rod(chassis,black,[0,.862,.049],[0,.898,.059],.046);
@@ -82,38 +85,43 @@ export function pelicanBike(v,color,contactMap,preview=false){
   oval(rider,red,0,1.92,-.144,.262,.089,.25).rotation.x=-.25;
   for(let j=0;j<4;j++)oval(rider,j===3?black:white,0,1.59+j*.047,.67,.18-j*.022,.076,.339-j*.03).rotation.x=-.19-j*.09;
   const head=new T.Group();head.position.set(0,2.19,-.269);rider.add(head);
-  oval(head,white,0,0,0,.316,.315,.327);
+  oval(head,white,0,0,0,.349,.329,.351);
+  const bill=new T.Group();head.add(bill);bill.scale.set(1.12,1,.84);
   const pouch=new T.Shape();
   pouch.moveTo(-.17,-.034);pouch.lineTo(-1.105,-.078);
   pouch.bezierCurveTo(-.87,-.325,-.58,-.426,-.36,-.372);
   pouch.quadraticCurveTo(-.14,-.315,-.17,-.034);
   const bag=new T.ExtrudeGeometry(pouch,{depth:.162,bevelSize:.061,bevelThickness:.074,bevelSegments:6});
-  bag.translate(0,0,-.081);bag.rotateY(-Math.PI/2);add(head,bag,orange);
-  oval(head,gold,0,.009,-.617,.189,.08,.605).rotation.x=-.064;
-  oval(head,red,0,-.055,-1.178,.071,.093,.063).rotation.x=.6;
-  oval(head,paint,0,.218,.035,.335,.162,.383);
-  oval(head,black,0,.147,.029,.335,.045,.36);
-  for(let j=-2;j<=2;j++)oval(head,j?black:white,j*.091,.376-j*j*.009,.04,.026,.012,.172);
+  bag.translate(0,0,-.081);bag.rotateY(-Math.PI/2);add(bill,bag,orange);
+  oval(bill,gold,0,.009,-.617,.204,.096,.605).rotation.x=-.064;
+  oval(bill,orange,0,-.055,-1.178,.084,.092,.075).rotation.x=.6;
+  oval(head,paint,0,.218,.035,.363,.168,.395);
+  oval(head,navy,0,.147,.029,.367,.045,.379);
+  oval(head,gold,0,.17,-.321,.118,.043,.056);
+  for(let j=-1;j<=1;j++)oval(head,j?gold:white,j*.092,.369-j*j*.009,.04,.032,.015,.178);
   const arms=[];
   for(const s of [-1,1]){
-    oval(head,white,.216*s,.05,-.206,.104,.116,.103);
-    oval(head,ink,.259*s,.055,-.269,.062,.074,.061);
-    oval(head,white,.292*s,.079,-.305,.021,.024,.018);
-    oval(head,red,.285*s,-.063,-.137,.018,.039,.055);
+    oval(head,white,.225*s,.051,-.218,.128,.137,.115);
+    oval(head,iris,.283*s,.054,-.281,.081,.098,.07);
+    oval(head,ink,.307*s,.059,-.311,.052,.069,.052);
+    oval(head,white,.331*s,.090,-.34,.026,.031,.021);
+    oval(head,white,.297*s,.024,-.351,.013,.015,.012);
+    oval(head,cheek,.323*s,-.079,-.175,.025,.050,.073);
+    curve(head,navy,[[s*.162,.171,-.282],[s*.228,.192,-.257],[s*.296,.169,-.229]],.016);
     oval(head,steel,s*.281,.157,-.114,.041,.047,.049);
-    curve(head,orange,[[s*.18,-.057,-.228],[s*.16,-.073,-.645],[s*.058,-.085,-1.144]],.013);
+    curve(bill,orange,[[s*.18,-.057,-.228],[s*.16,-.073,-.645],[s*.058,-.085,-1.144]],.013);
     oval(rider,wing,s*.318,1.61,.24,.114,.204,.381).rotation.x=-.38;
     for(let i=0;i<4;i++){
       oval(rider,i===3?black:white,s*(.394-i*.012),1.635-i*.052,.354+i*.046,.055,.09,.263).rotation.x=-.38;
     }
-    const glove=oval(fork,paint,s*.359,.868,.041,.092,.082,.124);
+    const glove=oval(fork,paint,s*.359,.868,.041,.109,.096,.128);
     arms.push({s,glove,elbow:oval(chassis,white,0,0,0,.081,.081,.081),
       upper:add(chassis,cylinder,white),lower:add(chassis,cylinder,white)});
   }
   const legs=[-1,1].map(s=>{
     const foot=new T.Group();chassis.add(foot);
     oval(foot,black,0,-.035,0,.092,.027,.139);
-    oval(foot,gold,0,.011,-.016,.098,.044,.163);
+    oval(foot,gold,0,.011,-.016,.105,.057,.163);
     for(let i=-1;i<=1;i++)oval(foot,orange,i*.05,.005,-.114,.037,.029,.09);
     return {s,foot,upper:add(chassis,cylinder,black),lower:add(chassis,cylinder,orange),
       knee:oval(chassis,paint,0,0,0,.08,.08,.08),arm:add(chassis,cylinder,steel)};
@@ -150,7 +158,7 @@ export function pelicanBike(v,color,contactMap,preview=false){
     }
   }
   pedal(0,0,0);
-  const computer=add(fork,new T.BoxGeometry(.154,.049,.126),black,0,.862,.152);
+  const computer=add(fork,new T.BoxGeometry(.154,.049,.126),navy,0,.862,.152);
   computer.rotation.x=.62;
   add(computer,new T.BoxGeometry(.127,.009,.091),blue,0,.028,0);
   const screen=document.createElement('canvas');screen.width=192;screen.height=128;

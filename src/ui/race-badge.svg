@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 310">
+<defs>
+ <linearGradient id="red" x2=".25" y2="1"><stop stop-color="#ff4c44"/><stop offset=".4" stop-color="#e0162b"/><stop offset="1" stop-color="#980018"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff674"/><stop offset=".6" stop-color="#ffcd00"/><stop offset="1" stop-color="#ef9500"/></linearGradient>
+ <pattern id="tiles" width="54" height="54" patternUnits="userSpaceOnUse" patternTransform="translate(0 2) skewX(-23)"><path fill="#fff0ce" d="M0 0h27v27H0zM27 27h27v27H27z"/></pattern>
+ <g id="type" transform="translate(65 0) skewX(-19)" fill="#fff3d9" stroke="#fff3d9" stroke-width="4" stroke-linejoin="round" font-family="system-ui,sans-serif" font-weight="1000" font-size="111">
+ <text x="38" y="130" textLength="326" lengthAdjust="spacingAndGlyphs">SILLY</text>
+ <text x="119" y="217" textLength="309" lengthAdjust="spacingAndGlyphs">RACE</text>
+ </g>
+</defs>
+<g transform="rotate(-7 260 155)">
+<path fill="#8a101c" d="M15 230Q53 33 165 32H491Q520 32 502 70L415 218Q390 268 330 268H35Z"/>
+<path fill="url(#red)" stroke="#fff1ce" stroke-width="8" d="M14 222Q48 25 170 24L478 25Q519 25 497 66L408 211Q380 257 326 257H31Q5 257 14 222Z"/>
+<path fill="url(#tiles)" d="M165 250L410 208Q380 251 326 252Z"/>
+<path fill="url(#gold)" stroke="#ffdd30" stroke-width="4" stroke-linejoin="round" d="M2 242Q46 192 143 174L101 235Q226 215 401 214Q185 231 66 280L80 218Z"/>
+<g fill="#fff1d3" transform="translate(424 98) rotate(12)">
+<ellipse rx="8" ry="12" cx="-26" cy="-13"/><ellipse rx="8" ry="13" cx="-9" cy="-26"/><ellipse rx="8" ry="13" cx="10" cy="-26"/><ellipse rx="8" ry="12" cx="26" cy="-13"/>
+<path d="M-25 11Q0-25 25 11Q31 31 9 24Q0 20-9 24Q-31 31-25 11"/>
+</g>
+<use href="#type" y="7" style="filter:brightness(.35)"/><use href="#type"/>
+</g></svg>

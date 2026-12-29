@@ -1,3 +1,4 @@
+import {BALANCED_HITS} from './arcade-balance.mjs';
 // Distances follow the road. Durations use the race clock, including slow motion.
 export const SPECIALS={
   pelican: {type:'bolt',   name:'Storm wing',    range:64,count:2,reload:11,duration:1.2},
@@ -12,16 +13,20 @@ export const SPECIALS={
   van:     {type:'shield', name:'Force field',   reload:12,duration:4},
   truck:   {type:'shield', name:'Fortress',      reload:14,duration:5}
 };
+SPECIALS.rose={type:'shield',name:'Petal bubble',reload:10,duration:3.3};
+SPECIALS.ember={type:'missile',name:'Phoenix burst',range:100,count:1,reload:10,flight:.75};
+SPECIALS.abyss={type:'ice',name:'Violet chill',range:31,count:3,reload:12,duration:1.55};
+SPECIALS.star={type:'bolt',name:'Star spark',range:65,count:2,reload:10,duration:1.15};
 SPECIALS.mclaren=SPECIALS.f1;
 SPECIALS.polo2009=SPECIALS.mazda6;
 SPECIALS.polo=SPECIALS.puma=SPECIALS.skoda;
 
 export function power(p){
   const a=p.special;
-  return a.shock>0?0:1-.88*Math.min(1,a.ice/.8);
+  return p.car.v?.balance?(a.shock>0?.82:1-.20*Math.min(1,a.ice/.8)):(a.shock>0?0:1-.88*Math.min(1,a.ice/.8));
 }
 export function steeringGrip(p){
-  return 1-.68*Math.min(1,p.special.ice/.8);
+  return 1-(p.car.v?.balance?.14:.68)*Math.min(1,p.special.ice/.8);
 }
 
 export function abilities(field,length,effect=()=>{},allowed=true){
@@ -30,13 +35,14 @@ export function abilities(field,length,effect=()=>{},allowed=true){
     missiles.length=0;
     field.forEach((p,i)=>{
       p.special={wait:i?5+i*.91:0,uses:0,hits:0,blocks:0,shield:0,pulse:0,
-        incoming:0,shock:0,ice:0,immune:0};
+        incoming:0,shock:0,ice:0,immune:0,catchup:0};
     });
   }
   function block(p){
     if(!allowed||!p.special.shield)return false;
     p.special.pulse=.42;
     p.special.blocks++;
+    if(p.car.v?.balance){p.special.shield=0;p.special.immune=Math.max(p.special.immune,.75);}
     effect('block',p);
     return true;
   }
@@ -53,13 +59,21 @@ export function abilities(field,length,effect=()=>{},allowed=true){
       const distance=Math.hypot(arc,q.lat-p.lat);
       if(distance<=spec.range)list.push({q,distance});
     }
-    return list.sort((a,b)=>a.distance-b.distance).slice(0,spec.count);
+    return list.sort((a,b)=>a.distance-b.distance).slice(0,p.car.v?.balance?Math.min(2,spec.count):spec.count);
   }
   function hit(owner,q){
     const a=q.special,spec=SPECIALS[owner.car.kind];
     if(q.finished||q.motion.air||a.immune||q.item.stun)return 'miss';
     if(block(q))return 'block';
     owner.special.hits++;
+    if(q.car.v?.balance){
+      const h=BALANCED_HITS[spec.type];a.immune=h.duration+4;
+      q.item.stun=h.duration;q.speed*=h.factor;
+      if(spec.type==='ice')a.ice=h.duration;
+      if(spec.type==='bolt')a.shock=h.duration;
+      if(spec.type==='missile'){q.motion.rear=Math.max(.22,q.motion.rear);q.motion.spin=q.lat>=owner.lat?.18:-.18;q.motion.side=q.motion.spin*2;}
+      effect('hit',q,owner);return 'hit';
+    }
     a.immune=(spec.duration||1.1)+.65;
     q.item.stun=spec.duration||1.1;
     q.item.active=0;
@@ -85,9 +99,9 @@ export function abilities(field,length,effect=()=>{},allowed=true){
     if(a.wait)return 'RECHARGING';
     const list=targets(p);
     if(spec.type!=='shield'&&!list.length)return 'NO TARGET';
-    a.wait=spec.reload;a.uses++;
+    a.wait=spec.reload/(1+(a.catchup||0));a.catchup=0;a.uses++;
     effect('cast',p,list.length);
-    if(spec.type==='shield')a.shield=spec.duration;
+    if(spec.type==='shield')a.shield=p.car.v?.balance?1.7:spec.duration;
     else if(spec.type==='missile'){
       const {q,distance}=list[0];
       missiles.push({owner:p,q,gap:(q.s-p.s+length)%length,lat:p.lat,age:0,duration:spec.flight+distance/160});
@@ -104,7 +118,7 @@ export function abilities(field,length,effect=()=>{},allowed=true){
     }
     return '';
   }
-  function update(dt,enabled){
+  function update(dt,enabled,autoCast=true){
     enabled=enabled&&allowed;
     for(const p of field){
       const a=p.special;
@@ -118,7 +132,7 @@ export function abilities(field,length,effect=()=>{},allowed=true){
       m.q.special.incoming--;
       if(enabled&&hit(m.owner,m.q)==='miss')effect('miss',m.owner);
     }
-    if(!enabled)return;
+    if(!enabled||!autoCast)return;
     for(let i=1;i<field.length;i++){
       const p=field[i];
       if(p.special.wait||p.finished||p.motion.air||p.item.stun||p.speed<4)continue;

@@ -1,0 +1,72 @@
+[
+  {
+    "time": 0.15,
+    "name": "01_menu_hover",
+    "duration": 0.25
+  },
+  {
+    "time": 1.7,
+    "name": "02_select_confirm",
+    "duration": 0.42
+  },
+  {
+    "time": 3.25,
+    "name": "03_item_pickup",
+    "duration": 0.68
+  },
+  {
+    "time": 4.8,
+    "name": "04_rare_item",
+    "duration": 0.91
+  },
+  {
+    "time": 6.35,
+    "name": "05_boost_charge",
+    "duration": 0.84
+  },
+  {
+    "time": 7.9,
+    "name": "06_boost_burst",
+    "duration": 0.65
+  },
+  {
+    "time": 9.45,
+    "name": "07_shield_on",
+    "duration": 0.78
+  },
+  {
+    "time": 11.0,
+    "name": "08_skid_drift",
+    "duration": 0.7
+  },
+  {
+    "time": 12.55,
+    "name": "09_bumper_bonk",
+    "duration": 0.5
+  },
+  {
+    "time": 14.1,
+    "name": "10_ice_power",
+    "duration": 0.74
+  },
+  {
+    "time": 15.65,
+    "name": "11_soft_missile",
+    "duration": 0.82
+  },
+  {
+    "time": 17.2,
+    "name": "12_warning",
+    "duration": 0.52
+  },
+  {
+    "time": 18.75,
+    "name": "13_cheer_finish",
+    "duration": 1.05
+  },
+  {
+    "time": 20.3,
+    "name": "14_countdown_go",
+    "duration": 1.16
+  }
+]

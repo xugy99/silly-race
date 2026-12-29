@@ -5,15 +5,17 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const out=process.env.OCTANE_SHOT_DIR||mkdtempSync(join(tmpdir(),'octane-online-shots-'));mkdirSync(out,{recursive:true});
-const chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome=process.env.CHROME_BIN||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const root=process.env.OCTANE_URL||'http://127.0.0.1:19821/';
 const endpoint=process.env.OCTANE_WS||'ws://127.0.0.1:19820/ws';
-const caseTrack=process.env.OCTANE_TRACK||'lake',caseMode=process.env.OCTANE_MODE||'fun',caseA=process.env.OCTANE_CAR_A||'f1',caseB=process.env.OCTANE_CAR_B||'ferrari';
+const caseTrack=process.env.OCTANE_TRACK||'lake',caseMode=process.env.OCTANE_MODE||'fun',caseA=process.env.OCTANE_CAR_A||'comet',caseB=process.env.OCTANE_CAR_B||'manta';
+const uiOnly=process.env.OCTANE_UI_ONLY==='1',grid=Number(process.env.OCTANE_GRID||2);
+const debugPort=Number(process.env.OCTANE_DEBUG_PORT||19822);
 const creatorKey=process.env.OCTANE_CREATOR_KEY;if(!creatorKey)throw Error('Set OCTANE_CREATOR_KEY to the local server test key');
 const clients=[];
 async function make(port,car){
  const profile=mkdtempSync(join(tmpdir(),'octane-online-chrome-'));
- const proc=spawn(chrome,['--headless=new','--mute-audio','--no-first-run','--no-default-browser-check','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--window-size=960,540','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+ const proc=spawn(chrome,['--headless=new','--mute-audio','--no-proxy-server','--no-first-run','--no-default-browser-check','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--window-size=960,540','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
  const item={proc,profile};clients.push(item);
  const api='http://127.0.0.1:'+port;
  for(let i=0;i<80;i++){try{if((await fetch(api+'/json/version')).ok)break;}catch{}await sleep(250);}
@@ -31,27 +33,27 @@ async function make(port,car){
  await wait("window.__game?.ready && !document.getElementById('startbtn').disabled");
  await ev("window.virtualPad={connected:true,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[virtualPad]});");
  const tap=async n=>{await ev(`virtualPad.buttons[${n}]={pressed:true,value:1}`);await sleep(200);await ev(`virtualPad.buttons[${n}]={pressed:false,value:0}`);await sleep(200);};
- await tap(2);await wait("!document.getElementById('onlinePanel').classList.contains('hidden')");
- await tap(1);await wait("document.getElementById('onlinePanel').classList.contains('hidden')");
- await tap(2);await wait("!document.getElementById('onlinePanel').classList.contains('hidden')");await set('netEndpoint',endpoint);
+ if(uiOnly){await click('nativeOnlineSetup');await wait("!document.getElementById('onlinePanel').classList.contains('hidden')");await click('netClose');await wait("document.getElementById('onlinePanel').classList.contains('hidden')");await click('nativeOnlineSetup');}
+ else{await tap(2);await wait("!document.getElementById('onlinePanel').classList.contains('hidden')");await tap(1);await wait("document.getElementById('onlinePanel').classList.contains('hidden')");await tap(2);await wait("!document.getElementById('onlinePanel').classList.contains('hidden')");}await set('netEndpoint',endpoint);
  Object.assign(item,{send,ev,wait,click,set,shot,errors,tap});return item;
 }
 try{
- const a=await make(19822,caseA);await a.set('netNick','Guang');await a.set('netName','Test GP');await a.set('netPassword','octane-test');await a.set('netGrid','3');await a.set('netLaps','1');await a.set('netMode',caseMode);await a.set('netTrack',caseTrack);await a.ev("document.getElementById('netItems').checked="+(caseMode==='fun'));await a.click('netCreate');await a.wait("document.getElementById('netStatus').textContent.includes('Only the server owner')");await a.set('netCreatorKey','wrong');await a.click('netCreate');await a.wait("document.getElementById('netStatus').textContent.includes('only the server owner')");await a.set('netCreatorKey',creatorKey);await a.click('netCreate');await a.wait("!document.getElementById('netLobby').hidden");assert.equal(await a.ev("document.getElementById('netCreatorKey').value"),'');assert.equal(await a.ev('Object.values(localStorage).some(v=>v.includes('+JSON.stringify(creatorKey)+'))||Object.values(sessionStorage).some(v=>v.includes('+JSON.stringify(creatorKey)+'))'),false);
+ const a=await make(debugPort,caseA);await a.shot('online-connect');await a.set('netNick','Guang');await a.set('netName','Test GP');await a.set('netPassword','octane-test');await a.set('netGrid',String(grid));await a.set('netLaps','1');await a.set('netMode',caseMode);await a.set('netTrack',caseTrack);await a.ev("document.getElementById('netItems').checked="+(caseMode==='fun'));await a.click('netCreate');await a.wait("document.getElementById('netStatus').textContent.includes('Only the server owner')");await a.set('netCreatorKey','wrong');await a.click('netCreate');await a.wait("document.getElementById('netStatus').textContent.includes('only the server owner')");await a.set('netCreatorKey',creatorKey);await a.click('netCreate');await a.wait("!document.getElementById('netLobby').hidden");assert.equal(await a.ev("document.getElementById('netCreatorKey').value"),'');assert.equal(await a.ev('Object.values(localStorage).some(v=>v.includes('+JSON.stringify(creatorKey)+'))||Object.values(sessionStorage).some(v=>v.includes('+JSON.stringify(creatorKey)+'))'),false);
  const room=(await a.ev("document.getElementById('netRoom').textContent")).split(' / ').at(-1);console.log('room',room);
- const b=await make(19823,caseB);await b.set('netNick','Rival');await b.set('netCode',room);await b.set('netPassword','wrong');await b.click('netJoin');await b.wait("document.getElementById('netStatus').textContent.includes('incorrect')");
+ const b=await make(debugPort+1,caseB);await b.set('netNick','Rival');await b.set('netCode',room);await b.set('netPassword','wrong');await b.click('netJoin');await b.wait("document.getElementById('netStatus').textContent.includes('incorrect')");
  // A rejected join leaves the socket open, so close/reload this test client's page.
  await b.ev('location.reload()');await b.wait("window.__game?.ready && !document.getElementById('startbtn').disabled");
  await b.click('nativeOnlineSetup');await b.set('netEndpoint',endpoint);await b.set('netNick','Rival');await b.set('netCode',room);await b.set('netPassword','octane-test');await b.click('netJoin');await b.wait("!document.getElementById('netLobby').hidden");
- await a.ev("(()=>{const e=document.getElementById('netCar');e.value='"+caseA+"';e.dispatchEvent(new Event('change'));})()");await b.ev("(()=>{const e=document.getElementById('netCar');e.value='"+caseB+"';e.dispatchEvent(new Event('change'));})()");await sleep(500);await a.click('netReady');await b.click('netReady');await a.wait("!document.getElementById('netStart').disabled");await a.shot('online-lobby-host');await b.shot('online-lobby-guest');
+ await a.ev("(()=>{const e=document.getElementById('netCar');e.value='"+caseA+"';e.dispatchEvent(new Event('change'));})()");await b.ev("(()=>{const e=document.getElementById('netCar');e.value='"+caseB+"';e.dispatchEvent(new Event('change'));})()");await sleep(500);await a.click('netReady');await b.click('netReady');await a.wait("!document.getElementById('netStart').disabled");assert.equal(await a.ev('document.getElementById("netReadyProgress").value'),2);assert.equal(await b.ev('document.getElementById("netTrack").disabled'),true);await a.shot('online-lobby-host');await b.shot('online-lobby-guest');
  await a.click('netStart');
  await Promise.all([a.wait("__game.online?.ready && __game.mode==='racing'"),b.wait("__game.online?.ready && __game.mode==='racing'")]);
- assert.equal(await a.ev('__game.online.remote.length'),2);assert.equal(await b.ev('__game.online.remote.length'),2);
+ assert.equal(await a.ev('__game.online.remote.length'),grid-1);assert.equal(await b.ev('__game.online.remote.length'),grid-1);
  console.log('race',JSON.stringify(await a.ev('__game.online')),JSON.stringify(await b.ev('__game.online')));
- await a.tap(9);await a.wait("!document.getElementById('paused').classList.contains('hidden')");
+ const escape=async()=>{await a.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await a.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});};
+ if(uiOnly)await escape();else await a.tap(9);await a.wait("!document.getElementById('paused').classList.contains('hidden')");
  assert.equal(await a.ev('__game.mode'),'racing');assert.equal(await a.ev("document.getElementById('pauseRestart').disabled"),true);
- await a.tap(9);await a.wait("document.getElementById('paused').classList.contains('hidden')");
- console.log('ONLINE_CONTROLLER_MENU_PAUSE_PASS');
+ if(uiOnly)await escape();else await a.tap(9);await a.wait("document.getElementById('paused').classList.contains('hidden')");
+ console.log(uiOnly?'ONLINE_KEYBOARD_MENU_PAUSE_PASS':'ONLINE_CONTROLLER_MENU_PAUSE_PASS');
  if(caseA==='mclaren'&&caseMode!=='fun'&&await a.ev("__game.engine==='simcade'")){
    await a.tap(5);await a.wait("__game.driverTelemetry.aerodynamics.activeMode==='X_MODE'",5000);
    await a.tap(5);console.log('ONLINE_CONTROLLER_AERO_PASS');
@@ -80,11 +82,12 @@ try{
  assert.ok(Math.hypot(rb.x-y.x,rb.z-y.z)<18,'B pose matches A remote');assert.ok(Math.hypot(ra.x-x.x,ra.z-x.z)<18,'A pose matches B remote');
  await a.shot('online-driver-a');await b.shot('online-driver-b');
  if(process.env.OCTANE_SIMPLE!=='1'){
- await a.send('Input.dispatchKeyEvent',{type:'keyDown',key:'f',code:'KeyF',windowsVirtualKeyCode:70});await a.send('Input.dispatchKeyEvent',{type:'keyUp',key:'f',code:'KeyF',windowsVirtualKeyCode:70});await a.wait('__game.player.item.uses>0',10000);await a.shot('online-item');
- const spectator=await make(19824,'f1');await spectator.set('netNick','Observer');await spectator.set('netCode',room);await spectator.set('netPassword','octane-test');await spectator.click('netWatch');await spectator.wait("__game.online?.role==='spectator' && __game.online.ready && __game.mode==='racing'");
+ if(!uiOnly){await a.send('Input.dispatchKeyEvent',{type:'keyDown',key:'f',code:'KeyF',windowsVirtualKeyCode:70});await a.send('Input.dispatchKeyEvent',{type:'keyUp',key:'f',code:'KeyF',windowsVirtualKeyCode:70});await a.wait('__game.player.item.uses>0',10000);await a.shot('online-item');}
+ const spectator=await make(debugPort+2,'comet');await spectator.set('netNick','Observer');await spectator.set('netCode',room);await spectator.set('netPassword','octane-test');await spectator.click('netWatch');await spectator.wait("__game.online?.role==='spectator' && __game.online.ready && __game.mode==='racing'");
+ assert.equal(await spectator.ev("getComputedStyle(document.querySelector('.cartoonSpectatorBanner')).display"),'block');
  for(const view of ['chase','cockpit','close','trackside','free']){await spectator.ev("(()=>{const e=document.getElementById('onlineView');e.value='"+view+"';e.dispatchEvent(new Event('change'));})()");await sleep(500);await spectator.shot('spectator-'+view);}
  await spectator.ev("(()=>{const e=document.getElementById('onlineTarget');e.selectedIndex=1;e.dispatchEvent(new Event('change'));})()");await sleep(500);await spectator.shot('spectator-switch');assert.deepEqual(spectator.errors,[]);
- const savedID=await b.ev('__game.online.id');await b.send('Page.reload',{});await b.wait("window.__game?.online?.ready && __game.online.role==='player' && __game.mode==='racing'",55000);assert.equal(await b.ev('__game.online.id'),savedID);await b.shot('online-reconnect');}
+ if(!uiOnly){const savedID=await b.ev('__game.online.id');await b.send('Page.reload',{});await b.wait("window.__game?.online?.ready && __game.online.role==='player' && __game.mode==='racing'",55000);assert.equal(await b.ev('__game.online.id'),savedID);await b.shot('online-reconnect');}}
  console.log('pose-match',JSON.stringify({a:x.speed,b:y.speed,aRemoteError:Math.hypot(rb.x-y.x,rb.z-y.z),bRemoteError:Math.hypot(ra.x-x.x,ra.z-x.z)}));
  }assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);console.log('MULTIPLAYER_BROWSER_PASS',out);
 }finally{for(const c of clients){c.ws?.close();c.proc.kill();}await sleep(500);for(const c of clients)try{rmSync(c.profile,{recursive:true,force:true});}catch{}}

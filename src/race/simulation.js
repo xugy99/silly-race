@@ -1,3 +1,4 @@
+import {balancedTarget,activeDriveProfile} from './arcade-balance.mjs';
 import * as THREE from 'three';
 import { clamp, lerp, angleLerp } from '../shared/math.js';
 import { power, steeringGrip } from './abilities.mjs';
@@ -146,7 +147,7 @@ export function createSimulation({
         const yawRate=Math.max(.78,steerYaw(playerV,P.speed));
         const turnRate=2*Math.max(7,Math.abs(P.speed))*Math.sin(error)/Math.max(4,Math.hypot(dx,dz));
         steerT=clamp(-turnRate/yawRate,-1,1);
-        const target = track.vSafe[P.idx] * Math.sqrt(playerV.grip / CFG.alatMax) * (G.mode === 'finished' ? 0.5 : 0.98);
+        const target = playerV.balance?balancedTarget(track,P.idx,activeDriveProfile(P,playerV),G.mode==='finished'?.5:.98):track.vSafe[P.idx] * Math.sqrt(playerV.grip / CFG.alatMax) * (G.mode === 'finished' ? 0.5 : 0.98);
         if (P.speed < target) throttle = 1;
         else brake = clamp((P.speed - target) / 8, 0, 1);
         if (driving.handbrake && !mclarenAxles) brake = 1;
@@ -197,7 +198,7 @@ export function createSimulation({
         sdkFx.landings++;
         tireMarks?.landSdk(telemetry,force);
         G.shake=Math.max(G.shake,Math.min(.49,force*.048));
-        AudioSys.beep(73,.16,Math.min(.16,force*.025));
+        AudioSys.gameCue?.('hit',Math.min(1,force*.10));
       }
     }
   }
@@ -425,7 +426,7 @@ export function createSimulation({
       P.speed*=Math.exp(-.004*dt);
     }else if (P.speed >= 0 && !(brake && P.speed < .40 && !auto)) {
       const grade=track.tan[P.idx].y*Math.cos(P.yaw-track.yaw[P.idx]);
-      P.speed=accelerate(playerV,P.speed,throttle*power(P)*(1-.38*d.front),brake*(1-.18*d.front),dt,lateralUse,grade);
+      P.speed=accelerate(activeDriveProfile(P,playerV),P.speed,throttle*power(P)*(1-.38*d.front),brake*(1-.18*d.front),dt,lateralUse,grade);
       if(!auto && gravel && Math.abs(P.lat)>CFG.trackHalfWidth-1.45)P.speed*=Math.exp(-dt*.085);
     } else if(brake && !auto) {
       P.speed = Math.max(-6, P.speed - 4*dt);
@@ -448,7 +449,7 @@ export function createSimulation({
     }else{
       P.skid.lock=P.skid.lateral=0;
       if (handbrake && !auto) P.speed *= Math.exp(-1.6*dt);
-      const maxYaw = auto ? Math.max(.78,steerYaw(playerV,P.speed)) : steerYaw(playerV,P.speed);
+      const maxYaw = auto ? Math.max(.78,steerYaw(activeDriveProfile(P,playerV),P.speed)) : steerYaw(activeDriveProfile(P,playerV),P.speed);
       P.yaw -= P.steer * maxYaw * (1+.35*d.rear) * Math.sign(P.speed) * dt;
       const slipTarget = P.steer * clamp(Math.abs(P.speed) / 45, 0, 1) * ((gravel?3.4:2.0) / playerV.mu);
       P.slide += (slipTarget*(1+d.rear*2.1) - P.slide) * (1 - Math.exp(-dt*(4-2*d.rear)));
@@ -592,13 +593,14 @@ export function createSimulation({
     const gap=(a,b)=>((b.s-a.s+1.5*L)%L)-L*.5;
       const d=ai.motion;recover(d,dt);
       const idx = sToIdx(ai.s);
-      let target = track.vSafe[idx] * ai.skill * ai.gripFrac;
+      const drive=activeDriveProfile(ai,ai.car.v);
+      let target = drive.balance?balancedTarget(track,idx,drive,ai.skill):track.vSafe[idx] * ai.skill * ai.gripFrac;
       const pProg = player.lap * L + player.s;
       const aProg = ai.lap * L + ai.s;
       const band = clamp((pProg - aProg) / 350, -1, 1);
-      target *= (1 + 0.04 * band);
+      if(!drive.balance)target *= (1 + 0.04 * band);
       if (ai.finished) target *= 0.55;
-      target = Math.min(target, ai.top);
+      target = Math.min(target, drive.top);
 
       // Look further ahead when closing quickly. Commit to a passing side
       // until the rear bumper clears the slower car, including across lap zero.
@@ -648,7 +650,7 @@ export function createSimulation({
       const err = target - ai.speed;
       const braking=clamp(-err*.32,0,1);
       ai.car.setBrakeLights(braking>.05);
-      if(!d.air)ai.speed=accelerate(ai.car.v,ai.speed,clamp(err*.65,0,level.throttle)*power(ai)*(1-.38*d.front),
+      if(!d.air)ai.speed=accelerate(drive,ai.speed,clamp(err*.65,0,level.throttle)*power(ai)*(1-.38*d.front),
         braking*(1-.18*d.front),dt,0,track.tan[idx].y);
       if (ai.speed < 0) ai.speed = 0;
       ai.s += ai.speed * dt;
@@ -701,7 +703,7 @@ export function createSimulation({
       tireMarks?.land(p,landing);
       if(p===player){
         G.shake=Math.max(G.shake,Math.min(.49,landing*.048));
-        AudioSys.beep(73,.16,.16);
+        AudioSys.gameCue?.('hit',.65);
       }
     }
     for(const pad of p.car.pads)pad.visible=d.clearance<.065;
@@ -720,7 +722,7 @@ export function createSimulation({
     }
     if(a===player){
       G.shake=Math.max(G.shake,Math.min(.65,.08+force*.032));
-      AudioSys.beep(95+Math.min(force*8,180),.088,.16);
+      AudioSys.gameCue?.('hit',Math.min(1.1,.35+force*.075));
     }
   }
 
@@ -797,7 +799,7 @@ export function createSimulation({
         p.pos.addScaledVector(r,p.lat-oldLat);
         p.pos.x+=t.x*forward;p.pos.z+=t.z*forward;
         const impulse=share*Math.min(43,c.closing*1.12);
-        p.speed=clamp(p.speed+localF*impulse,p===player?-4:0,p.car.v.top);
+        p.speed=clamp(p.speed+localF*impulse,p===player?-4:0,Math.max(p.speed,activeDriveProfile(p,p.car.v).top));
         if(fresh&&!itemSystem.skills.block(p)){
           impact(p.motion,point.along,point.across,impulse*localF,impulse*localR,
             severity*clamp(Math.abs(share)*2,.32,1.55));

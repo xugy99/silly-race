@@ -5,17 +5,23 @@ import {loadModel} from './vehicle-finish.js';
 
 // Blender's authored +X-forward rig maps to the browser's -Z-forward frame.
 const uePoint = ([x,y,z])=>new T.Vector3(y/100,z/100,-x/100);
-const nodes=['Body','Cockpit','SteeringWheel','WheelFL','WheelFR','WheelRL','WheelRR'];
+const mandatory=['Body','SteeringWheel','WheelFL','WheelFR','WheelRL','WheelRR'];
 const sourceRotation=Math.PI/2;
 const rad=Math.PI/180;
 
 export async function fitPigShared(car,anisotropy,progress,preview=false) {
-  const model=await loadModel(vehicleModelURL(car.kind),anisotropy,progress,false);
+  const full=vehicleModelURL(car.kind);
+  const lowDetail=!car.group.userData.player&&!car.group.userData.preview;
+  const model=await loadModel(lowDetail?full.replace(/\.glb$/,'-lod.glb'):full,anisotropy,progress,false);
+  car.group.userData.lod=lowDetail?'rival':'full';
   const rig=model.userData.pigRig;
-  if(!rig||!Array.isArray(rig.wheels)||rig.wheels.length!==4)throw Error('Invalid shared pig rig');
-  const parts=Object.fromEntries(nodes.map(n=>[n,model.getObjectByName('Export_'+n)]));
+  const expected=car.kind==='star'?6:4;
+  if(!rig||!Array.isArray(rig.wheels)||rig.wheels.length!==expected)throw Error('Invalid shared pig rig wheel count');
+  const nodes=expected===6?[...mandatory,'WheelML','WheelMR']:mandatory;
+  const parts=Object.fromEntries([...nodes,'Cockpit'].map(n=>[n,model.getObjectByName('Export_'+n)]));
   if(nodes.some(n=>!parts[n]))throw Error('Shared pig GLB missing a rig part');
-  const hide=new Set(rig.hidden_in_cockpit.map(n=>n.replace('M_'+car.kind+'_','')));
+  const hide=new Set((rig.hidden_in_cockpit||[]).map(n=>n.replace('M_'+car.kind+'_','')));
+  const usedSpinners=new Set();
   const brakes=[],mirrors=[];
   car.interior=[];car.driverParts=[];
   const prepare=(part,body=false)=>{
@@ -49,19 +55,23 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
   for(const w of rig.wheels){
     const id=w.mesh.split('/').at(-1);
     const at=uePoint(w.at);
-    const spinner=car.spinners.find(s=>s.userData.front===w.front&&Math.sign(s.parent.position.x)===Math.sign(at.x));
+    const spinner=car.spinners.filter(s=>!usedSpinners.has(s)&&Math.sign(s.parent.position.x)===Math.sign(at.x)).sort((a,b)=>a.parent.position.distanceToSquared(at)-b.parent.position.distanceToSquared(at))[0];
     if(!spinner)throw Error('No wheel pivot for '+id);
-    spinner.parent.position.copy(at);
+    if(!parts[id])throw Error('Missing wheel mesh '+id);
+    usedSpinners.add(spinner);spinner.parent.position.copy(at);
+    spinner.userData.radius=at.y;
     prepare(parts[id]);spinner.add(parts[id]);
   }
   // Native-authored cockpit mesh and independent steering wheel; exterior
   // driver is hidden only in first person, not garage, chase or replays.
-  const cockpit=parts.Cockpit;prepare(cockpit);car.chassis.add(cockpit);cockpit.visible=false;car.interior.push(cockpit);
+  const cockpit=parts.Cockpit;if(cockpit){prepare(cockpit);car.chassis.add(cockpit);cockpit.visible=false;car.interior.push(cockpit);}
   const tilt=new T.Group();tilt.position.copy(uePoint(rig.steering_wheel_at));tilt.rotation.x=rig.steering_wheel_tilt*rad;
   const spin=new T.Group();tilt.add(spin);prepare(parts.SteeringWheel);spin.add(parts.SteeringWheel);
-  car.chassis.add(tilt);tilt.visible=false;car.interior.push(tilt);
+  car.chassis.add(tilt);
+  if(cockpit){tilt.visible=false;car.interior.push(tilt);}
   car.turnWheel=angle=>{spin.rotation.z=angle;};
   car.resetHands=()=>{spin.rotation.z=0;};
+  if(rig.eye_at){const eye=uePoint(rig.eye_at);car.v.cock=[eye.y,-eye.z];car.v.eyeX=eye.x;}
   const displays=[];
   for(const r of rig.readouts||[]){
     const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');

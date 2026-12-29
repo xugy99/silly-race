@@ -1,10 +1,13 @@
+import {balancedProfile} from '../race/arcade-balance.mjs';
+import {cartoonRacerNames} from './cartoon-names.mjs';
+import {cartoonVehicleKeys} from '../../assets/vehicles/catalog.mjs';
 import {polo2009} from '../simcade/presets/polo2009.js';
 import {mazda6} from '../simcade/presets/mazda6.js';
 import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
 
 const gg=mazda6.chassis.dimensions;
 const poloRoad=polo2009.chassis.dimensions;
-export const BASE_VEHICLE_ORDER = ['f1', 'skoda', 'polo', 'comet', 'manta', 'ferrari', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
+export const BASE_VEHICLE_ORDER = cartoonVehicleKeys;
 
 // Length, body width (without mirrors) and height in metres. The last
 // three values, when present, are the original shell measurements. Only
@@ -24,6 +27,10 @@ export const DIMENSIONS = {
   skoda:   [3.994,1.820,1.430],
   comet:   [3.261,2.052,1.770],
   manta:   [3.582,2.120,1.770],
+  rose:    [4.05,2.22,1.20],
+  ember:   [4.10,2.20,1.20],
+  abyss:   [4.08,2.23,1.30],
+  star:    [4.20,2.21,1.14],
   duck:    [2.222,1.260,1.737],
   pelican: [2.721,1.060,2.578],
 };
@@ -31,7 +38,7 @@ export const DIMENSIONS = {
 // Visual dimensions and default paint for each vehicle. Physics comes from DATA.
 const ART = {
   pelican: {
-    label: 'Pelican Sprint', tint: 0x00bca7,
+    label: 'Pelican Sprint', tint: 0x08b8ac,
     smoke: 4, smokeCol: [0.78,0.87,0.99], exhaust: [0,0.6,1.12],
     wheelX: 0.41, wheelFZ: -0.79, wheelRZ: 0.79,
     cock: [1.89,-0.355], wheelC: [1.3,-0.72],
@@ -97,17 +104,21 @@ const ART = {
     cock: [1.119,-.12], wheelC: [.862,-.277], seatX: -.319,
   },
   comet: {
-    label: 'Comet 36', tint: 0xdf4825, fixedPaint:true,
+    label: cartoonRacerNames.comet, displayName:cartoonRacerNames.comet, tint: 0xdf4825, fixedPaint:true,
     smoke: 6, smokeCol: [0.53,0.49,0.48], exhaust: [0.349,0.35,1.51],
     wheelX: 0.812, wheelFZ: -0.93, wheelRZ: 0.93,
     cock: [1.315,-.17], wheelC: [.985,-.355],
   },
   manta: {
-    label: 'Manta 82', tint: 0x4053d7, fixedPaint:true,
+    label: cartoonRacerNames.manta, displayName:cartoonRacerNames.manta, tint: 0x4053d7, fixedPaint:true,
     smoke: 6, smokeCol: [0.49,0.54,0.57], exhaust: [0.349,0.35,1.67],
     wheelX: 0.856, wheelFZ: -1.03, wheelRZ: 1.03,
     cock: [1.315,-.17], wheelC: [.985,-.355],
   },
+  rose:{label:cartoonRacerNames.rose,displayName:cartoonRacerNames.rose,tint:0xf36ea9,fixedPaint:true,smoke:4,smokeCol:[.88,.73,.91],exhaust:[.34,.35,1.85],wheelX:.86,wheelFZ:-1.06,wheelRZ:1.05,cock:[.92,-.11],wheelC:[.64,-.25]},
+  ember:{label:cartoonRacerNames.ember,displayName:cartoonRacerNames.ember,tint:0xff6f1a,fixedPaint:true,smoke:4,smokeCol:[.81,.73,.62],exhaust:[.31,.35,1.84],wheelX:.89,wheelFZ:-1.08,wheelRZ:1.03,cock:[.92,-.12],wheelC:[.64,-.25]},
+  abyss:{label:cartoonRacerNames.abyss,displayName:cartoonRacerNames.abyss,tint:0x36a769,fixedPaint:true,smoke:4,smokeCol:[.62,.77,.72],exhaust:[.31,.34,1.85],wheelX:.89,wheelFZ:-1.06,wheelRZ:1.01,cock:[.92,-.12],wheelC:[.64,-.25]},
+  star:{label:cartoonRacerNames.star,displayName:cartoonRacerNames.star,tint:0xe1ecf0,fixedPaint:true,smoke:4,smokeCol:[.70,.89,.93],exhaust:[.31,.35,1.9],wheelX:.86,wheelFZ:-1.17,wheelMidZ:-.63,wheelRZ:1.04,cock:[.92,-.12],wheelC:[.64,-.25]},
   duck: {
     label: 'Duck Kart · F1', tint: 0xffb91c,
     smoke: 4, smokeCol: [0.75,0.75,0.75], exhaust: [0,0.5,0.9],
@@ -116,11 +127,12 @@ const ART = {
   },
 };
 
-export function createVehicleCatalog() {
+export function createVehicleCatalog({balanced=false}={}) {
   const vehicles = {};
   for (const [kind, art] of Object.entries(ART)) vehicles[kind] = { ...art };
   vehicles.mclaren = { ...vehicles.f1, label: 'McLaren F1 Concept', tint: 0xff8600 };
-  for (const [kind, data] of Object.entries(DATA)) {
+  for (const [kind, original] of Object.entries(DATA)) {
+    const data=(balanced&&balancedProfile(kind,original))||original;
     const [length,width,height,l=length,w=width,h=height]=DIMENSIONS[kind];
     Object.assign(vehicles[kind], data, {
       length,width,height, shellScale:[width/w,height/h,length/l],
@@ -136,7 +148,7 @@ export function applyCourseSurface(vehicles, kinds, course) {
   const gravel = !!course.gravel;
   for(const kind of kinds){
     const v=vehicles[kind];
-    Object.assign(v,onSurface(kind,gravel,course.snow),{gravel});
+    Object.assign(v,(v.balance&&balancedProfile(kind,DATA[kind],gravel,course.snow))||onSurface(kind,gravel,course.snow),{gravel});
     v.grip=limits(v,40).lateral;
     v.accel=v.launch*9.81;
     v.brake=v.brakeMu*9.81;

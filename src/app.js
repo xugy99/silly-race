@@ -1,6 +1,6 @@
 import {multiplayerMenu} from './ui/multiplayer-menu.js';
 import {engineRev,gearFor} from './vehicles/instruments.js';
-import {nativeCars,nativeCourses} from './ui/native-menu-catalog.mjs';
+import {nativeCourses} from './ui/native-menu-catalog.mjs';
 import {makeNativeMenus} from './ui/native-menus.js';
 import {VEHICLE_ASSETS} from '../assets/vehicles/catalog.mjs';
 import { WIDTH, HEIGHT, fitScreen, showSpecs, bindHelp, loadingScreen, nextPaint, loadCourse } from './ui/garage.js';
@@ -13,6 +13,7 @@ import { createCourseWorld } from './tracks/course-world.js';
 import { createLighting } from './render/lighting.js';
 import { createParticles } from './render/particles.js';
 import { makeCar as buildCar } from './vehicles/car-factory.js';
+import { cartoonizeVehicle } from './vehicles/cartoon-finish.js';
 import { createSimulation, resetDrift } from './race/simulation.js';
 import { drivingShortcut, menuShortcut, unavailableDrivingAction } from './race/controller-actions.mjs';
 import { navigateControls } from './ui/controller-navigation.mjs';
@@ -30,14 +31,14 @@ import { createDrivingCamera } from './render/driving-camera.js';
 import { createAudio } from './render/audio.js';
 import { createPlayerTelemetry } from './ui/player-telemetry.js';
 import { bindRaceUI, createToast, fmtTime, updateHud } from './ui/hud.js';
+import { createSpeedBlur } from './render/speed-blur.js';
 import { createMinimap } from './ui/minimap.js';
 import { clamp } from './shared/math.js';
-import { filmPass } from './render/film-pass.js';
-import { idleMovie, makeReel } from './cinema/cinema.js';
-import { videoMovie } from './cinema/video-movie.js';
+import { makeReel } from './cinema/cinema.js';
 import { chapterCast } from './cinema/screenplay.mjs';
 import { SPECIALS } from './race/abilities.mjs';
 import { ITEMS } from './race/items.mjs';
+import { ARCADE_BALANCE_VERSION } from './race/arcade-balance.mjs';
 import { raceItems } from './render/item-effects.js';
 import { dynamics } from './race/race-dynamics.mjs';
 import { makeMirror } from './render/race-views.js';
@@ -47,7 +48,6 @@ import {makeLiveSetup} from './ui/live-setup.js';
 import {trimGarageCache} from './ui/garage-cache.mjs';
 import { makeShowroom } from './ui/showroom.js';
 import { readLaunchOptions, configuredGridSize } from './race/launch-options.mjs';
-import { courseWeather } from './race/course-weather.mjs';
 import {polo2009Available} from './vehicles/polo2009-assets.js';
 import { DRIFT_MIN_SPEED } from './race/vehicle-physics.mjs';
 
@@ -56,10 +56,10 @@ window.addEventListener('error', (e) => window.__errors.push(String(e.message ||
 
 // low-fx mode for headless/software rendering tests: ?lowfx=1
 const launch=readLaunchOptions(location.search,{embedded:window.parent!==window});
-try{if(!new URLSearchParams(location.search).has('demo')&&!launch.reel){const saved=localStorage.getItem('octane.openingFilm');if(saved==='on'||saved==='off')launch.demo=saved==='on';}}catch{}
+
 const LOWFX=launch.lowfx;
 const filming=launch.reel;
-const solo=!filming&&!launch.full;
+const solo=false;
 const fixedClock=createFixedClock();
 let sdkRaceTicks=0,finishedRecordEligible=true;
 let engine='arcade';
@@ -73,38 +73,31 @@ const CFG = createRaceConfig();
 let level=LEVELS.Normal,itemsRequested=true,itemsEnabled=true,itemSystem;
 const colors={};
 
-const VEHICLES = createVehicleCatalog();
+const VEHICLES = createVehicleCatalog({balanced:true});
 const importedCars=Object.fromEntries(Object.entries(VEHICLE_ASSETS).filter(([,entry])=>entry.loader).map(([id,entry])=>[id,async()=> (await import('./vehicles/'+entry.loader))[entry.fit]]));
-const soloCars=['mclaren','puma','skoda','polo'];
+const soloCars=BASE_VEHICLE_ORDER;
 const hasPolo2009=await polo2009Available({full:launch.full||launch.car==='polo2009'});
-const VEHICLE_ORDER = solo ? [...soloCars,...(hasPolo2009?['polo2009']:[])] : [...Object.keys(nativeCars).filter(kind=>kind!=='polo2009'||hasPolo2009),'van','truck'];
-let GRID_SIZE=configuredGridSize(launch,DRIVERS.length+1);
-let playerV = VEHICLES.f1;
+const VEHICLE_ORDER = BASE_VEHICLE_ORDER.filter(kind=>kind!=='polo2009'||hasPolo2009);
+let GRID_SIZE=configuredGridSize(launch,8);
+let playerV = VEHICLES.comet;
 const gridSlot=i=>({s:10+(GRID_SIZE-1-i)*8.1,lat:i%2===0?-2.4:2.4});
 const paintFor=kind=>colors[kind]??VEHICLES[kind].tint;
 
-const conditions={weather:launch.weather,time:launch.time??'dusk'};
-let chosenTime=launch.time;
+const conditions={weather:'clear',time:'day'};
+let chosenTime='day';
+// The cartoon edition has fixed clear weather and one approachable handling mode.
 function updateWeather(){
-  const course=COURSES[courseKey];
-  conditions.weather=courseWeather(course,conditions.weather);
-  const control=document.getElementById('precipWeather');
-  const precip=courseWeather(course,'rain');
-  control.value=precip;
-  document.getElementById('precipIcon').setAttribute('href',precip==='snow'?'#snowflake':'#rain');
-  document.getElementById('precipLabel').textContent=precip==='snow'?'Snow':'Rain';
-  document.querySelector('input[name=weather][value='+conditions.weather+']').checked=true;
+  conditions.weather='clear';
+  const control=document.querySelector('input[name=weather][value=clear]');
+  if(control)control.checked=true;
 }
 function updateTime(){
-  conditions.time=chosenTime??(night?'night':courseKey==='lake'||courseKey==='mesa'?'dusk':'day');
-  document.querySelector('input[name=time][value='+conditions.time+']').checked=true;
+  conditions.time='day';
+  const control=document.querySelector('input[name=time][value=day]');
+  if(control)control.checked=true;
 }
-function drivingModesAvailable(){
-  return supportsDrivingModes(launch.engine,selKind,courseKey);
-}
-function selectedEngine(mode=simcadePreferences.assists(selKind).mode){
-  return selectPhysicsEngine(launch.engine,selKind,courseKey,mode);
-}
+function drivingModesAvailable(){return false;}
+function selectedEngine(){return 'arcade';}
 function refreshItemOption(){
   const sdk=selectedEngine()==='simcade';
   const checkbox=document.getElementById('useItems');
@@ -207,7 +200,7 @@ function setupRaceOptions(){
   try{saved=JSON.parse(localStorage.getItem('octane.setup')||'{}')||{};}catch{}
   const grid=document.getElementById('gridCount');grid.value=String(GRID_SIZE);grid.disabled=solo||filming;
   grid.onchange=()=>{if(!worldReady&&!solo)GRID_SIZE=Number(grid.value);grid.blur();};
-  const choices=Array.from(document.querySelectorAll('#raceSetup input[type=radio]'));
+  const choices=Array.from(document.querySelectorAll('#raceSetup input[type=radio]')).filter(control=>!['weather','time'].includes(control.name));
   updateTime();
   updateWeather();
   for(const control of choices)control.onchange=()=>{
@@ -244,7 +237,7 @@ function setupRaceOptions(){
   for(const control of [laps,difficulty,paint,items])control.onchange=()=>{save();control.blur();};
 }
 
-let movie,director,expose,nativeMenus,manualRenderScale=null,preferredTelemetry='off';
+let movie,director,speedBlur,nativeMenus,manualRenderScale=null,preferredTelemetry='off';
 const soloTracks=[...document.querySelectorAll('#soloTracks button')];
 const courseKeys=solo?soloTracks.map(button=>button.dataset.course):Object.keys(nativeCourses);
 let courseKey=courseKeys.includes(launch.track)?launch.track:'lake';
@@ -257,7 +250,7 @@ function selectCourse(key,direction=1){
   courseKey=key;
   const course=COURSES[key];
   gravel=!!course.gravel;
-  night=!!course.night;
+  night=false;
   updateTime();
   updateWeather();
   configureCourse(CFG, course);
@@ -289,9 +282,7 @@ function backToGarage(){
   url.searchParams.set('track',courseKey);
   url.searchParams.set('car',selKind);
   if(!solo)url.searchParams.set('grid',String(GRID_SIZE));
-  for(const name of ['time','weather']){
-    if(url.searchParams.has(name))url.searchParams.set(name,conditions[name]);
-  }
+  for(const name of ['time','weather','mode','engine','setup'])url.searchParams.delete(name);
   if(url.searchParams.has('items'))url.searchParams.set('items',itemsRequested?'on':'off');
   for(const [key,id] of [['laps','lapCount'],['difficulty','difficulty']]){
     if(url.searchParams.has(key))url.searchParams.set(key,document.getElementById(id).value);
@@ -319,7 +310,7 @@ const G = {
   assist: false,
   mirror: !LOWFX,
   speedUnit:'km/h',
-  camMode: 'cockpit',  // cockpit | chase | close
+  camMode: 'chase',  // cockpit | chase | close
   shake: 0,
   rank: GRID_SIZE,
   rankTimer: 0,
@@ -374,7 +365,7 @@ document.addEventListener('visibilitychange', () => {
 function renderGarage(dt=0){
   if(liveSetup && nativeMenus?.page!=='track3d' && !poloInspect){
     liveSetup.request({track,courseKey,CFG,LOWFX,gravel,night,conditions});
-    liveSetup.render(dt,nativeMenus?.page);return;
+    liveSetup.render(dt,onlineMenu&&!document.getElementById('onlinePanel').classList.contains('hidden')?'online':nativeMenus?.page);return;
   }
   if(preview?.active){
     const car=player.car;if(!car.ready){car.group.position.set(0,0,0);car.group.rotation.set(0,0,0);showroom.show(car);}
@@ -422,6 +413,20 @@ function releaseCar(car){
   }
 }
 
+// A single optional LOD, independent of the selected car and race roster.
+async function loadMenuRival(kind){
+  const rival=buildCar(null,VEHICLES,paintFor(kind),kind,{});
+  try{
+    const fit=await importedCars[kind]();
+    await fit(rival,renderer.capabilities.getMaxAnisotropy(),undefined,true);
+    cartoonizeVehicle(rival);
+    return rival;
+  }catch(error){
+    releaseCar(rival);
+    throw error;
+  }
+}
+
 async function showGarageCar(){
   const kind=selKind, load=importedCars[kind], opening=loading.active;
   playerV=VEHICLES[kind];
@@ -431,7 +436,7 @@ async function showGarageCar(){
     car=buildCar(null,VEHICLES,paintFor(kind),kind,{preview:true});
     if(load){
       const progress=opening?event=>loading.model(event,car.v.label):undefined;
-      car.ready=load().then(fit=>fit(car,renderer.capabilities.getMaxAnisotropy(),progress,true));
+      car.ready=load().then(fit=>fit(car,renderer.capabilities.getMaxAnisotropy(),progress,true)).then(()=>cartoonizeVehicle(car));
     }
   }
   carGarage.delete(kind);
@@ -458,7 +463,8 @@ async function showGarageCar(){
   carStage.removeAttribute('aria-busy');
   ui.menu.dataset.vehicleArt=car.group.userData.vehicleArt||'procedural';
   const credit=document.getElementById('modelCredit');
-  const author={mazda6:'Mona x Supercars',puma:'kevin',polo:'NDesigns',skoda:'SenturyUK'}[kind];
+  const author={mazda6:'Mona x Supercars'}[kind];
+  credit.hidden=!author&&kind!=='polo2009';
   if(kind==='polo2009'){
     credit.href='./assets/vehicle-previews/polo2009-credit.txt';
     credit.textContent='Model by Merc_TV · CC BY 4.0 (source declaration)';
@@ -537,7 +543,10 @@ function onPress(code) {
     simulation.requestRescue();
     return;
   }
-  if(G.mode==='menu'&&nativeMenus?.key(code))return;
+  if(G.mode==='menu'&&nativeMenus?.key(code)){
+    if(code==='Enter'||code.startsWith('Arrow')||['KeyA','KeyD','KeyQ','KeyE'].includes(code))AudioSys.menuSound('confirm');
+    return;
+  }
   if(G.mode==='menu' && (code==='KeyQ'||code==='KeyE')){cycleCourse(code==='KeyQ'?-1:1);return;}
   if((G.mode==='paused'||G.mode==='finished') && code==='KeyG'){backToGarage();return;}
   if (G.mode === 'menu' && (code === 'ArrowLeft' || code === 'KeyA')) { cycleCar(-1); return; }
@@ -681,20 +690,12 @@ function prepareWorld(){
   world = createCourseWorld({ scene, renderer, track, courseKey, CFG, LOWFX, gravel, night, conditions,
     ...lighting, gridSlot, GRID_SIZE });
   ({ cityRoad, tireMarks } = world);
-  track.navHalfWidth=CFG.trackHalfWidth;
-  if(!filming)minimap.prepare(track,courseKey,world.terrainGrid,scene);
-  if((courseKey==='lake'||courseKey==='alpine') && (!LOWFX||launch.blur) && !filming){
-    expose=filmPass(renderer,{...COURSES[courseKey],night:conditions.time==='night'},{
-      sun:lighting.sun,glare:conditions.time!=='night'&&conditions.weather==='clear',sharp:!launch.blur,lightweight:LOWFX,roadTrack:track});
-  }
+  if(!filming&&renderer.capabilities.isWebGL2)speedBlur=createSpeedBlur(renderer,LOWFX);
   particles = createParticles(scene, camera, gravel);
   engine=selectedEngine();
   refreshItemOption();
   buildGrid();
   refreshRallySetup();
-  ui.hint.textContent=ui.hint.textContent.replace(/  Backspace rescue/g,'')
-    .replace(/Space (?:drift|aero)/,engine==='simcade'&&selKind==='mclaren'?'F / Space aero':'Space drift')
-    +(engine==='simcade'?'  Backspace rescue  T telemetry':'');
   let groundQuery,barriers;
   const assistSettings=simcadePreferences.assists(selKind);
   const debugEnabled=engine==='simcade'&&launch.physicsDebug;
@@ -729,7 +730,7 @@ function buildGrid(){
   rivals.forEach((kind,i)=>{
     const v=VEHICLES[kind],colorHex=paintFor(kind);
     ais.push({
-      name:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.nick??DRIVERS[i],onlineID:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.id,onlineSlot:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.slot,colorHex,skill:level.pace*(1-.012*i),car:makeCar(colorHex,kind,{raceNumber:i+1}),
+      name:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.nick??DRIVERS[i],onlineID:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.id,onlineSlot:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.slot,colorHex,skill:level.pace*(v.balance?1:1-.012*i),car:makeCar(colorHex,kind,{raceNumber:i+1}),
       top:v.top,accel:v.accel,brake:v.brake,gripFrac:Math.min(1,Math.sqrt(v.grip/CFG.alatMax)),
       pos:new THREE.Vector3(),yaw:0,speed:0,idx:0,s:0,sPrev:0,lat:0,latBase:0,phase:0,
       lap:0,lapStart:0,best:0,finished:false,totalTime:0,
@@ -742,12 +743,12 @@ function buildGrid(){
     });
   }
   itemSystem=raceItems(scene,track,player,ais,track.trackPose,(label,freq)=>{
-    showToast(label,740);AudioSys.beep(freq,.13,.09);
+    showToast(label,740);
   },(p,egg)=>{
     if(p===player)G.shake=Math.max(G.shake,.4);
     for(let i=0;i<26;i++)particles.spawnFx(p.pos.x,p.pos.y+.35,p.pos.z,
       Math.random()*12-6,1+Math.random()*5,Math.random()*12-6,1.45,egg?.87:.22,egg?.26:.06,.4);
-  },engine!=='simcade');
+  },true,cue=>AudioSys.itemSound(cue),CFG.trackHalfWidth);
   worldReady=true;
 }
 
@@ -780,6 +781,7 @@ async function startRace() {
         const fit=await importedCars[selKind]();
         await fit(player.car,renderer.capabilities.getMaxAnisotropy(),
           event=>loading.model(event,playerV.label,5,35));
+        cartoonizeVehicle(player.car);
       }
       if(!loading.active)return;
       phase='Loading course';
@@ -790,6 +792,7 @@ async function startRace() {
         if(!importedCars[ai.car.kind])continue;
         const fit=await importedCars[ai.car.kind]();
         await fit(ai.car,renderer.capabilities.getMaxAnisotropy(),undefined,onlineRace?.role!=='spectator');
+        cartoonizeVehicle(ai.car);
         if(cityRoad)ai.car.group.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.layers.enable(2);});
       }
       report(94,'Preparing the grid');
@@ -801,7 +804,7 @@ async function startRace() {
       await nextPaint();
       if(!loading.active)return;
     }
-    if(selKind==='polo2009'&&!LOWFX&&manualRenderScale===null)renderer.setPixelRatio(G.camMode==='cockpit'?1.5:G.camMode==='close'?1.25:1.10);
+
     camera.updateProjectionMatrix();
     ui.menu.classList.add('hidden');
     ui.hud.classList.remove('hidden');
@@ -823,6 +826,9 @@ async function startRace() {
       report(98,'Rendering the first frame');
       await nextPaint();
       if(!loading.active)return;
+      // Compile the offscreen materials behind the loading screen so the
+      // first acceleration never has to compile a second set of shaders.
+      if(speedBlur&&launch.blur)speedBlur(scene,camera,player,ais);
       drawRace(performance.now(),0);
       if(renderer.getContext().isContextLost())throw new Error('WebGL context lost');
       await loading.reveal();
@@ -859,7 +865,7 @@ function syncGraphics(){
   uiById('nativeDemo').value=launch.demo?'on':'off';
   uiById('pauseMirror').querySelector('span').textContent=G.mirror?'On':'Off';
   uiById('pauseGraphics').querySelector('span').textContent=renderer.getPixelRatio()>=1.5?'High':'Balanced';
-  for(const id of ['nativeBlur','pauseBlur']){const input=uiById(id);input.value=launch.blur?'on':'off';input.disabled=!['lake','alpine'].includes(courseKey)||(id==='pauseBlur'&&!expose);}
+  for(const id of ['nativeBlur','pauseBlur']){const input=uiById(id);input.disabled=!renderer.capabilities.isWebGL2;input.value=!input.disabled&&launch.blur?'on':'off';}
 }
 function bindNativeGraphics(){
   const pair=(ids,apply)=>ids.forEach(id=>uiById(id).onchange=()=>{apply(uiById(id).value);syncGraphics();});
@@ -871,7 +877,7 @@ function bindNativeGraphics(){
   pair(['nativeCam'],v=>{if(player.car)setCamera(v);});
   pair(['nativeTelemetry'],v=>{preferredTelemetry=v;});
   pair(['nativeUnits'],v=>{G.speedUnit=v;playerTelemetry.setUnits(v);});
-  pair(['nativeBlur','pauseBlur'],v=>{launch.blur=v==='on';expose?.setSharp?.(!launch.blur);});
+  pair(['nativeBlur','pauseBlur'],v=>{launch.blur=v==='on';});
   pair(['nativeDemo'],v=>{launch.demo=v==='on';movie?.setAuto?.(launch.demo);try{localStorage.setItem('octane.openingFilm',v);}catch{}});
   for(const [id,name] of [['nativeSmoothing','smoothing'],['nativeShake','shake']]){
     uiById(id).oninput=()=>{const input=uiById(id);simcadePreferences.setCamera(selKind,{...simcadePreferences.camera(selKind),[name]:Number(input.value)/100});input.nextElementSibling.value=input.value;refreshSdkAssistControls();};
@@ -949,6 +955,7 @@ function finishRace() {
   ui.resultstable.innerHTML = html;
   resultsTimer = setTimeout(() => ui.results.classList.remove('hidden'), 1200);
   showToast('CHEQUERED FLAG!', 1160);
+  AudioSys.gameCue('finish');
 }
 
 function clearBestLaps(){
@@ -965,7 +972,7 @@ function updateCountdown(sdt) {
   const n = Math.ceil(G.countdown);
   if (n !== G.lastCountInt) {
     G.lastCountInt = n;
-    if (n >= 1 && n <= 3) AudioSys.beep(660, 0.12);
+    if (n >= 1 && n <= 3) AudioSys.gameCue('count'+n);
   }
   ui.countnum.classList.remove('hidden');
   ui.countnum.textContent = G.countdown > 3 ? 'READY' : String(Math.max(1, n));
@@ -973,7 +980,7 @@ function updateCountdown(sdt) {
     G.mode = 'racing';
     world.setStartLights(0, true);
     ui.tl.forEach(el => el.className = 'tl go');
-    AudioSys.beep(1320, 0.4);
+    AudioSys.gameCue('go');
     ui.countnum.textContent = 'GO!';
     setTimeout(() => {
       ui.lights.classList.add('hidden');
@@ -986,7 +993,7 @@ function setCamera(mode) {
   drivingCamera.setCamera(mode);
   // The local road car retains the full effects pipeline. Its exterior
   // camera uses a native 1600×900 buffer instead of 1920×1080 supersampling.
-  if(worldReady&&selKind==='polo2009'&&!LOWFX&&manualRenderScale===null)renderer.setPixelRatio(G.camMode==='cockpit'?1.5:G.camMode==='close'?1.25:1.10);
+
 }
 function updateDrivingCamera(dt,telemetry=engine==='simcade'?simulation?.playerDriver.getTelemetry():null){
   drivingCamera.updateCamera(dt,playerV,gravel,telemetry,telemetry?simcadePreferences.camera(selKind):null);
@@ -1005,7 +1012,7 @@ function stepRace(h) {
     }else G.time += h;
     if(!onlineRace){simulation.updatePlayer(h);simulation.updateAIs(h);simulation.resolveCollisions(h);}
     else if(onlineRace.role==='player'&&!onlinePaused&&!onlineHandoff){simulation.updatePlayer(h);simulation.resolveCollisions(h);}
-    itemSystem.update(G.time,h,!onlineRace&&itemsEnabled && G.mode==='racing');
+    itemSystem.update(G.time,h,!onlineRace&&itemsEnabled && G.mode==='racing',!!onlineRace&&itemsEnabled&&G.mode==='racing');
     if(tireMarks && engine==='arcade'){
       player.driftDistance=Math.abs(player.drift)>.085?player.driftDistance+player.speed*h:0;
       tireMarks.update(player,h,ais);
@@ -1050,7 +1057,7 @@ function frame(now) {
       const panel=document.getElementById('onlinePanel');
       if(panel&&!panel.classList.contains('hidden')){if(button==='B')uiById('netClose').click();else {const code=menuShortcut(button);if(code)navigateControls(panel,code);}break;}
       if(button==='X'&&nativeMenus?.page==='setup'){uiById('nativeOnlineSetup').click();break;}
-      nativeMenus?.gamepad(button);if(loading.active||G.mode!=='menu')break;continue;
+      if(nativeMenus?.gamepad(button))AudioSys.menuSound('confirm');if(loading.active||G.mode!=='menu')break;continue;
     }
     if(G.mode==='paused'||onlinePaused){
       if(button==='B'||button==='MENU'){
@@ -1147,7 +1154,8 @@ function drawRace(now,dt){
     cityRoad.reflect(renderer,camera,now,G.camMode==='cockpit'?player.car.group:null);
     cityRoad.mainView(true);
   }
-  if(expose)expose(scene,camera,director?.subject||player,director?.info.index??G.camMode,dt);
+  if(speedBlur&&launch.blur&&G.mode==='racing'&&!onlinePaused&&onlineRace?.role!=='spectator'&&player.speed>12)
+    speedBlur(scene,camera,player,ais);
   else renderer.render(scene,camera);
   const showMirror=G.mirror && G.camMode==='cockpit' && G.mode==='racing' && ui.lights.classList.contains('hidden');
   ui.hud.classList.toggle('mirrored',showMirror&&player.car.kind!=='polo2009');
@@ -1184,12 +1192,13 @@ function showError(e) {
 }
 
 function bindOnline(){
-  const current=()=>({car:selKind,track:courseKey,mode:simcadePreferences.assists(selKind).mode,time:conditions.time,weather:conditions.weather,difficulty:uiById('difficulty').value,laps:CFG.laps,grid:GRID_SIZE,items:itemsRequested});
+  const current=()=>({car:selKind,track:courseKey,mode:'fun',time:'day',weather:'clear',difficulty:uiById('difficulty').value,laps:CFG.laps,grid:GRID_SIZE,items:itemsRequested});
   onlineMenu=multiplayerMenu({vehicles:Object.fromEntries(VEHICLE_ORDER.map(k=>[k,VEHICLES[k]])),courses:COURSES,current,onRoom:prepareOnline,onContact:applyOnlineContact,onHandoff:applyHandoff,onResults:onlineResults,onItem:e=>{if(onlineRace&&itemSystem)itemSystem.applyNetworkEvent(e,id=>id===onlineRace.local.id?player:ais.find(a=>a.onlineID===id));}});
   for(const id of ['nativeOnline','nativeOnlineSetup'])$(id).onclick=()=>onlineMenu.open();
   onlineBar=document.createElement('div');onlineBar.className='onlineRaceBar hidden';
-  onlineBar.innerHTML='<span id="onlineRaceStatus"></span> <span id="spectatorStats" hidden></span> <select id="onlineTarget" hidden></select> <select id="onlineView" hidden><option>chase</option><option>cockpit</option><option>close</option><option>trackside</option><option>free</option></select> <select id="onlineQuick"><option value="">QUICK MESSAGE</option><option value="ready">Ready!</option><option value="nice">Nice driving!</option><option value="thanks">Thanks</option><option value="sorry">Sorry</option><option value="gg">GG</option></select> <button id="onlineQuitRace">LEAVE</button>';
+  onlineBar.innerHTML='<span id="onlineRaceStatus"></span> <span id="spectatorStats" hidden></span> <b class="watchLabel">DRIVER</b> <select id="onlineTarget" aria-label="Spectate driver" hidden></select> <b class="watchLabel">CAMERA</b> <select id="onlineView" aria-label="Spectator camera" hidden><option>chase</option><option>cockpit</option><option>close</option><option>trackside</option><option>free</option></select> <select id="onlineQuick" aria-label="Quick message"><option value="">QUICK MESSAGE</option><option value="ready">Ready!</option><option value="nice">Nice driving!</option><option value="thanks">Thanks</option><option value="sorry">Sorry</option><option value="gg">GG</option></select> <button id="onlineQuitRace">LEAVE</button>';
   document.body.append(onlineBar);
+  const spectatorBanner=document.createElement('div');spectatorBanner.className='cartoonSpectatorBanner';spectatorBanner.textContent='SPECTATING';document.body.append(spectatorBanner);
   $('onlineQuitRace').onclick=backToGarage;
   $('onlineQuick').onchange=e=>{if(e.target.value){onlineRace?.session.send({type:'quick',message:e.target.value});e.target.value='';e.target.blur();}};
   $('onlineTarget').onchange=()=>{onlineSubject=null;onlineCamera=null;};
@@ -1200,11 +1209,12 @@ function bindOnline(){
 const $=id=>document.getElementById(id);
 async function prepareOnline(room,session,me){
   if(onlineRace||!me)return;
+  if(room.config.edition!==ARCADE_BALANCE_VERSION||room.config.mode!=='fun'||room.config.weather!=='clear'||room.config.time!=='day'||room.racers.some(r=>!VEHICLE_ORDER.includes(r.car))){throw Error('This room is not compatible with the cartoon edition. Use a cartoon-compatible vehicle roster and Fun / clear daytime settings.');}
   const local=room.racers.find(a=>a.id===session.id)||room.racers[0];
   if(!local)throw Error('Missing race roster');
   onlineRace={session,role:me.role,config:room.config,roster:room.racers,local,ready:false};
   selKind=local.car;GRID_SIZE=room.config.grid;
-  chosenTime=room.config.time;conditions.weather=room.config.weather;
+  chosenTime='day';conditions.weather='clear';
   for(const k of Object.keys(presetIds))simcadePreferences.setAssists(k,room.config.mode,{});
   selectCourse(room.config.track);
   CFG.laps=room.config.laps;level=LEVELS[room.config.difficulty];
@@ -1300,12 +1310,12 @@ async function boot() {
   } catch (e) { showError(e); return; }
   if (!renderer.getContext()) { showError(new Error('WebGL is not available')); return; }
 
-  renderer.setPixelRatio(LOWFX?1:1.5);
+  renderer.setPixelRatio(1);
   renderer.setSize(WIDTH,HEIGHT,false);
   renderer.shadowMap.enabled = !LOWFX;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMappingExposure = 1.0;
   renderer.domElement.classList.add('game');
   renderer.domElement.addEventListener('webglcontextlost',()=>{
     if(filming||!ui.err.classList.contains('hidden'))return;
@@ -1314,11 +1324,11 @@ async function boot() {
   document.getElementById('app').appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xaa8584,.00174);
+  scene.fog = new THREE.FogExp2(0x9edcf1,.00075);
   camera = new THREE.PerspectiveCamera(72, WIDTH/HEIGHT, 0.065, 9000);
 
   selectCourse(courseKey);
-  loading.report(5,'Loading reflections');
+  loading.report(5,'Preparing cartoon lighting');
   lighting = await createLighting({ renderer, scene, camera, track, solo, LOWFX });
   drivingCamera = createDrivingCamera(camera, G, player);
   if(filming){
@@ -1332,7 +1342,7 @@ async function boot() {
   }else{
     loading.report(15,'Lighting the garage');
     showroom=await makeShowroom(renderer,scene.environment,LOWFX);
-    liveSetup=makeLiveSetup(renderer,document.getElementById('nativePreviewStatus'),carStage);
+    liveSetup=makeLiveSetup(renderer,document.getElementById('nativePreviewStatus'),carStage,ui.menu.querySelectorAll('.courseShot'),{load:loadMenuRival,release:releaseCar});
     G.mode = 'menu';
 
     if(solo){
@@ -1347,13 +1357,20 @@ async function boot() {
     document.getElementById('trackModel').onclick=()=>nativeMenus.show('track3d');
     document.getElementById('carModel').onclick=()=>nativeMenus.show('garage');
     document.getElementById('backToCar').onclick=()=>nativeMenus.show('setup');
-    nativeMenus=makeNativeMenus({cycleCar,cycleTrack:cycleCourse,garage:preview.car,track:viewTrack,start:startRace,syncGraphics,refresh:()=>nativeMenus?.update({car:selKind,course:courseKey,carKeys:VEHICLE_ORDER,courseKeys,vehicles:VEHICLES,courses:COURSES,track}),selectTrack:selectCourse,selectCar:k=>{selKind=k;applyCarSel();},paintDisabled:k=>!!importedCars[k]||!!VEHICLES[k].fixedPaint,paint:color=>{const input=uiById('paintColor');input.value=color??hexString(VEHICLES[selKind].tint);input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));}});
+    nativeMenus=makeNativeMenus({cycleCar,cycleTrack:cycleCourse,garage:preview.car,track:viewTrack,start:startRace,syncGraphics,refresh:()=>nativeMenus?.update({car:selKind,course:courseKey,carKeys:VEHICLE_ORDER,courseKeys,vehicles:VEHICLES,courses:COURSES,track}),selectTrack:selectCourse,selectCar:k=>{if(VEHICLE_ORDER.includes(k)){selKind=k;applyCarSel();}},paintDisabled:k=>!!importedCars[k]||!!VEHICLES[k].fixedPaint,paint:color=>{const input=uiById('paintColor');input.value=color??hexString(VEHICLES[selKind].tint);input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));}});
     if(launch.view==='track')nativeMenus.show('track3d');
     bindHelp(ui.menu);
     // Pointer users can press Enter to start after clicking a selector.
     // Keep native Enter and Space activation for keyboard-focused buttons.
+    ui.menu.addEventListener('pointerover',event=>{
+      const b=event.target.closest('button');
+      if(b&&!b.disabled&&!b.contains(event.relatedTarget))AudioSys.menuSound('hover');
+    });
+    ui.menu.addEventListener('focusin',event=>{if(event.target.matches?.('button:not(:disabled)'))AudioSys.menuSound('hover');});
     ui.menu.addEventListener('click',event=>{
-      if(event.detail>0)event.target.closest('button')?.blur();
+      const b=event.target.closest('button');
+      if(b&&!b.disabled)AudioSys.menuSound('confirm');
+      if(event.detail>0)b?.blur();
     });
     setupRaceOptions();
     bindNativeGraphics();
@@ -1375,7 +1392,7 @@ async function boot() {
     if(G.mode==='boot')return;
     G.mode='racing';G.assist=true;G.mirror=false;
     ui.hud.classList.add('hidden');
-    if(!LOWFX&&launch.blur)expose=filmPass(renderer,COURSES[courseKey]);
+
     // Hidden offline reel only: prepare the interior and exterior shader variants
     // before announcing the chapter as ready, so the first cockpit cut can render.
     for(const view of ['cockpit','chase']){
@@ -1392,14 +1409,17 @@ async function boot() {
     }
     const inGarage=()=>G.mode==='menu'&&!loading.active;
     if(!returning&&launch.demo&&!launch.captureDemo)nativeMenus?.show('title');
-    movie=launch.captureDemo?idleMovie(inGarage,!returning&&launch.demo,LOWFX):videoMovie(inGarage,!returning&&launch.demo);
+    // Old photorealistic recorded opening does not belong to the cartoon edition.
+    movie=null;
   }
   requestAnimationFrame(frame);
 
   /* debug/test hooks */
   window.__game = {
     ready: true,
-    version:'2.4.0',
+    version:'cartoon-dev',
+    get itemPickups(){return itemSystem?.pickups??[];},
+    get renderStats(){return {...renderer.info.render,...renderer.info.memory};},
     releaseReel(){if(filming)renderer.forceContextLoss();},
     holdReel(){director?.hold();},
     get settings(){return {...conditions,items:itemsEnabled,laps:CFG.laps,gridSize:GRID_SIZE,difficulty:document.getElementById('difficulty').value};},
@@ -1412,6 +1432,7 @@ async function boot() {
     get course(){return courseKey;},
     get online(){return onlineRace?{id:onlineRace.session.id,role:onlineRace.role,phase:onlineRace.session.room?.phase,ready:onlineRace.ready,remote:ais.map(a=>({id:a.onlineID,x:a.pos.x,z:a.pos.z,s:a.s,speed:a.speed})),spectator:onlineSubject?.onlineID}:null;},
     get soundEnabled(){return AudioSys.enabled;},
+    get kawaiiAudio(){return {loaded:AudioSys.kawaiiBank.size,...AudioSys.kawaiiStats};},
     get engineAudio(){return {kind:AudioSys.voiceKind,status:AudioSys.voiceStatus,context:AudioSys.ctx?.state,
       active:AudioSys.voice?.node.parameters.get('active').value??null,
       state:AudioSys.voiceState?{...AudioSys.voiceState}:null};},
@@ -1425,6 +1446,7 @@ async function boot() {
     get vehicle() { return { kind: player.car.kind, color:player.car.color, mass: playerV.mass, kw: playerV.kw }; },
     get vehicleOptions(){return VEHICLE_ORDER.slice();},
     get vehicleGroup(){return player.car.group;},
+    get vehicleWheelCount(){return player.car.spinners.length;},
     inspectPoloCockpit(yaw,pitch,lean=false){if(player.car?.kind==='polo2009'&&G.camMode==='cockpit')poloCabinLook=Number.isFinite(yaw)&&Number.isFinite(pitch)?{yaw:Math.max(-2.85,Math.min(2.85,yaw)),pitch:Math.max(-.90,Math.min(.30,pitch)),showDriver:lean==='action',fov:lean==='front-center'?62:lean==='passenger'?66:lean==='console'||lean==='console-rear'?68:lean==='action'?72:null,offset:lean==='photo'?[.34,-.13,-.58]:lean==='front-center'?[.35,-.10,.0]:lean==='passenger'?[.62,-.08,-.18]:lean==='console'?[.34,-.12,-.11]:lean==='console-rear'?[.34,-.11,.28]:lean==='action'?[.78,-.03,-.12]:lean?[.15,-.03,-.22]:[0,0,0]}:null;},
     inspectPoloExterior(angle,distance=4.2,height=1.7,aimY=.78,fov=48){if(player.car?.kind==='polo2009'&&G.mode==='racing')poloExteriorLook=Number.isFinite(angle)?{angle,distance,height,aimY,fov}:null;},
     inspectPoloRay(x,y){if(player.car?.kind!=='polo2009')return [];const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(x,y),camera);const base=player.car.group.getObjectByName('Polo2008_Highline_1p4AT');return r.intersectObject(player.car.group,true).filter(h=>h.object.visible).slice(0,10).map(h=>({name:h.object.name,material:h.object.material?.name,point:base.worldToLocal(h.point.clone()).toArray()}));},
@@ -1491,7 +1513,7 @@ async function boot() {
     },
     get ai() {
       return ais.map(a => ({
-        name: a.name, kind: a.car.kind,art:a.car.group.userData.vehicleArt,color:a.colorHex,skill:a.skill, s: a.s, lap: a.lap, speed: a.speed, lat: a.lat, finished: a.finished,
+        name: a.name, kind: a.car.kind,art:a.car.group.userData.vehicleArt,lod:a.car.group.userData.lod??'original',color:a.colorHex,skill:a.skill, s: a.s, lap: a.lap, speed: a.speed, lat: a.lat, finished: a.finished,
         special:{...a.special},uses:a.item.uses,itemHits:a.item.hits,px:a.pos.x,pz:a.pos.z,air:a.motion.air,jumps:a.motion.jumps,hits:a.motion.hits,
       }));
     },

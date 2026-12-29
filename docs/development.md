@@ -115,6 +115,14 @@ runs game tests and packages the site; deployment is only from `main`,
 not from a PR or a push to `physics`. Do not deploy or change repository
 visibility without authorization.
 
+On the `web/cartoon-racing` experiment only, the static package is for
+local evaluation. It needs the four local fan-model GLBs (rose, ember,
+abyss, star) and the six local pig-racer LOD GLBs in
+`assets/vehicle-previews/`. These files remain ignored; a fresh clone
+without the private assets cannot package the complete eight-car edition.
+Do not push, merge into a publishing branch, or deploy these fan-model
+assets until their redistribution rights and release plan are confirmed.
+
 The [vehicle art guide](vehicle-art.md) documents the optional offline
 garage-model tooling. Keep provenance, modifications and license links
 with future imported art.
@@ -131,16 +139,15 @@ verify the shared garage and legacy dashboard paths if they consume the same
 data. For render changes, measure frame times with the feature on/off under
 matched conditions before declaring performance acceptance.
 
-The shared 3D navigation smoke matrix checks every course, screenshots cockpit
-and start/finish chase views, preserves full-lap garage/legacy instrumentation,
-and compares navigation-off/on frame timing in Sport on Alpine and Lakeside.
-Run with a temporary loopback server:
+The cartoon Web navigation test runs an eight-car race on every course.
+It checks the full loop, all eight markers, the lap seam, speed and gear,
+and the separate garage overview. It saves chase and cockpit screenshots.
+Run it with a temporary loopback server.
 
 ```sh
-OCTANE_DEBUG_PORT=9337 OCTANE_NAV_SPORT=1 OCTANE_URL='http://127.0.0.1:8124/index.html' node test/navigation-browser.mjs
+OCTANE_DEBUG_PORT=9337 OCTANE_NAV_PERF=1 OCTANE_URL='http://127.0.0.1:8124/index.html' node test/navigation-browser.mjs
 ```
 
-The 3D HUD only draws a 52 m past / 280 m upcoming window. Its 432×288 miniature
-scene fits the upcoming road adaptively in the card and snaps the car symbol
-to the route centerline (not the physical lateral offset). It uses downsampled elevation data and simplified scenery proxies from the
-selected course, not a second full world render; it updates at at most 30 Hz.
+`OCTANE_NAV_PERF=1` adds timed runs with the map on and off at Lakeside and
+Alpine. Use `CARTOON_LOWFX=1` for reduced effects. The game caches the
+route on a 384 × 256 canvas and updates the dots up to 30 times per second.

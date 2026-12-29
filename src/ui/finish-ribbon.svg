@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 130">
+ <defs>
+  <linearGradient id="silk" x2=".86" y2=".3">
+   <stop stop-color="#b50726"/><stop offset=".37" stop-color="#ff3445"/><stop offset=".74" stop-color="#cc0724"/><stop offset="1" stop-color="#fd4353"/>
+  </linearGradient>
+  <pattern id="check" width="96" height="96" patternUnits="userSpaceOnUse" patternTransform="rotate(12) skewX(-10)">
+   <path fill="#ffeac9" d="M0 0h48v48H0zM48 48h48v48H48z"/>
+  </pattern>
+ </defs>
+ <path fill="url(#silk)" d="M-10 36C221 170 258 -79 583 67Q664 111 710 117V140H-10Z"/>
+ <path fill="url(#check)" d="M329 140L390 20Q479 13 583 67Q664 111 710 117V140Z"/>
+ <path fill="none" stroke="#fff1d6" stroke-width="8" d="M-10 36C221 170 258 -79 583 67Q664 111 710 117"/>
+</svg>

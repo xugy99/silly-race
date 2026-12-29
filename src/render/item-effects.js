@@ -1,7 +1,7 @@
 import {SPECIALS,abilities} from '../race/abilities.mjs';
 import {abilityFX} from './ability-fx.js';
 import * as T from 'three';
-import {ITEMS,activate,stepItem,itemState,strike,inJet} from '../race/items.mjs';
+import {ITEMS,activate,stepItem,itemState,strike,inJet,pickupLayout,collectPickup,grantPickup} from '../race/items.mjs';
 
 function jets(car,spec){
   const plume=new T.Group();
@@ -67,13 +67,14 @@ function jets(car,spec){
   };
 }
 
-export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=true){
+export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=true,sound=()=>{},halfWidth=7){
   const field=[player,...rivals];
   const remoteMissiles=[],visualMissiles=[];
   const fx=abilityFX(scene,field,pose);
   const skills=abilities(field,track.length,(type,p,other)=>{
     fx.event(type,p,other);
     if(type==='hit'){
+      if(p===player||other===player)sound('hit');
       const kind=SPECIALS[other.car.kind].type;
       if(kind==='missile')emit(p,true);
       if(p===player)notify({ice:'FROZEN',bolt:'POWER CUT',missile:'MISSILE HIT'}[kind],124);
@@ -82,11 +83,12 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
     if(p!==player)return;
     if(type==='cast'){
       const skill=SPECIALS[p.car.kind];
+      sound(skill.type);
       notify(skill.name.toUpperCase()+(other>1?' × '+other:''),{missile:376,ice:940,bolt:635,shield:502}[skill.type]);
     }
-    if(type==='warning')notify('INCOMING MISSILE',185);
-    if(type==='block')notify('SHIELD BLOCK',817);
-    if(type==='miss')notify('MISSILE EVADED',209);
+    if(type==='warning'){sound('warning');notify('INCOMING MISSILE',185);}
+    if(type==='block'){sound('block');notify('SHIELD BLOCK',817);}
+    if(type==='miss'){sound('miss');notify('MISSILE EVADED',209);}
   },allowed);
   const flames=field.map(p=>p.car.kind==='duck'?null:jets(p.car,ITEMS[p.car.kind]));
   const eggGeo=new T.SphereGeometry(1,30,24);
@@ -108,6 +110,35 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
     mesh.scale.setScalar(.70);mesh.visible=false;scene.add(mesh);
     return {mesh,body,warning,life:0};
   });
+  // Bright rotating arcade pickup boxes. Shared geometries and materials;
+  // no per-frame allocations or photo textures. Hidden in no-item/online races.
+  const pickupGeo=new T.BoxGeometry(1.02,1.02,1.02);
+  const crystalGeo=new T.OctahedronGeometry(.41);
+  const borderGeo=new T.TorusGeometry(.82,.045,6,22);
+  const shellMaterials=Object.fromEntries([['boost',0x13afef],['dual',0xffa729],['special',0xe950c4]].map(([type,color])=>[type,
+    new T.MeshStandardMaterial({color,roughness:.32,metalness:.05,emissive:color,emissiveIntensity:.14})]));
+  const icons={boost:'⚡',dual:'+',special:'★'};
+  const iconMats=Object.fromEntries(Object.entries(icons).map(([type,icon])=>{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.font='bold 49px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icon,32,33);
+    return [type,new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false,toneMapped:false})];
+  }));
+  const iconGeo=new T.PlaneGeometry(.67,.67);
+  const gold=new T.MeshBasicMaterial({color:0xffdf55,toneMapped:false});
+
+  const pickupBoxes=pickupLayout(track.length,halfWidth,s=>track.kSmooth[track.sToIdx(s)]||0).map(box=>{
+    const mesh=new T.Group();mesh.name='Arcade pickup '+box.type;
+    const crystal=new T.Mesh(crystalGeo,gold);
+    const shell=new T.Mesh(pickupGeo,shellMaterials[box.type]);
+    crystal.position.y=.72;mesh.add(shell,crystal);
+    for(let face=0;face<4;face++){
+      const symbol=new T.Mesh(iconGeo,iconMats[box.type]),a=face*Math.PI/2;
+      symbol.rotation.y=a;symbol.position.set(.515*Math.sin(a),0,.515*Math.cos(a));mesh.add(symbol);
+    }
+    const ring=new T.Mesh(borderGeo,gold);ring.rotation.x=Math.PI/2;ring.position.y=-.68;mesh.add(ring);
+    pose(box.s,box.lat,mesh.position);box.y=mesh.position.y;
+    mesh.visible=false;scene.add(mesh);return Object.assign(box,{mesh});
+  });
   function use(p){
     if(!allowed||!activate(p))return false;
     const spec=ITEMS[p.car.kind];
@@ -117,52 +148,74 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
       egg.mesh.rotation.y=p.yaw;
       pose(egg.start,p.lat,egg.mesh.position);egg.mesh.position.y+=.46;
     }
-    if(p===player)notify(spec.egg?'EGG DROPPED':spec.name.toUpperCase(),spec.egg?710:296);
+    if(p===player){sound(spec.egg?'trap':'boost');notify(spec.egg?'EGG DROPPED':spec.name.toUpperCase(),spec.egg?710:296);}
     return true;
   }
   function hit(target,egg,side){
-    if(skills.block(target)||target.special.immune||!strike(target,egg,side))return;
-    if(target===player)notify(egg?'EGG SLIP':'FLAME HIT',111);
+    if(target.special.immune||skills.block(target)||!strike(target,egg,side))return;
+    if(target===player){sound('hit');notify(egg?'EGG SLIP':'FLAME HIT',111);}
     emit(target,egg);
   }
   return {
     use,skills,
     applyNetworkEvent(e,byID){
       const source=byID(e.source),target=byID(e.target);
-      if(!source)return;
-      if(e.action==='activate'){
-        source.item.wait=0;source.item.stun=0;use(source);
+      if(!source?.item||!source?.special)return;
+      if(target&&(!target.item||!target.special))return;
+      if(e.action.startsWith('pickup-')){
+        const type=e.action.slice(7);const box=pickupBoxes[e.side];if(box)box.wait=e.duration;
+        grantPickup(source,type,e.factor,true);
+        if(source===player){sound(({boost:'charge',dual:'rare',special:'pickup'})[type]);notify('POWER-UP READY!',880);fx.event('pickup',player);}
+      }else if(e.action==='activate'){
+        source.item.wait=0;source.item.stun=0;source.item.active=0;use(source);
       }else if(e.action==='cast'){
-        const spec=SPECIALS[source.car.kind];source.special.wait=spec.reload;source.special.uses++;
+        const spec=SPECIALS[source.car.kind];source.special.wait=spec.reload/(1+(source.special.catchup||0));source.special.catchup=0;source.special.uses++;
         if(spec.type==='shield')source.special.shield=e.duration;
         fx.event('cast',source,e.side);
-        if(source===player)notify(spec.name.toUpperCase(),635);
+        if(source===player){sound(spec.type);notify(spec.name.toUpperCase(),635);}
       }else if(e.action==='warning'&&target){
         target.special.incoming++;remoteMissiles.push({owner:source,q:target,gap:(target.s-source.s+track.length)%track.length,lat:source.lat,age:0,duration:e.duration});
-        if(target===player)notify('INCOMING MISSILE',185);
+        if(target===player){sound('warning');notify('INCOMING MISSILE',185);}
       }else if(e.action==='arc'&&target)fx.event('arc',source,target);
-      else if(e.action==='block'&&target){target.special.pulse=.42;target.special.blocks++;if(target===player)notify('SHIELD BLOCK',817);}
+      else if(e.action==='block'&&target){target.special.pulse=.42;target.special.blocks++;if(target.car.v.balance){target.special.shield=0;target.special.immune=Math.max(target.special.immune,.75);}if(target===player){sound('block');notify('SHIELD BLOCK',817);}}
       else if(target&&['ice','bolt','missile','egg','flame'].includes(e.action)){
         if(e.action==='egg'||e.action==='flame'){
           target.item.stun=0;strike(target,e.action==='egg',e.side);emit(target,e.action==='egg');
           if(e.action==='egg'){const egg=eggs.find(x=>x.life&&x.owner===source);if(egg)egg.life=0;}
         }else{
-          target.item.stun=e.duration;target.item.active=0;target.special.immune=e.duration+.65;target.speed*=e.factor;
+          target.item.stun=e.duration;if(!target.car.v.balance)target.item.active=0;target.special.immune=e.duration+(target.car.v.balance?4:.65);target.speed*=e.factor;
           if(e.action==='ice')target.special.ice=e.duration;else if(e.action==='bolt')target.special.shock=e.duration;
           else{target.motion.rear=Math.max(.65,target.motion.rear);target.motion.spin=e.side*.55;target.motion.side=target.motion.spin*4;}
           fx.event('hit',target,source);
         }
+        if(target===player||source===player)sound('hit');
         if(target===player)notify(({ice:'FROZEN',bolt:'POWER CUT',missile:'MISSILE HIT',egg:'EGG SLIP',flame:'FLAME HIT'})[e.action],124);
       }
     },
+    get pickups(){return pickupBoxes.map(({s,lat,wait,type})=>({s,lat,wait,type}));},
     get count(){return eggs.filter(e=>e.owner===player&&e.life>0).length;},
     reset(){
       skills.reset();fx.reset();remoteMissiles.length=0;visualMissiles.length=0;
       field.forEach((p,i)=>{p.item=itemState(i===0?0:3+i*.67);flames[i]?.(0,0);});
       for(const e of eggs){e.mesh.visible=false;e.life=0;}
+      for(const box of pickupBoxes){box.wait=0;box.mesh.visible=false;}
     },
-    update(time,dt,enabled){
+    update(time,dt,enabled,online=false){
       enabled=enabled&&allowed;
+      for(const box of pickupBoxes){
+        if(online&&box.wait>0)box.wait=Math.max(0,box.wait-dt);
+        const racer=collectPickup(box,field,track.length,dt,enabled);
+        if(racer===player){
+          sound(({boost:'charge',dual:'rare',special:'pickup'})[box.type]);notify(({boost:'BOOST READY!',dual:'POWER-UP! BOOST + SPECIAL CHARGE',special:'SPECIAL CHARGED!'})[box.type],880);
+          fx.event('pickup',player);
+        }
+        box.mesh.visible=(enabled||online)&&box.wait===0;
+        if(box.mesh.visible){
+          box.mesh.rotation.y=time*1.7+box.row*.5;
+          box.mesh.position.y=box.y+1.03+.15*Math.sin(time*3+box.i);
+          box.mesh.scale.setScalar(.9+.07*Math.sin(time*4+box.row));
+        }
+      }
       skills.update(dt,enabled);
       field.forEach((p,i)=>{
         if(enabled && i>0 && !p.item.wait && p.speed>11 && !p.finished){

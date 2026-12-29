@@ -16,6 +16,33 @@
 - Use the [documentation index](docs/README.md) for player help, launch options,
   tests and asset credits. Keep the root README focused on starting both editions and actual gameplay screenshots.
 
+## Cartoon Web edition branch (owner-approved)
+
+On `web/cartoon-racing`, Web and native UE deliberately have different art
+and gameplay presentation. Do not modify `native-ue/` or main to mirror
+this experimental Web interface. Keep shared model dimensions and original
+assets intact. Web exposes only six pig racers, Polo 2009, Mazda6 and Pelican Sprint, one
+Fun/Arcade mode, fixed daytime without weather, and optional race items.
+Preserve all nine route centerlines/geometry and keyboard/gamepad access.
+Use the [Arcade Balance v1](docs/design/arcade-balance.md) profile for the
+cartoon Web edition; update the matched private server catalog and rerun
+the balance tests whenever vehicle or item behavior changes.
+Use English for all built-in player-facing Web text, including vehicle
+names, menus, HUD, alerts and multiplayer. Keep stable vehicle IDs, player
+input, source credits and authentic vehicle badges unchanged.
+Treat generated fan assets as private local test artifacts unless publication
+is explicitly approved. The owner approved these six specific cartoon Web
+racer meshes and their LODs for release on 2026-12-29; this does not extend
+to other assets. Verify real browser screenshots and performance;
+never use concept art as an implementation screenshot.
+
+The owner-approved [Web cartoon art direction](docs/design/web-cartoon-art-language.md)
+and its Concept A image are the binding visual reference for Web scene, car
+material, track furniture, effects and interface work. Read it before changing
+Web visuals; compare actual gameplay screenshots to A and apply its review
+checklist. It supersedes the UE visual parity rule for the cartoon Web branch
+only; preserve shared input/asset contracts.
+
 ## Cross-platform interface contract
 
 - Unreal Engine is the reference for layout, visual hierarchy, terminology,

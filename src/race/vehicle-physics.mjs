@@ -10,6 +10,10 @@ const rho = 1.225;
 export const DATA = {
   comet:   { mass: 690, kw: 328, top: 82, mu: 1.25, launch:.99, brakeMu:1.32, cda:.72, aero:.47, base:1.86, angle:.46, steer:8.1, roll:.012, tires:[.267,.31], gears:6 },
   manta:   { mass: 810, kw: 410, top: 88, mu: 1.17, launch:1.06, brakeMu:1.29, cda:.69, aero:.65, base:2.06, angle:.41, steer:7.8, roll:.013, tires:[.28,.32], gears:7 },
+  rose:    {mass:690,kw:336,top:80,mu:1.28,launch:1.01,brakeMu:1.33,cda:.72,aero:.45,base:2.11,angle:.52,steer:8.4,roll:.012,tires:[.30,.33],gears:6},
+  ember:   {mass:770,kw:370,top:85,mu:1.22,launch:1.04,brakeMu:1.31,cda:.70,aero:.55,base:2.11,angle:.48,steer:8.0,roll:.013,tires:[.30,.33],gears:6},
+  abyss:   {mass:850,kw:360,top:82,mu:1.32,launch:.96,brakeMu:1.40,cda:.79,aero:.58,base:2.07,angle:.51,steer:8.1,roll:.015,tires:[.31,.34],gears:6},
+  star:    {mass:830,kw:394,top:87,mu:1.26,launch:1.02,brakeMu:1.42,cda:.73,aero:.61,base:2.21,angle:.46,steer:8.2,roll:.013,tires:[.25,.34],gears:7},
   f1:      { mass: 798,   kw: 735, top: 96, mu: 1.65, launch: 1.16, brakeMu: 1.85, cda: 1.05, aero: 1.36, base: 3.6, angle: .31, steer: 8.5, roll: .007, tires: [0.36, .36], gears: 8 },
   ferrari: { mass: 1570,  kw: 610, top: 92, mu: 1.14, launch: 1.06, brakeMu: 1.27, cda: .74, aero: .12, base: 2.6, angle: .49, steer: 6.5, roll: .012, tires: [.35, .36], gears: 8 },
   mazda6:  { mass: mazda6.chassis.massKg, kw: 120, top: 201/3.6, mu: .96, launch: .53, brakeMu: 1.00, cda: .65, aero: 0, base: mazda6.chassis.dimensions.wheelbaseM,
@@ -35,11 +39,15 @@ DATA.pelican={...DATA.ferrari,mass:157,kw:61,cda:.074,base:1.58,tires:[.41,.41]}
 
 export function onSurface(kind, gravel, snow=false){
   const v=DATA[kind];
+  if(['polo2009','mazda6'].includes(kind)){
+    const dry={...v,mu:1.10,brakeMu:1.20,launch:kind==='polo2009'?.76:.82,angle:.55,steer:8.6};
+    return !gravel?dry:{...dry,gravel:true,mu:snow?.90:1.02,brakeMu:snow?1.02:1.14,launch:snow?.69:dry.launch,top:snow?Math.min(v.top,45):v.top,angle:.56,steer:9.1,roll:v.roll+.025};
+  }
   if(!gravel)return v;
   // These fantasy racers are Arcade/Fun-only. Give them loose-road tires and
   // a lower loose-road speed ceiling; keep their distinct asphalt profiles.
-  if(kind==='comet'||kind==='manta'){
-    const red=kind==='comet';
+  if(['comet','manta','rose','ember','abyss','star'].includes(kind)){
+    const red=['comet','rose','abyss'].includes(kind);
     return {...v,gravel:true,
       mu:snow?(red?.97:.91):(red?1.12:1.05),
       brakeMu:snow?(red?1.04:.98):(red?1.20:1.14),
@@ -76,7 +84,9 @@ export function accelerate(v, s, throttle, brake, dt, lateralUse = 0, grade = 0)
   const engine = Math.min(launch * g, v.kw * 860 / v.mass / Math.max(4, s));
   const limiter = clamp((v.top - s) / Math.max(1.5, v.top * .045), 0, 1);
   const braking = limits(v, s).brake * brake;
-  return clamp(s + (engine * limiter * throttle * reserve - braking * reserve - drag - g*grade) * dt, 0, v.top);
+  const next=s + (engine * limiter * throttle * reserve - braking * reserve - drag - g*grade) * dt;
+  // Boost exit coasts back to base pace instead of an abrupt clamp.
+  return clamp(next,0,v.balance&&s>v.top?Math.max(v.top,s-1.6*dt):v.top);
 }
 
 // Rally cars can point into a corner while still travelling along the
