@@ -108,3 +108,56 @@ public repository. Do not use game-extracted or merely royalty-free assets
 whose license prohibits redistribution. All A1 audio is generated from
 the repository's own voice code. The static game remains native ES modules
 and Web Audio; do not change physics merely for audio.
+
+## Cartoon soundtrack (Web only)
+
+The cartoon browser edition has ten original instrumental loops. They are
+independently composed for the menu and the nine race locations, not existing
+game melodies, sampled commercial tracks, or licensed recordings. No change
+to UE audio, vehicle physics, item cues, or multiplayer protocol is required.
+
+| Scene | Original track | Tempo | Arrangement |
+| --- | --- | ---: | --- |
+| Menu | Slipstream Social | 126 BPM | Bright mature electro-funk, electric keys, brass |
+| Lakeside GP | Sunburst Sprint | 156 BPM | Major-key race funk, urgent bass and rhythm guitar |
+| Cape Zephyr | Saltwind Avenue | 148 BPM | Syncopated coastal samba-house, guitar and sax |
+| Blossom Pass | Petal Drift | 162 BPM | Koto/flute breakbeat, racing percussion |
+| Pine Ridge Rally | Timberline Pursuit | 154 BPM | Rugged guitar breakbeat, syncopated bass |
+| Red Mesa Rally | Copper Horizon | 146 BPM | Western rock, acoustic guitar, brass accents |
+| Alpine Pass | Silver Crest | 152 BPM | Uplifting trance, icy arpeggios and wide pads |
+| Midnight Heights | Afterglow Express | 142 BPM | Jazz-funk house, clavinet and sax |
+| Neon Loop | Prism Transmission | 170 BPM | Fast synth drum-and-bass |
+| Orbital Run | Escape Velocity | 138 BPM | Space synth, bright suspended harmony and arps |
+
+After the first browser-approved input, the menu loop loads asynchronously.
+Only the active scene loop is fetched and decoded; changing courses does not
+preload the entire playlist. The race starts its own loop at countdown;
+offline/online pause and hidden tabs fade out and preserve playback position.
+The finish screen stops music to leave space for the existing result cue.
+Returning to the menu or beginning another race selects its corresponding
+loop. Failed audio fetches never block play. Music is independent of engine
+and item sound levels, with a persistent 0–10 Music setting in Options and
+Pause Settings (default 5). The existing global sound switch and `mute=1`
+still mute all output. Headless reel rendering remains silent.
+
+All recordings were produced from newly written instrument/score code,
+procedural drums and synth voices plus the locally available TimGM6mb
+General MIDI instrument soundfont, using FluidSynth. Instrument soundfont
+credit: Tim Brechbill (2004), David Bolton (2010), GPL-2, as packaged by
+Debian (`timgm6mb-soundfont`); no soundfont file or raw instrument sample
+is redistributed. Source scores/renderers are in `scripts/music/`.
+Run on Linux with Python NumPy/SciPy, libfluidsynth, the TimGM6mb soundfont,
+and ffmpeg/libmp3lame. For regeneration:
+
+```sh
+python scripts/music/menu-compose.py /tmp/silly-bgm-render
+python scripts/music/lake-compose.py /tmp/silly-bgm-render
+for course in cape blossom forest mesa alpine city neon orbit; do
+  python scripts/music/compose.py "$course" /tmp/silly-bgm-render
+done
+```
+
+Only the compact final MP3 mixes are served; no WAV masters or render caches
+are committed. The Browser soundtrack controller is tested independently
+for gesture gating, transition, load cancellation, persistence, mute,
+visibility, pause and failure fallback.

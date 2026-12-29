@@ -29,6 +29,7 @@ import { buildPhysicalBarriers } from './tracks/physical-barriers.mjs';
 import { createPhysicsDebug } from './render/physics-debug.js';
 import { createDrivingCamera } from './render/driving-camera.js';
 import { createAudio } from './render/audio.js';
+import { createMusic,musicScene } from './render/audio/music.mjs';
 import { createPlayerTelemetry } from './ui/player-telemetry.js';
 import { bindRaceUI, createToast, fmtTime, updateHud } from './ui/hud.js';
 import { createSpeedBlur } from './render/speed-blur.js';
@@ -348,6 +349,18 @@ const carGarage = new Map();
 
 const AudioSys = createAudio(!launch.mute);
 AudioSys.setHidden(document.hidden);
+let musicStorage;try{musicStorage=localStorage;}catch{}
+const music=createMusic({getContext:()=>AudioSys.ensureContext()?AudioSys.ctx:null,storage:musicStorage});
+function syncMusic(){
+  music.update(musicScene(G.mode,courseKey,{loading:loading.active,filming,cinema:movie?.active,onlinePaused}),AudioSys.enabled,document.hidden);
+}
+function activateMusic(event){
+  if(!event.isTrusted||filming)return;
+  syncMusic();music.activate();
+}
+// Browser activation must come from a real click/tap/key, not boot or a timer.
+window.addEventListener('pointerup',activateMusic,{capture:true});
+window.addEventListener('keydown',activateMusic,{capture:true});
 
 /* ================= Input ================= */
 const keys = {};
@@ -356,6 +369,7 @@ window.addEventListener('blur', () => controls.setActive(false));
 window.addEventListener('focus', () => controls.setActive(!document.hidden));
 document.addEventListener('visibilitychange', () => {
   AudioSys.setHidden(document.hidden);
+  syncMusic();
   controls.setActive(!document.hidden && document.hasFocus());
   lastNow = performance.now();
   fixedClock.discardRemainder();
@@ -853,6 +867,7 @@ function syncGraphics(){
   for(const id of ['nativeShadows','pauseShadows'])uiById(id).value=renderer.shadowMap.enabled?'on':'off';
   uiById('nativeMirrors').value=G.mirror?'on':'off';
   uiById('nativeSound').value=String(AudioSys.enabled?Math.round(AudioSys.volume*10):0);
+  for(const id of ['nativeMusic','pauseMusic'])uiById(id).value=String(Math.round(music.volume*10));
   uiById('nativeAssist').value=G.assist?'on':'off';
   uiById('nativeCam').value=G.camMode;
   uiById('nativeCam').options[2].disabled=!soloCars.includes(selKind)&&selKind!=='polo2009';
@@ -872,7 +887,8 @@ function bindNativeGraphics(){
   pair(['nativeScale','pauseScale'],v=>{manualRenderScale=Number(v);renderer.setPixelRatio(manualRenderScale);renderer.setSize(WIDTH,HEIGHT,false);});
   pair(['nativeShadows','pauseShadows'],v=>{renderer.shadowMap.enabled=v==='on';renderer.shadowMap.needsUpdate=true;});
   pair(['nativeMirrors'],v=>{G.mirror=v==='on';});
-  pair(['nativeSound'],v=>{const n=Number(v);if(n>0)AudioSys.setVolume(n/10);if(AudioSys.enabled!==(n>0))AudioSys.toggle();});
+  pair(['nativeSound'],v=>{const n=Number(v);if(n>0)AudioSys.setVolume(n/10);if(AudioSys.enabled!==(n>0))AudioSys.toggle();syncMusic();});
+  pair(['nativeMusic','pauseMusic'],v=>music.setVolume(Number(v)/10));
   pair(['nativeAssist'],v=>{G.assist=v==='on';});
   pair(['nativeCam'],v=>{if(player.car)setCamera(v);});
   pair(['nativeTelemetry'],v=>{preferredTelemetry=v;});
@@ -1038,6 +1054,7 @@ function frame(now) {
   const elapsed = (now - lastNow) / 1000;
   const dt = Math.min(elapsed, director ? .12 : .05);
   lastNow = now;
+  syncMusic();
   if(loading.active || G.mode==='boot')return;
   if(onlineRace?.ready)onlineFrame(now,dt);
   G.frames++;
@@ -1047,6 +1064,7 @@ function frame(now) {
     G.frames = 0; G.fpsT = now;
   }
   const { input, gamepadButtons } = controls.sample();
+  if(!filming&&gamepadButtons.length&&navigator.userActivation?.hasBeenActive&&!music.status().unlocked)music.activate();
   if(movie?.active&&gamepadButtons.length){
     movie.skip?.();
     return;
@@ -1441,6 +1459,7 @@ async function boot() {
     forceOnlineServerOnly(){onlineRace?.session.forceServerOnly();},
     get online(){return onlineRace?{id:onlineRace.session.id,role:onlineRace.role,phase:onlineRace.session.room?.phase,ready:onlineRace.ready,network:onlineRace.session.networkStatus,remote:ais.map(a=>({id:a.onlineID,x:a.pos.x,z:a.pos.z,s:a.s,speed:a.speed})),spectator:onlineSubject?.onlineID}:null;},
     get soundEnabled(){return AudioSys.enabled;},
+    get music(){return music.status();},
     get kawaiiAudio(){return {loaded:AudioSys.kawaiiBank.size,...AudioSys.kawaiiStats};},
     get engineAudio(){return {kind:AudioSys.voiceKind,status:AudioSys.voiceStatus,context:AudioSys.ctx?.state,
       active:AudioSys.voice?.node.parameters.get('active').value??null,
