@@ -86,14 +86,14 @@ export function createSightQuery(scene,camera,{maxInstances=10000,maxTriangles=5
 export function blockedSightLines(scene,car,eye,targets,camera=new T.PerspectiveCamera()){
  return createSightQuery(scene,camera).blocked(car,eye,targets);
 }
-export function fitPreviewCamera(camera,box,angle,shift=0){
+export function fitPreviewCamera(camera,box,angle,shift=0,hero=false){
  const centre=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
- let distance=Math.max(size.length()*1.25,4);
+ let distance=Math.max(size.length()*(hero ? .92 : 1.25),hero?3.1:4);
  for(let i=0;i<36;i++){
   camera.position.set(centre.x-Math.sin(angle)*distance,centre.y+distance*.15,centre.z-Math.cos(angle)*distance);
-  camera.lookAt(centre);camera.updateProjectionMatrix();camera.projectionMatrix.elements[8]=shift;camera.projectionMatrix.elements[9]=-.10;
+  camera.lookAt(centre);camera.updateProjectionMatrix();camera.projectionMatrix.elements[8]=shift;camera.projectionMatrix.elements[9]=hero ? .13 : -.10;
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();camera.updateMatrixWorld(true);
-  if(corners(box).every(p=>{p.project(camera);return p.x>-.87&&p.x<.87&&p.y>-.55&&p.y<.44&&p.z<1;}))break;
+  if(corners(box).every(p=>{p.project(camera);return p.x>-.87&&p.x<(hero ? .94 : .87)&&p.y>(hero?-.72:-.55)&&p.y<(hero ? .63 : .44)&&p.z<1;}))break;
   distance*=1.08;
  }
  return distance;

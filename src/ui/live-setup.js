@@ -104,7 +104,8 @@ export function makeLiveSetup(renderer, status, stage) {
       try {
       const subject=pose();if(!subject)return;
       elapsed+=Math.min(dt,.05);
-      const shift=['main','event','options','graphics'].includes(page)?-.42:page==='track'?.25:0;
+      const hero=['title','main','event','garage','online'].includes(page);
+      const shift=['title','main','event','options','graphics','online'].includes(page)?-.40:page==='garage'?-.28:page==='track'?.25:0;
       if(!staged||staged.page!==page||(!drag&&staged.orbit!==orbit)){
         let best=null;
         for(const s of [90,160,260,380]){
@@ -115,7 +116,7 @@ export function makeLiveSetup(renderer, status, stage) {
           active.scene.updateMatrixWorld(true);
           for(const offset of [-.45,.45,-.25,.25,-.12,.12]){
             const yaw=active.track.yaw[active.track.sToIdx(s)],angle=yaw+offset+orbit;
-            fitPreviewCamera(camera,box,angle,shift);
+            fitPreviewCamera(camera,box,angle,shift,hero);
             let nearest=0,nearestDistance=Infinity;
             active.track.pos.forEach((p,i)=>{const d=(p.x-camera.position.x)**2+(p.z-camera.position.z)**2;if(d<nearestDistance){nearestDistance=d;nearest=i;}});
             const lateral=Math.abs(camera.position.clone().sub(active.track.pos[nearest]).dot(active.track.right[nearest]));
@@ -135,7 +136,7 @@ export function makeLiveSetup(renderer, status, stage) {
           if(proof?.valid)staged.grounding={...staged.grounding,after:proof.after};
         }
       }
-      fitPreviewCamera(camera,staged.box,staged.angle,shift);
+      fitPreviewCamera(camera,staged.box,staged.angle,shift,hero);
       const placed=pose();Object.assign(subject,placed);
       active.world.frame(subject,subject,elapsed,camera,elapsed);
       if(active.world.cityRoad)active.world.cityRoad.mainView(false);

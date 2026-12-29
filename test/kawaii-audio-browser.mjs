@@ -36,9 +36,12 @@ try{
  await shot('02-main');
  await click('nativeQuit');await shot('01-title');
  await click('nativeTitleStart');await click('nativeCarPage');await shot('03-choose-car');
- await key('Escape',27);await shot('04-race-setup');
+ assert.equal(await ev("document.querySelectorAll('#nativeDetailStrip button[aria-pressed=true]').length"),1);
+ await click('cartoonDetailContinue');await shot('04-race-setup');
+ await click('nativeOnlineSetup');await wait("!document.getElementById('onlinePanel').classList.contains('hidden')");await shot('05-online-connect');
+ await click('netClose');await wait("document.getElementById('onlinePanel').classList.contains('hidden')");
  const before=await ev('__game.kawaiiAudio.sampled');
- await click('nativeConfigure');await choose('gridCount','8');await click('startbtn');
+ await click('nativeConfigure');await shot('06-race-rules');await choose('gridCount','8');await click('startbtn');
  await wait("__game.mode==='racing' && document.getElementById('countnum').classList.contains('hidden')");
  const after=await ev('__game.kawaiiAudio');
  assert.equal(after.loaded,14);assert.ok(after.sampled>=before+4,JSON.stringify({before,after}));

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="./src/ui/native-menus.css">
 <link rel="stylesheet" href="./src/ui/multiplayer.css">
 <link rel="stylesheet" href="./src/ui/cartoon-theme.css">
+<link rel="stylesheet" href="./src/ui/cartoon-menus.css">
 </head>
 <body>
 <div id="screen">
@@ -261,12 +262,12 @@
     <button id="nativeConfigure">LET’S RACE! &rsaquo;</button><button id="nativeOnlineSetup">MULTIPLAYER</button>
   </section>
   <div class="nativeHints" id="nativeHints"><kbd>↑ ↓ / D-PAD</kbd> Focus / change <kbd>Enter / A</kbd> Configure <kbd>P / RB</kbd> Garage <kbd>LB</kbd> Options <kbd>Esc / B</kbd> Back</div>
-  <div class="nativeTitle"><p class="cartoonEyebrow">READY • SET • FUN!</p><h1>SILLY <em>RACE</em></h1><span id="nativeTitleCircuit"></span><button id="nativeTitleStart">LET’S PLAY! &nbsp; ›</button></div>
+  <div class="nativeTitle"><div class="cartoonTitleBadge"><p class="cartoonEyebrow">READY • SET • FUN!</p><h1>SILLY<br><em>RACE</em></h1><i aria-hidden="true"></i></div><span id="nativeTitleCircuit"></span><button id="nativeTitleStart">PRESS START &nbsp; »</button></div>
   <div class="nativeMain" aria-label="Main menu">
-    <div class="cartoonMainLogo"><p class="cartoonEyebrow">CHOOSE YOUR ADVENTURE</p><h1>SILLY <em>RACE</em></h1></div><button id="nativeRace">★ &nbsp; RACE NOW</button><button id="nativeOnline">MULTIPLAYER</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch" class="cartoonCompatibility">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
+    <div class="cartoonMainLogo"><p class="cartoonEyebrow">CHOOSE YOUR ADVENTURE</p><h1>SILLY <em>RACE</em></h1></div><button id="nativeRace"><i aria-hidden="true">⚑</i> PLAY</button><button id="nativeOnline"><i aria-hidden="true">◎</i> ONLINE</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions"><i aria-hidden="true">⚙</i> SETTINGS</button><button id="nativeWatch" class="cartoonCompatibility">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
   </div>
-  <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><p id="nativeDetailStory"></p><div id="nativePaintChips"><span>PAINT <b id="nativePaintName">Factory</b></span><div></div></div><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure class="cartoonTrackAction"><figcaption><span>LIVE 3D PREVIEW</span><button id="nativeTrack3D">EXPLORE TRACK &rsaquo;</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div><canvas id="nativeElevation" width="500" height="38"></canvas><div class="nativeElevationLabel">ELEVATION <b id="nativeElevationRange"></b></div></aside></div><div id="nativeDetailStrip"></div></div>
-  <div class="nativeEvent"><span>GET READY! &nbsp; / &nbsp; <b id="nativeEventTrack"></b></span><h1>Race rules</h1><p id="nativeEventCar"></p></div>
+  <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><p id="nativeDetailStory"></p><div id="nativePaintChips"><span>PAINT <b id="nativePaintName">Factory</b></span><div></div></div><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure class="cartoonTrackAction"><figcaption><span>LIVE 3D PREVIEW</span><button id="nativeTrack3D">EXPLORE TRACK &rsaquo;</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div><canvas id="nativeElevation" width="500" height="38"></canvas><div class="nativeElevationLabel">ELEVATION <b id="nativeElevationRange"></b></div></aside></div><div class="cartoonDetailDock"><div id="nativeDetailStrip"></div><button id="cartoonDetailContinue">CONTINUE &nbsp; »</button></div></div>
+  <div class="nativeEvent"><span>GET READY!</span><h1>RACE SETUP</h1><div class="cartoonEventTrack"><button id="cartoonEventPrev" aria-label="Previous circuit">‹</button><div><b id="nativeEventTrack"></b><canvas id="cartoonEventRoute" width="240" height="112" aria-label="Circuit layout"></canvas></div><button id="cartoonEventNext" aria-label="Next circuit">›</button></div><p id="nativeEventCar"></p></div>
   <div class="nativeOptionsPanel"><span>DRIVING AND SOUND</span><h1>OPTIONS</h1><div class="nativeSettings">
     <label>Self driving <select id="nativeAssist"><option value="off">Off</option><option value="on">On</option></select></label>
     <label>Driving view <select id="nativeCam"><option value="cockpit">Cockpit</option><option value="chase">Chase</option><option value="close">Close</option></select></label>

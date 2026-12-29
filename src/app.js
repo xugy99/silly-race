@@ -364,7 +364,7 @@ document.addEventListener('visibilitychange', () => {
 function renderGarage(dt=0){
   if(liveSetup && nativeMenus?.page!=='track3d' && !poloInspect){
     liveSetup.request({track,courseKey,CFG,LOWFX,gravel,night,conditions});
-    liveSetup.render(dt,nativeMenus?.page);return;
+    liveSetup.render(dt,onlineMenu&&!document.getElementById('onlinePanel').classList.contains('hidden')?'online':nativeMenus?.page);return;
   }
   if(preview?.active){
     const car=player.car;if(!car.ready){car.group.position.set(0,0,0);car.group.rotation.set(0,0,0);showroom.show(car);}
@@ -1181,8 +1181,9 @@ function bindOnline(){
   onlineMenu=multiplayerMenu({vehicles:Object.fromEntries(VEHICLE_ORDER.map(k=>[k,VEHICLES[k]])),courses:COURSES,current,onRoom:prepareOnline,onContact:applyOnlineContact,onHandoff:applyHandoff,onResults:onlineResults,onItem:e=>{if(onlineRace&&itemSystem)itemSystem.applyNetworkEvent(e,id=>id===onlineRace.local.id?player:ais.find(a=>a.onlineID===id));}});
   for(const id of ['nativeOnline','nativeOnlineSetup'])$(id).onclick=()=>onlineMenu.open();
   onlineBar=document.createElement('div');onlineBar.className='onlineRaceBar hidden';
-  onlineBar.innerHTML='<span id="onlineRaceStatus"></span> <span id="spectatorStats" hidden></span> <select id="onlineTarget" hidden></select> <select id="onlineView" hidden><option>chase</option><option>cockpit</option><option>close</option><option>trackside</option><option>free</option></select> <select id="onlineQuick"><option value="">QUICK MESSAGE</option><option value="ready">Ready!</option><option value="nice">Nice driving!</option><option value="thanks">Thanks</option><option value="sorry">Sorry</option><option value="gg">GG</option></select> <button id="onlineQuitRace">LEAVE</button>';
+  onlineBar.innerHTML='<span id="onlineRaceStatus"></span> <span id="spectatorStats" hidden></span> <select id="onlineTarget" aria-label="Spectate driver" hidden></select> <select id="onlineView" aria-label="Spectator camera" hidden><option>chase</option><option>cockpit</option><option>close</option><option>trackside</option><option>free</option></select> <select id="onlineQuick" aria-label="Quick message"><option value="">QUICK MESSAGE</option><option value="ready">Ready!</option><option value="nice">Nice driving!</option><option value="thanks">Thanks</option><option value="sorry">Sorry</option><option value="gg">GG</option></select> <button id="onlineQuitRace">LEAVE</button>';
   document.body.append(onlineBar);
+  const spectatorBanner=document.createElement('div');spectatorBanner.className='cartoonSpectatorBanner';spectatorBanner.textContent='SILLY RACE · SPECTATING';document.body.append(spectatorBanner);
   $('onlineQuitRace').onclick=backToGarage;
   $('onlineQuick').onchange=e=>{if(e.target.value){onlineRace?.session.send({type:'quick',message:e.target.value});e.target.value='';e.target.blur();}};
   $('onlineTarget').onchange=()=>{onlineSubject=null;onlineCamera=null;};
@@ -1193,7 +1194,7 @@ function bindOnline(){
 const $=id=>document.getElementById(id);
 async function prepareOnline(room,session,me){
   if(onlineRace||!me)return;
-  if(room.config.mode!=='fun'||room.config.weather!=='clear'||room.config.time!=='day'||room.racers.some(r=>!VEHICLE_ORDER.includes(r.car))){showToast('ROOM IS NOT COMPATIBLE WITH CARTOON EDITION',3000);return;}
+  if(room.config.mode!=='fun'||room.config.weather!=='clear'||room.config.time!=='day'||room.racers.some(r=>!VEHICLE_ORDER.includes(r.car))){throw Error('This room is not compatible with the cartoon edition. Use a cartoon-compatible vehicle roster and Fun / clear daytime settings.');}
   const local=room.racers.find(a=>a.id===session.id)||room.racers[0];
   if(!local)throw Error('Missing race roster');
   onlineRace={session,role:me.role,config:room.config,roster:room.racers,local,ready:false};

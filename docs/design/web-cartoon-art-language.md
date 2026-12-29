@@ -185,3 +185,37 @@ For every new or revised Web course/asset/interface:
 The owner approved the A visual direction and requested it be the durable Web
 design language. Changes to this language should be deliberate and reviewed,
 not accidental drift toward photorealism or simplified stock low-poly scenery.
+
+### Menu extension: generated Concept B (2026-12-29)
+
+The owner requested new AI-generated interface concepts after reviewing the
+actual title and garage. Concept B extends A, not replaces its driving HUD.
+Keep live park/track rendering, real scale, vehicle poses and the shared
+physics; do not use generated scenes as production background textures.
+
+- Title: oversized angled red logo, cream lettering, racing checker accent,
+  a gold raised Press Start button, and a large grounded car on the right.
+- Main: navy left-side gradient, cream beveled action cards with dark red
+  display type, gold primary Play; concise Online, Settings, Car and Circuit.
+- Garage: cream spec plate, accurate numbers, compact stylized car badges,
+  clear selected check and Continue. Keep the car as the visual focus.
+- Race setup: cream track/rules card and actual route map with circuit arrows,
+  accessible laps, grid, difficulty and power-ups. No weather or mode selector.
+- Multiplayer: matching cream entry card, owner-only creation remains gated,
+  room password remains protected, readiness and player roles come from the
+  server; separate roster and configuration in lobby. Spectator controls
+  use the same gold/cream/navy palette. Never invent player readiness.
+- Tokens: cream #fff4da, gold #ffda20, red #c71930 and navy #18345a.
+  Use bold italic display typography, thick rounded silhouettes, warm
+  bevel shadows, high contrast and generous spacing. Maintain keyboard and
+  gamepad interactions, accessibility and lightweight rendering.
+- The generated mockups are local design references in .cartoon-review;
+  they are not in-game screenshots or shipping vehicle art.
+
+Validation: 310 Web unit tests, static build, menu-to-race WebAudio browser
+smoke, and local two-human plus spectator browser flow passed (five spectator
+cameras). Run the UI-specific multiplayer smoke with `OCTANE_UI_ONLY=1` and
+`OCTANE_GRID=2`. The current legacy Go server fills AI seats using its historic
+vehicle roster, which includes cars excluded from this edition. A mixed
+human/AI cartoon room needs a versioned cartoon-specific server roster;
+the client now reports an incompatible roster rather than silently stalling.
