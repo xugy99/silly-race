@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Octane GP · Circuit and Rally</title>
+<title>Silly Race · Ready, Set, Fun!</title>
 <link rel="stylesheet" href="./src/ui/game.css">
 <link rel="stylesheet" href="./src/ui/native-menus.css">
 <link rel="stylesheet" href="./src/ui/multiplayer.css">
+<link rel="stylesheet" href="./src/ui/cartoon-theme.css">
 </head>
 <body>
 <div id="screen">
@@ -15,7 +16,7 @@
 <div id="curtain" hidden>
   <div class="lamps"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i></div>
   <div class="demo-loading" role="status">LOADING THE TRAILER</div>
-  <div class="rays"></div><div class="wordmark"><em>OCTANE</em> <b>GP</b></div>
+  <div class="rays"></div><div class="wordmark"><em>SILLY</em> <b>RACE</b></div>
   <footer>PRESS ANY KEY TO SKIP</footer>
 </div>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0">
@@ -31,7 +32,7 @@
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
 </svg>
 <div id="loading" role="status">
-  <div class="brand"><i></i>OCTANE <b>GP</b></div>
+  <div class="brand"><i></i>SILLY <b>RACE</b></div>
   <div class="progress">
     <div><span id="loadStep">Opening garage</span><strong id="percent">0%</strong></div>
     <progress id="loadBar" max="100" value="0" aria-label="Loading"></progress>
@@ -40,19 +41,47 @@
 
 
 <div id="hud" class="hidden">
-  <div id="topleft" class="panel">
-    <div><div class="lab">LAP</div><div class="val" id="lapval">1/3</div></div>
-    <div><div class="lab">POS</div><div class="val" id="posval">P10</div></div>
-    <div><div class="lab">LAP TIME</div><div class="val" id="timeval">0:00.0</div></div>
-    <div><div class="lab">BEST</div><div class="val" id="bestval">--:--.-</div></div>
+  <div id="topleft">
+    <svg class="raceBadge" viewBox="0 0 228 88" role="img" aria-label="Silly Race">
+      <defs>
+        <linearGradient id="badgeRed" x2="0.3" y2="1">
+          <stop stop-color="#ff4550"/><stop offset=".38" stop-color="#ee2036"/><stop offset="1" stop-color="#ce102a"/>
+        </linearGradient>
+      </defs>
+      <path fill="#ffca00" d="M4 75 24 23Q29 4 46 3L222 1Q230 1 225 8L180 66Q172 77 157 78L16 87Q3 88 4 75"/>
+      <path fill="url(#badgeRed)" stroke="#ff7277" stroke-width="1.4" d="M2 68 17 21Q23 1 43 1H208Q218 1 212 9L170 64Q164 72 152 73L13 82Q-2 83 2 68Z"/>
+      <g fill="white" transform="translate(39 19) rotate(-7) skewX(-19)">
+        <!-- Rounded lettering stays the same on every platform. -->
+        <g stroke="white" stroke-width="1.6" stroke-linejoin="round" fill-rule="evenodd">
+          <path d="M21 3Q12-1 5 3Q-3 9 6 15L12 18Q13 21 4 18L1 24Q9 29 18 24Q26 17 15 12L10 9Q9 6 19 9Z"/>
+          <path d="M26 2H33V25H26Z M38 2H45V19H56V25H38Z M60 2H67V19H77V25H60Z M72 2H81L86 11L92 2H100L90 17V25H82V17Z"/>
+          <g transform="translate(41 29)">
+            <path d="M0 0H13Q23 0 22 9Q22 14 16 16L21 24H12L7 16V24H0Z M7 6V11H11Q17 9 12 6Z"/>
+            <path d="M23 24L32 0H42L50 24H42L41 20H32L31 24Z M34 14H39L37 6Z"/>
+            <path d="M72 3Q65-2 58 1Q48 5 52 18Q56 29 72 22L69 16Q59 21 59 12Q59 4 69 9Z"/>
+            <path d="M76 0H95V6H83V9H93V14H83V18H95V24H76Z"/>
+          </g>
+        </g>
+        <g transform="translate(139 22) rotate(20)">
+          <ellipse cx="-8" cy="-1" rx="2.6" ry="3.2"/><ellipse cx="-3" cy="-6" rx="2.8" ry="3.6"/>
+          <ellipse cx="4" cy="-6" rx="2.8" ry="3.6"/><ellipse cx="9" cy="-1" rx="2.5" ry="3.2"/>
+          <path d="M-7 6Q0-6 7 6Q10 13 3 11Q0 10-3 11Q-10 13-7 6"/>
+        </g>
+      </g>
+    </svg>
+    <div id="lapPill">Lap <span id="lapval"><b id="lapCurrent">1</b><i>/</i><span id="lapTotal">3</span></span></div>
+    <div id="raceStats">
+      <b id="posval">P1</b><span id="timeval">0:00.0</span><span id="bestSplit">Best <span id="bestval"></span></span>
+      <span id="assist" class="hidden">Assist</span>
+    </div>
   </div>
-  <div id="speedo" class="panel">
-    <div id="shiftLights" aria-hidden="true"></div>
-    <div id="gear">N</div>
+  <div id="speedo">
     <div id="velocity"><span id="speed">0</span> <small id="hudSpeedUnits">km/h</small></div>
-    <div id="revs"><span id="rpm">1800</span> rpm</div>
+    <div id="gear">N</div>
+    <div id="shiftLights" aria-hidden="true"></div>
+    <div id="revs" hidden><span id="rpm">1800</span> rpm</div>
   </div>
-  <canvas id="minimap" width="432" height="288" aria-label="Forward route and nearby rivals"></canvas>
+  <canvas id="minimap" width="384" height="256" aria-label="Full circuit, finish flag and racers. Your dot is red."></canvas>
   <div id="lights" class="panel hidden">
     <div class="tl"></div><div class="tl"></div><div class="tl"></div><div class="tl"></div><div class="tl"></div>
   </div>
@@ -66,7 +95,6 @@
     <div id="specialBar"><kbd>E</kbd><strong id="specialTitle"></strong><span id="specialWait"></span></div>
     <div id="itemBar"><kbd>F</kbd><strong id="itemTitle"></strong><span id="itemWait"></span></div>
   </div>
-  <div id="assist" class="panel hidden">ASSIST ON</div>
   <div id="playerTelemetry" class="hidden" aria-label="Player race telemetry">
     <section id="telemetryPanel" class="telemetryPanel">
       <h3>Telemetry <kbd>T</kbd><output class="telemetryMode" data-value="mode"></output><span class="telemetryAuto">AUTO</span><kbd id="telemetryDetailKey">Y detail</kbd></h3>
@@ -219,7 +247,6 @@
       </div>
     </section>
   </div>
-  <div id="hint" class="panel">W/S gas &middot; brake&nbsp;&nbsp; A/D steer&nbsp;&nbsp; C camera&nbsp;&nbsp; B assist&nbsp;&nbsp; Space drift&nbsp;&nbsp; P pause&nbsp;&nbsp; M sound&nbsp;&nbsp; R restart</div>
 </div>
 
 <main id="menu" class="hidden" data-page="setup" inert>
@@ -227,19 +254,19 @@
   <div class="nativeShade" aria-hidden="true"></div>
   <div class="nativeIdentity"><span id="nativeMaker"></span><h1 id="nativeCarName"></h1><p id="nativeSpecs"></p></div>
   <div class="nativeCircuit"><div><h2 id="nativeTrackName"></h2><p id="nativeTrackInfo"></p></div><canvas id="nativeRoute" width="240" height="150" aria-label="Circuit layout"></canvas></div>
-  <header class="nativeBrand"><div class="brand">OCTANE <b>GP</b></div><strong id="nativePageTitle">RACE SETUP</strong><div class="nativeTools"><button id="nativeMenu">Menu</button><button id="nativeOptions">Options</button><button id="nativeGarage">3D garage / paint</button></div></header>
+  <header class="nativeBrand"><div class="brand">SILLY <b>RACE</b></div><strong id="nativePageTitle">RACE SETUP</strong><div class="nativeTools"><button id="nativeMenu">Menu</button><button id="nativeOptions">Options</button><button id="nativeGarage">Pick a racer</button></div></header>
   <section class="nativeDock" aria-label="Select car and circuit">
-    <div class="nativeChoice" id="nativeCarChoice"><h3>CAR</h3><div><button id="nativeCarPrev" aria-label="Previous car"></button><button id="nativeCarCurrent" aria-label="Selected car"></button><button id="nativeCarNext" aria-label="Next car"></button></div></div>
-    <div class="nativeChoice" id="nativeTrackChoice"><h3>CIRCUIT</h3><div><button id="nativeTrackPrev" aria-label="Previous circuit"></button><button id="nativeTrackCurrent" aria-label="Selected circuit"></button><button id="nativeTrackNext" aria-label="Next circuit"></button></div></div>
-    <button id="nativeConfigure">CONFIGURE RACE &rsaquo;</button><button id="nativeOnlineSetup">MULTIPLAYER</button>
+    <div class="nativeChoice" id="nativeCarChoice"><h3>YOUR RACER</h3><div><button id="nativeCarPrev" aria-label="Previous car"></button><button id="nativeCarCurrent" aria-label="Selected car"></button><button id="nativeCarNext" aria-label="Next car"></button></div></div>
+    <div class="nativeChoice" id="nativeTrackChoice"><h3>YOUR TRACK</h3><div><button id="nativeTrackPrev" aria-label="Previous circuit"></button><button id="nativeTrackCurrent" aria-label="Selected circuit"></button><button id="nativeTrackNext" aria-label="Next circuit"></button></div></div>
+    <button id="nativeConfigure">LET’S RACE! &rsaquo;</button><button id="nativeOnlineSetup">MULTIPLAYER</button>
   </section>
   <div class="nativeHints" id="nativeHints"><kbd>↑ ↓ / D-PAD</kbd> Focus / change <kbd>Enter / A</kbd> Configure <kbd>P / RB</kbd> Garage <kbd>LB</kbd> Options <kbd>Esc / B</kbd> Back</div>
-  <div class="nativeTitle"><h1>OCTANE <em>GP</em></h1><span id="nativeTitleCircuit"></span><button id="nativeTitleStart">PRESS ENTER TO START</button></div>
+  <div class="nativeTitle"><p class="cartoonEyebrow">READY • SET • FUN!</p><h1>SILLY <em>RACE</em></h1><span id="nativeTitleCircuit"></span><button id="nativeTitleStart">LET’S PLAY! &nbsp; ›</button></div>
   <div class="nativeMain" aria-label="Main menu">
-    <h1>OCTANE <em>GP</em></h1><button id="nativeRace">RACE</button><button id="nativeOnline">MULTIPLAYER</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
+    <div class="cartoonMainLogo"><p class="cartoonEyebrow">CHOOSE YOUR ADVENTURE</p><h1>SILLY <em>RACE</em></h1></div><button id="nativeRace">★ &nbsp; RACE NOW</button><button id="nativeOnline">MULTIPLAYER</button><button id="nativeCarPage">CAR <span id="nativeMainCar"></span></button><button id="nativeTrackPage">CIRCUIT <span id="nativeMainTrack"></span></button><button id="nativeMainOptions">OPTIONS</button><button id="nativeWatch" class="cartoonCompatibility">WATCH DEMO</button><button id="nativeQuit">BACK TO TITLE</button>
   </div>
-  <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><p id="nativeDetailStory"></p><div id="nativePaintChips"><span>PAINT <b id="nativePaintName">Factory</b></span><div></div></div><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure><img id="nativeTrackDetailPhoto" alt="Native track preview"><figcaption>TRACK PREVIEW &nbsp; <button id="nativeTrack3D">3D TRACK + CAR</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div><canvas id="nativeElevation" width="500" height="38"></canvas><div class="nativeElevationLabel">ELEVATION <b id="nativeElevationRange"></b></div></aside></div><div id="nativeDetailStrip"></div></div>
-  <div class="nativeEvent"><span>02 / 02 &nbsp; CONFIGURE &nbsp; / &nbsp; <b id="nativeEventTrack"></b></span><h1>RACE</h1><p id="nativeEventCar"></p></div>
+  <div class="nativeDetail"><span id="nativeDetailMeta"></span><h1 id="nativeDetailTitle"></h1><p id="nativeDetailStory"></p><div id="nativePaintChips"><span>PAINT <b id="nativePaintName">Factory</b></span><div></div></div><div class="nativeFacts" id="nativeCarFacts"></div><div id="nativeTrackDetails"><figure class="cartoonTrackAction"><figcaption><span>LIVE 3D PREVIEW</span><button id="nativeTrack3D">EXPLORE TRACK &rsaquo;</button></figcaption></figure><aside><canvas id="nativeDetailRoute" width="400" height="250"></canvas><div id="nativeTrackFacts"></div><canvas id="nativeElevation" width="500" height="38"></canvas><div class="nativeElevationLabel">ELEVATION <b id="nativeElevationRange"></b></div></aside></div><div id="nativeDetailStrip"></div></div>
+  <div class="nativeEvent"><span>GET READY! &nbsp; / &nbsp; <b id="nativeEventTrack"></b></span><h1>Race rules</h1><p id="nativeEventCar"></p></div>
   <div class="nativeOptionsPanel"><span>DRIVING AND SOUND</span><h1>OPTIONS</h1><div class="nativeSettings">
     <label>Self driving <select id="nativeAssist"><option value="off">Off</option><option value="on">On</option></select></label>
     <label>Driving view <select id="nativeCam"><option value="cockpit">Cockpit</option><option value="chase">Chase</option><option value="close">Close</option></select></label>
@@ -251,9 +278,9 @@
     <label>Sound <select id="nativeSound"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
     <button id="nativeGraphicsPage">GRAPHICS &rsaquo;</button><button id="nativeOptionsBack">BACK</button>
   </div></div>
-  <div class="nativeGraphicsMenu"><span>OPTIONS / GRAPHICS</span><h1>GRAPHICS SETTINGS</h1><div class="nativeGraphicsColumns"><section><h2>RENDERING &amp; WORLD</h2><label>Render scale (%) <select id="nativeScale"><option value="0.75">75</option><option value="1">100</option><option value="1.5">150</option><option value="2">200</option></select></label><label>Shadows <select id="nativeShadows"><option value="on">On</option><option value="off">Off</option></select></label></section><section><h2>EFFECTS &amp; DISPLAY</h2><label>Motion blur <select id="nativeBlur"><option value="on">On</option><option value="off">Off</option></select></label><label>Opening film <select id="nativeDemo"><option value="on">On</option><option value="off">Off</option></select></label><button id="nativeGraphicsBack">BACK TO OPTIONS</button></section></div><p>Browser rendering options apply immediately where supported. UE-only graphics settings are not shown.</p></div>
+  <div class="nativeGraphicsMenu"><span>OPTIONS / GRAPHICS</span><h1>GRAPHICS SETTINGS</h1><div class="nativeGraphicsColumns"><section><h2>RENDERING &amp; WORLD</h2><label>Render scale (%) <select id="nativeScale"><option value="0.75">75</option><option value="1">100</option><option value="1.5">150</option><option value="2">200</option></select></label><label>Shadows <select id="nativeShadows"><option value="on">On</option><option value="off">Off</option></select></label></section><section><h2>EFFECTS &amp; DISPLAY</h2><label>Motion blur <select id="nativeBlur"><option value="on">On</option><option value="off">Off</option></select></label><label class="cartoonCompatibility">Opening film <select id="nativeDemo"><option value="off">Off</option></select></label><button id="nativeGraphicsBack">BACK TO OPTIONS</button></section></div><p>Changes apply instantly. Lower render scale for a smoother race.</p></div>
   <header class="legacyHeader">
-    <div class="brand"><i></i>OCTANE <b>GP</b></div>
+    <div class="brand"><i></i>SILLY <b>RACE</b></div>
     <div id="viewSwitch" role="group" aria-label="Garage preview">
       <button id="viewCar" aria-pressed="true">Garage</button>
       <button id="viewTrack" aria-pressed="false">Track + car</button>
@@ -267,7 +294,7 @@
       </button>
     </div>
     <div class="utilities">
-      <button id="watchDemo" title="Watch the cinematic racing trailer"><svg><use href="#play"/></svg>Watch demo</button>
+      <button class="cartoonCompatibility" id="watchDemo" title="Watch the cinematic racing trailer"><svg><use href="#play"/></svg>Watch demo</button>
       <button id="help" aria-expanded="false" aria-controls="controls"><svg><use href="#keys"/></svg>Controls</button>
     </div>
   </header>
@@ -306,15 +333,15 @@
     <svg><use href="#rotate"/></svg><span>Drag to rotate</span></div>
   <section id="raceSetup" aria-label="Race setup">
     <div class="setupTop">
-      <h2>Driving</h2><label id="nativeModeRow">Driving <select id="nativeModeSelect"><option value="fun">Fun</option><option value="sport">Sport</option><option value="pro">Pro</option><option value="simulation">Simulation</option></select></label>
-      <label id="nativeRallyAutoRow">Car setup <span>Automatic</span></label>
-      <label id="pumaSetupOption" class="hidden"><span id="rallySetupLabel">Rally setup</span>
+      <h2>Driving</h2><label class="cartoonCompatibility" id="nativeModeRow">Driving <select id="nativeModeSelect"><option value="fun">Fun</option></select></label>
+      <label class="cartoonCompatibility" id="nativeRallyAutoRow">Car setup <span>Automatic</span></label>
+      <label id="pumaSetupOption" class="hidden cartoonCompatibility"><span id="rallySetupLabel">Rally setup</span>
         <select id="pumaSetup"><option value="tarmac">Asphalt</option><option value="gravel">Gravel</option><option value="snow">Ice / snow</option></select>
       </label>
-      <details id="sdkAssistSettings" class="hidden">
+      <details id="sdkAssistSettings" class="hidden cartoonCompatibility">
         <summary id="sdkAssistSummary">Driving assists</summary>
         <div class="assistControls">
-          <label>Driving mode <select id="sdkAssistMode"><option value="fun">Fun</option><option value="sport">Sport</option><option value="pro">Pro</option><option value="simulation">Simulation</option></select></label>
+          <label>Driving mode <select id="sdkAssistMode"><option value="fun">Fun</option></select></label>
           <p id="drivingModeHelp"></p>
           <div id="sdkAssistOptions">
           <label>Traction control <input data-assist="tc" type="range" min="0" max="1" step="0.01"><output></output></label>
@@ -328,23 +355,23 @@
           </div>
         </div>
       </details>
-      <label id="itemsToggle"><span id="itemsLabel">Race items</span><input type="checkbox" id="useItems" checked><span><kbd>F</kbd> <b id="moveName"></b></span><span><kbd>E</kbd> <b id="specialName"></b></span></label>
+      <label id="itemsToggle"><span id="itemsLabel">Power-ups</span><input type="checkbox" id="useItems" checked><span><kbd>F</kbd> <b id="moveName"></b></span><span><kbd>E</kbd> <b id="specialName"></b></span></label>
     </div>
     <div class="setupRow">
       <label class="selectBox">Laps<select id="lapCount"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option><option>10</option></select></label>
-      <label class="selectBox" id="gridOption">Cars on the grid<select id="gridCount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label>
+      <label class="selectBox" id="gridOption">Cars on the grid<select id="gridCount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
       <label class="selectBox" id="opponents">Rivals<select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Expert</option></select></label>
-      <fieldset><legend>Weather</legend>
+      <fieldset class="cartoonCompatibility"><legend>Weather</legend>
         <label><input type="radio" name="weather" value="clear" checked><svg><use href="#sun"/></svg>Clear</label>
         <label><input type="radio" id="precipWeather" name="weather" value="rain"><svg><use id="precipIcon" href="#rain"/></svg><span id="precipLabel">Rain</span></label>
       </fieldset>
-      <fieldset><legend>Time of day</legend>
+      <fieldset class="cartoonCompatibility"><legend>Time of day</legend>
         <label><input type="radio" name="time" value="day" checked><svg><use href="#sun"/></svg>Day</label>
         <label><input type="radio" name="time" value="dusk"><svg><use href="#dusk"/></svg>Dusk</label>
         <label><input type="radio" name="time" value="night"><svg><use href="#moon"/></svg>Night</label>
       </fieldset>
-      <button id="startbtn" disabled>START <kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
-      <button id="nativeEventBack" type="button">BACK</button><button id="nativeAdvanced" type="button">ADVANCED DRIVING ASSISTS</button>
+      <button id="startbtn" disabled>GO! <kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
+      <button id="nativeEventBack" type="button">BACK</button><button class="cartoonCompatibility" id="nativeAdvanced" type="button">ADVANCED DRIVING ASSISTS</button>
     </div>
   </section>
   <div id="controls" class="hidden">
@@ -364,7 +391,7 @@
 </main>
 
 <div id="paused" class="overlay hidden">
-  <div class="nativePauseHeading"><span id="pauseCourse"></span><h1>PAUSED</h1></div>
+  <div class="nativePauseHeading"><span id="pauseCourse"></span><h1>Taking a pit stop?</h1></div>
   <div class="nativePauseActions"><button id="pauseResume">RESUME</button><button id="pauseRestart">RESTART</button><button id="pauseMirror">MIRRORS <span></span></button><button id="pauseGraphics">GRAPHICS <span></span></button><button class="carbtn garageReturn">BACK TO MENU</button></div>
   <aside class="nativePauseGuide"><h2>DRIVING CONTROLS</h2><table><thead><tr><th>ACTION</th><th>KEYBOARD</th><th>GAMEPAD</th></tr></thead><tbody>
   <tr><td>Accelerate</td><td>W / UP</td><td>RT</td></tr>
@@ -377,17 +404,17 @@
   <tr><td>Recover / restart</td><td>BACKSPACE / R</td><td>VIEW / PAUSE MENU</td></tr>
   <tr><td>Use item / car power</td><td>F / E</td><td>B / X</td></tr>
   <tr><td>Compact / detail telemetry</td><td>T / Y</td><td>D-PAD UP / DOWN</td></tr>
-  <tr><td>Straight-line wings (McLaren)</td><td>SPACE</td><td>RB</td></tr>
+
   <tr><td>Sound on/off</td><td>M</td><td>LB</td></tr>
   <tr><td>Pause</td><td>ESC / P</td><td>MENU</td></tr>
-  </tbody></table><p>Telemetry is available in Simcade driving. Mirrors are visible in cockpit view.</p></aside>
+  </tbody></table><p>Power-ups can be switched off for a pure race.</p></aside>
   <div class="nativePauseHints"><kbd>↑ ↓ / D-PAD</kbd> Move <kbd>Enter / A</kbd> Select <kbd>Esc / B / MENU</kbd> Resume</div>
   <section id="pauseGraphicsPanel" class="hidden"><span>PAUSED / LIVE RACE PREVIEW</span><h2>GRAPHICS SETTINGS</h2><p>CHANGES APPLY IMMEDIATELY</p><div class="nativeGraphicsColumns"><section><h2>RENDERING &amp; WORLD</h2><label>Render scale (%) <select id="pauseScale"><option value="0.75">75</option><option value="1">100</option><option value="1.5">150</option><option value="2">200</option></select></label><label>Shadows <select id="pauseShadows"><option value="on">On</option><option value="off">Off</option></select></label></section><section><h2>EFFECTS &amp; DISPLAY</h2><label>Motion blur <select id="pauseBlur"><option value="on">On</option><option value="off">Off</option></select></label><button id="pauseGraphicsBack">BACK TO PAUSE</button><small>Race remains paused.</small></section></div></section>
   <div id="pausedAssistSlot"></div>
 </div>
 
 <div id="results" class="overlay hidden">
-  <h1>RACE COMPLETE</h1>
+  <h1>FINISH LINE!</h1>
   <div class="sub" id="resultsummary"></div>
   <table id="resultstable"></table>
   <div class="actions">

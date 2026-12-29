@@ -12,6 +12,10 @@ export const SPECIALS={
   van:     {type:'shield', name:'Force field',   reload:12,duration:4},
   truck:   {type:'shield', name:'Fortress',      reload:14,duration:5}
 };
+SPECIALS.rose={type:'shield',name:'Petal bubble',reload:10,duration:3.3};
+SPECIALS.ember={type:'missile',name:'Phoenix burst',range:100,count:1,reload:10,flight:.75};
+SPECIALS.abyss={type:'ice',name:'Violet chill',range:31,count:3,reload:12,duration:1.55};
+SPECIALS.star={type:'bolt',name:'Star spark',range:65,count:2,reload:10,duration:1.15};
 SPECIALS.mclaren=SPECIALS.f1;
 SPECIALS.polo2009=SPECIALS.mazda6;
 SPECIALS.polo=SPECIALS.puma=SPECIALS.skoda;

@@ -16,6 +16,25 @@
 - Use the [documentation index](docs/README.md) for player help, launch options,
   tests and asset credits. Keep the root README focused on starting both editions and actual gameplay screenshots.
 
+## Cartoon Web edition branch (owner-approved)
+
+On `web/cartoon-racing`, Web and native UE deliberately have different art
+and gameplay presentation. Do not modify `native-ue/` or main to mirror
+this experimental Web interface. Keep shared model dimensions and original
+assets intact. Web exposes only six pig racers, Polo 2009 and Mazda6, one
+Fun/Arcade mode, fixed daytime without weather, and optional race items.
+Preserve all nine route centerlines/geometry and keyboard/gamepad access.
+Treat generated fan assets as private local test artifacts unless publication
+is explicitly approved. Verify real browser screenshots and performance;
+never use concept art as an implementation screenshot.
+
+The owner-approved [Web cartoon art direction](docs/design/web-cartoon-art-language.md)
+and its Concept A image are the binding visual reference for Web scene, car
+material, track furniture, effects and interface work. Read it before changing
+Web visuals; compare actual gameplay screenshots to A and apply its review
+checklist. It supersedes the UE visual parity rule for the cartoon Web branch
+only; preserve shared input/asset contracts.
+
 ## Cross-platform interface contract
 
 - Unreal Engine is the reference for layout, visual hierarchy, terminology,

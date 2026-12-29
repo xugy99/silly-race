@@ -74,7 +74,7 @@ export const nativeCars={
   },
   "comet": {
     "maker": "Pig Racers",
-    "name": "Comet 36",
+    "name": "赤焰烈虎",
     "class": "Hero",
     "drive": "Rear wheel drive",
     "story": "The red racer of the pig team.",
@@ -82,12 +82,16 @@ export const nativeCars={
   },
   "manta": {
     "maker": "Pig Racers",
-    "name": "Manta 82",
+    "name": "雷速音豹",
     "class": "Hero",
     "drive": "Rear wheel drive",
     "story": "The blue jet of the pig team.",
     "gears": 7
   },
+  "rose": {"maker":"Pig Racers","name":"绯光炫影","class":"Hero","drive":"Rear wheel drive","story":"Quick and graceful, a bright star on the circuit.","gears":6},
+  "ember": {"maker":"Pig Racers","name":"玄霆赤羽","class":"Hero","drive":"Rear wheel drive","story":"A fiery racer, built for bold moves.","gears":6},
+  "abyss": {"maker":"Pig Racers","name":"寒渊潜影","class":"Hero","drive":"Rear wheel drive","story":"Sharp fins and a mysterious purple glow.","gears":6},
+  "star": {"maker":"Pig Racers","name":"星陨无痕","class":"Hero","drive":"Rear wheel drive","story":"Six wheels and a striking white silhouette.","gears":6},
   "duck": {
     "maker": "Octane",
     "name": "Duck Kart",

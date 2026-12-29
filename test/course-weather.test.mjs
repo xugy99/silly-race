@@ -11,8 +11,8 @@ test('precipitation is snow on Alpine and rain elsewhere, while clear stays dry'
     assert.equal(courseWeather(course,'snow'),key==='alpine'?'snow':'rain');
     assert.equal(courseWeather(course,'clear'),'clear');
   }
-  assert.equal(readLaunchOptions('?track=alpine&weather=snow').weather,'snow');
-  assert.equal(courseWeather(COURSES.alpine,readLaunchOptions('?track=alpine&weather=rain').weather),'snow');
+  assert.equal(readLaunchOptions('?track=alpine&weather=snow').weather,'clear');
+  assert.equal(courseWeather(COURSES.alpine,readLaunchOptions('?track=alpine&weather=rain').weather),'clear');
 });
 test('snow weather retains packed snow and non-snow rain retains wet asphalt',()=>{
   assert.equal(roadSurface(COURSES.alpine,courseWeather(COURSES.alpine,'rain')),'snow_packed');

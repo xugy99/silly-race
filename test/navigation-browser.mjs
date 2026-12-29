@@ -6,8 +6,7 @@ import assert from 'node:assert/strict';
 import { COURSES } from '../src/tracks/courses.mjs';
 import { createRaceConfig, configureCourse } from '../src/race/config.js';
 import { buildTrackData } from '../src/tracks/track-data.js';
-import {createNavigationCamera,navigationCamera,projectPoint,NAV_WIDTH,NAV_HEIGHT} from '../src/ui/navigation-route.mjs';
-import * as T from '../three.module.js';
+import {projectCircuit,circuitPoint} from '../src/ui/minimap.js';
 
 const base=process.env.OCTANE_URL||'http://127.0.0.1:8123/index.html';
 const port=Number(process.env.OCTANE_DEBUG_PORT||19398);
@@ -28,13 +27,13 @@ async function waitDevtools(){
   for(let i=0;i<80;i++){try{if((await fetch(api+'/json/version')).ok)return;}catch{}await sleep(250);}
   throw Error('Chrome devtools unavailable');
 }
-async function inspect(key,sport=false){
+async function inspect(key){
   const course=COURSES[key],cfg=createRaceConfig();
   configureCourse(cfg,course);
   const track=buildTrackData(course,cfg);
-  const url=new URL(base);url.search=new URLSearchParams({full:['lake','alpine'].includes(key)?'0':'1',
-    car:key==='alpine'?'puma':key==='lake'?'mclaren':'mazda6',track:key,engine:sport?'simcade':'arcade',
-    mode:sport?'sport':'fun',time:'day',weather:'clear',mute:'1',blur:'1',lowfx:'0',demo:'0',items:'0'}).toString();
+  const url=new URL(base);
+  url.search=new URLSearchParams({car:'comet',track:key,grid:'8',laps:'3',mute:'1',blur:'1',
+    lowfx:process.env.CARTOON_LOWFX||'0',items:'1'}).toString();
   const tab=await(await fetch(api+'/json/new?'+encodeURIComponent(url),{method:'PUT'})).json();
   const ws=new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});
@@ -66,80 +65,91 @@ async function inspect(key,sport=false){
     assert.equal(await evalJs('__game.course'),key);
     const overview=await evalJs('__game.navigation.overviewPoints');
     assert.equal(overview,Math.ceil(track.N/6)); // garage and legacy instrument contract
-    await evalJs('__game.start()');
-    await wait("__game.mode==='racing' && __game.navigation.frame?.marker");
-    await wait('__game.time>3.5');
-    await evalJs("__game.setCamera('cockpit');__game.autopilot(false)");
-    if(!['alpine','lake'].includes(key)){
-      assert.ok(await evalJs('__game.navigation.frame.visibleRivals>0'),'nearby rivals shown at the grid');
+    const points=projectCircuit(track);
+    function checkFrame(frame){
+      assert.equal(frame.loopPoints,track.N);
+      assert.ok(Math.hypot(frame.finish[0]-points[0][0],frame.finish[1]-points[0][1])<1e-6);
+      const expected=circuitPoint(points,track,frame.s);
+      assert.ok(Math.hypot(frame.marker[0]-expected[0],frame.marker[1]-expected[1])<.01);
+      assert.equal(frame.visibleRivals,7);
+      assert.equal(new Set(frame.dots.map(d=>d.color)).size,7);
+      for(const {x,y,s} of frame.dots){
+        const [a,b]=circuitPoint(points,track,s);
+        assert.ok(Math.hypot(x-a,y-b)<34);
+        assert.ok(x>5&&x<187&&y>5&&y<123);
+      }
     }
-    const at=key==='alpine'?205:Math.round(track.N*.12);
-    let startPose;
-    if(sport){
-      const p=track.pos[at],yaw=track.yaw[at];
-      startPose={position:{x:p.x,y:p.y+.5,z:p.z},quaternion:{x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)}};
-      await evalJs(`__game.resetSdkPose(${JSON.stringify(startPose)})`);
-    }else await evalJs(`__game.warp(${(at+.2)/track.N})`);
-    await sleep(650);
+    await evalJs('__game.start()');
+    await wait("__game.mode==='countdown' && document.getElementById('loading').classList.contains('hidden')");
+    assert.equal(await evalJs('__game.ai.length'),7);
+    checkFrame(await evalJs('__game.navigation.frame'));
+    assert.equal(await evalJs('document.getElementById("navigationTerrain")'),null);
+    await evalJs('__game.setTimeScale(4)');
+    await wait("__game.mode==='racing'");
+    await evalJs('__game.autopilot(true)');
+    await wait('__game.speed>24');
+    await evalJs('__game.setTimeScale(.1)');
     const nav=await evalJs('__game.navigation');
     assert.equal(nav.overviewPoints,overview);
-    assert.ok(nav.frame.marker.every(Number.isFinite));
-    assert.deepEqual(nav.frame.window,[-52,280]);
-    function checkFraming(frame) {
-      const f=frame.framing;
-      assert.ok(f.coverage[0]>.8||f.coverage[1]>.72,JSON.stringify(f));
-      assert.ok(f.bounds[0]>=.064&&f.bounds[1]>=.049&&f.bounds[2]<=.936&&f.bounds[3]<=.841);
-      assert.equal(frame.markerSnap,true);
-      const cam=createNavigationCamera(),p=new T.Vector3();
-      navigationCamera(track,frame.s,cam,frame.heading,course.width+5);
-      track.trackPose(frame.s,0,p);p.y+=.2;
-      const expected=projectPoint(p,cam);
-      assert.ok(Math.hypot(expected[0]-frame.marker[0],expected[1]-frame.marker[1])<.1,'arrow on centerline');
-      assert.ok(frame.marker[0]>0&&frame.marker[0]<NAV_WIDTH&&frame.marker[1]>0&&frame.marker[1]<NAV_HEIGHT);
-    }
-    checkFraming(nav.frame);
-    assert.equal(nav.frame.terrain,true,nav.frame.terrainError);
-    await shot(key+(sport?'-sport':'')+'-cockpit');
-    if(!sport){
-      await evalJs('__game.warp(.998);__game.setCamera("chase")');
-      await sleep(550);
-      const seam=await evalJs('__game.navigation.frame');
-      assert.ok(seam.marker.every(Number.isFinite));checkFraming(seam);
-      assert.ok(seam.s>track.length*.99);
-      await shot(key+'-finish-chase');
-      if(key==='alpine'){
-        const bend=track.kAbs.indexOf(Math.max(...track.kAbs));
-        await evalJs(`__game.warp(${(Math.max(0,bend-6)+.2)/track.N});__game.setCamera("cockpit")`);
-        await sleep(550);checkFraming(await evalJs('__game.navigation.frame'));await shot('alpine-hairpin-cockpit');
+    checkFrame(nav.frame);
+    assert.deepEqual(await evalJs(`[lapval.textContent,gear.textContent===String(__game.player.gear),
+      speed.textContent===String(Math.round(__game.speed*3.6)),shiftLights.childElementCount,
+      itemHud.offsetWidth>0,!!document.getElementById('hint')?.offsetWidth,!!speedo.offsetWidth,
+      assist.getBoundingClientRect().top>=raceStats.getBoundingClientRect().top&&
+      assist.getBoundingClientRect().bottom<=raceStats.getBoundingClientRect().bottom]`),
+      ['1/3',true,true,9,true,false,true,true]);
+    await shot(key+'-chase');
+    if(key==='lake'){
+      for(const [width,height] of [[640,360],[844,390],[1600,900]]){
+        await send('Emulation.setDeviceMetricsOverride',{width,height,mobile:false,deviceScaleFactor:1});
+        await evalJs('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))',true);
+        const [screenBounds,...boxes]=await evalJs(`['screen','topleft','raceStats','minimap','speedo','itemHud','assist']
+          .map(id=>document.getElementById(id).getBoundingClientRect().toJSON())`);
+        for(const r of boxes){
+          assert.ok(r.width>0&&r.height>0&&r.top>=screenBounds.top&&r.left>=screenBounds.left&&
+            r.right<=screenBounds.right&&r.bottom<=screenBounds.bottom,JSON.stringify(r));
+        }
+        const [badge,stats,map,dial,items]=boxes;
+        assert.ok(Math.max(badge.right,stats.right)<map.left&&items.right<dial.left);
+        if(width<1600)await shot(key+'-chase-'+width);
       }
     }
-    if(sport){
-      const measure=async on=>{
-        await evalJs(`__game.setNavigationEnabled(true);__game.resetSdkPose(${JSON.stringify(startPose)});__game.autopilot(true)`);
-        await sleep(650);
-        const result=await evalJs(`new Promise(resolve=>{
-        __game.setNavigationEnabled(${on});let last=performance.now(),start=last,frames=[];
-        requestAnimationFrame(function loop(now){frames.push(now-last);last=now;if(now-start<4000)requestAnimationFrame(loop);
-        else{frames=frames.slice(2).sort((a,b)=>a-b);resolve({fps:Math.round(1000*frames.length/frames.reduce((a,b)=>a+b,0)),p95:frames[Math.floor(frames.length*.95)],p99:frames[Math.floor(frames.length*.99)]});}})
-      })`,true);
-        await evalJs('__game.autopilot(false)');
-        return result;
-      };
-      // Alternate order to reduce warm-up bias. No screenshot/recording during timing.
-      const off=await measure(false),on=await measure(true),on2=await measure(true),off2=await measure(false);
+    await evalJs('__game.setCamera("cockpit")');
+    await sleep(350);
+    checkFrame(await evalJs('__game.navigation.frame'));
+    assert.equal(await evalJs('speedo.offsetWidth'),0);
+    await shot(key+'-cockpit');
+    await evalJs('__game.autopilot(false);__game.warp(.998);__game.setCamera("chase")');
+    await wait('__game.navigation.frame.s>'+track.length*.99);
+    const seam=await evalJs('__game.navigation.frame');
+    checkFrame(seam);
+    await shot(key+'-finish-chase');
+    if(key==='alpine'){
+      const bend=track.kAbs.indexOf(Math.max(...track.kAbs));
+      await evalJs(`__game.warp(${(Math.max(0,bend-6)+.2)/track.N});__game.setCamera("cockpit")`);
+      await sleep(550);checkFrame(await evalJs('__game.navigation.frame'));await shot('alpine-hairpin-cockpit');
+    }
+    const timing=[];
+    if(process.env.OCTANE_NAV_PERF==='1'&&['lake','alpine'].includes(key)){
+      // Alternate order to limit warm-up bias. Do not capture during measurement.
+      for(const on of [false,true,true,false]){
+        await evalJs(`__game.setNavigationEnabled(${on});__game.setCamera("chase");__game.warp(.18)`);
+        await sleep(600);
+        const sample=await evalJs(`new Promise(resolve=>{
+          let start,last,frames=[];
+          requestAnimationFrame(function loop(now){
+            if(last)frames.push(now-last);else start=now;
+            last=now;
+            if(now-start<4000)return requestAnimationFrame(loop);
+            frames.sort((a,b)=>a-b);
+            resolve({fps:1000*frames.length/(now-start),p95:frames[Math.floor(frames.length*.95)],p99:frames[Math.floor(frames.length*.99)]});
+          });
+        })`,true);
+        timing.push({on,...sample});
+      }
       await evalJs('__game.setNavigationEnabled(true)');
-      if(key==='alpine'){
-        const yaw=track.yaw[at]+.45;
-        const r=track.right[at],position={x:startPose.position.x+r.x*4.4,y:startPose.position.y,z:startPose.position.z+r.z*4.4};
-        await evalJs(`__game.setTimeScale(.1);__game.resetSdkPose(${JSON.stringify({...startPose,position,quaternion:{x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)}})})`);
-        await sleep(450);
-        const drift=await evalJs('__game.navigation.frame');checkFraming(drift);
-        assert.ok(Math.abs(await evalJs('__game.player.lat'))>2,'test must actually place car off-center');
-        assert.ok(Math.abs(Math.atan2(Math.sin(drift.heading-track.yaw[at]),Math.cos(drift.heading-track.yaw[at])))<.25,'map follows route heading, not slide yaw');
-        await shot('alpine-offset-heading');
-      }
-      report.push({key,sport,overview,nav,performance:{off,on,on2,off2}});
-    }else report.push({key,sport,overview,nav});
+    }
+    report.push({key,overview,nav,timing});
     assert.equal(errors.length,0,errors.join('\n'));
     assert.deepEqual(await evalJs('__game.errors'),[]);
     console.log(JSON.stringify(report.at(-1)));
@@ -148,7 +158,6 @@ async function inspect(key,sport=false){
 try{
   await waitDevtools();
   for(const key of keys)await inspect(key);
-  if(process.env.OCTANE_NAV_SPORT==='1')for(const key of ['alpine','lake'])await inspect(key,true);
   writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2));
   console.log('Navigation checks complete:',output);
 } finally {chrome.kill();await sleep(350);rmSync(profile,{recursive:true,force:true});}

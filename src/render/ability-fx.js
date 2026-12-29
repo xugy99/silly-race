@@ -120,6 +120,7 @@ export function abilityFX(scene,field,pose){
     };
   }
   function event(type,p,q){
+    if(type==='pickup')burst(p,false);
     if(type==='arc'){
       const e=take('arc',bolt);
       e.animate=time=>{e.model(p,q,time);return e.age<.58;};

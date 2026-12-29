@@ -17,6 +17,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
   }
   const g = new THREE.Group();
   g.userData.preview=preview;
+  g.userData.player=isPlayer;
   const V = VEHICLES[kind];
   if(V.fixedPaint)colorHex=V.tint;
   const gloss = kind === 'f1' || kind === 'ferrari' || kind === 'golf';
@@ -197,8 +198,8 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
     if(front)steerPivots.push(pivot);
     return pivot;
   }
-  function wheel(x, z, front) {
-    const idx=front?0:1, radius=V.tires[idx];
+  function wheel(x, z, front, wheelRadius) {
+    const idx=front?0:1, radius=wheelRadius??V.tires[idx];
     const width=kind==='f1'?(front?.295:.375):kind==='truck'?.28:kind==='duck'?.13:kind==='ferrari'?(front?.24:.30):.205;
     const pivot = new THREE.Group();
     pivot.position.set(x, radius, z);
@@ -278,7 +279,9 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
     return mount(tire,pivot,width,radius,front);
   }
   for(const side of [-1,1]){
-    wheel(side*wx,zf,true);wheel(side*(V.wheelRearX??wx),zr,false);
+    wheel(side*wx,zf,true);
+    if(Number.isFinite(V.wheelMidZ))wheel(side*wx,V.wheelMidZ,false,V.tires[0]);
+    wheel(side*(V.wheelRearX??wx),zr,false);
     if(V.tagAxleZ)wheel(side*wx,V.tagAxleZ,false);
   }
 

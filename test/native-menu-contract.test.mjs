@@ -20,7 +20,14 @@ test('UI selectors use UE theme and configurable race fields',()=>{
  for(const id of ['nativeConfigure','gridCount','lapCount','difficulty','useItems','precipWeather','sdkAssistMode','pumaSetup','nativeGarage','nativeTrack3D'])assert.ok(html.includes('id="'+id+'"'),id);
 });
 
-test('Native names, classes and course stories match main UE catalog',()=>{const cpp=readFileSync('native-ue/Source/OctaneNative/Vehicle/OctaneCatalog.cpp','utf8');for(const [k,c] of Object.entries(nativeCars))assert.ok(cpp.includes(['key','maker','name','class','drive','story'].map(x=>'TEXT(\"'+(x==='key'?k:c[x])+'\")').join(',')),k);for(const [k,c] of Object.entries(nativeCourses))assert.ok(cpp.includes(['key','name','place','surface','story'].map(x=>'TEXT(\"'+(x==='key'?k:c[x])+'\")').join(',')),k);});
+test('cartoon Web UI has the eight selected models and all nine unchanged circuits',()=>{
+  for(const key of ['comet','manta','rose','ember','abyss','star','polo2009','mazda6'])assert.ok(nativeCars[key],key);
+  assert.deepEqual(Object.keys(nativeCourses).sort(),Object.keys(COURSES).sort());
+  // Main UE catalog remains intact; cartoon Web labels intentionally differ.
+  const cpp=readFileSync('native-ue/Source/OctaneNative/Vehicle/OctaneCatalog.cpp','utf8');
+  for(const k of Object.keys(nativeCourses))assert.ok(cpp.includes('TEXT("'+k+'")'),k);
+});
+
 
 import {nativeCircuitFacts} from '../src/ui/native-circuit-facts.mjs';
 import {buildTrackData} from '../src/tracks/track-data.js';

@@ -12,7 +12,7 @@ test('the opening gives every course and stock racer a featured shot',()=>{
   const shots=Object.values(tour).flat();
   assert.equal(shots.length,36);
   assert.equal(shots.filter(s=>s.action).length,4);
-  assert.deepEqual([...new Set(shots.map(s=>s.car))].sort(),[...BASE_VEHICLE_ORDER,'mclaren','puma'].sort());
+  assert.deepEqual([...new Set(shots.map(s=>s.car))].sort(),[...BASE_VEHICLE_ORDER].sort());
   assert.ok(Math.abs(reelSeconds+titleSeconds-30)<.0001);
   assert.ok(titleSeconds>=1&&titleSeconds<=2);
   assert.ok(shots.every(s=>s.seconds>=.42&&s.seconds<=1.35));

@@ -2,6 +2,7 @@
 // Both game renderers use metres, +Y up and -Z forward at the interchange boundary.
 const imported=(model,credit,loader,fit,garage=null)=>Object.freeze({source:'glb',model,garage,credit,loader,fit,nativeDefault:'shared'});
 const pig=(id)=>Object.freeze({...imported('pig-'+id+'.glb',id,'pig-shared-art.js','fitPigShared'),nativeSource:'rigged-glb'});
+const webPig=(id)=>Object.freeze({...pig(id),nativeDefault:'unsupported',nativeSource:'web-only'});
 const authored=(nativeDefault='detailed')=>Object.freeze({source:'web-procedural',nativeDefault});
 export const VEHICLE_ASSETS=Object.freeze({
   mclaren:imported('mclaren-mcl39.glb','mclaren-mcl39','mclaren-art.js','fitMcLaren','mclaren-mcl39-garage.glb'),
@@ -10,9 +11,15 @@ export const VEHICLE_ASSETS=Object.freeze({
   polo:imported('polo.glb','polo','rally-art.js','fitRally','polo-garage.glb'),
   mazda6:imported('mazda6.glb','mazda6','mazda-art.js','fitMazda','mazda6-garage.glb'),
   polo2009:imported('polo2009.glb','polo2009','polo2009-art.js','fitPolo2009'),
-  f1:authored(),ferrari:authored(),golf:authored(),comet:pig('comet'),manta:pig('manta'),duck:authored(),pelican:authored(),
+  f1:authored(),ferrari:authored(),golf:authored(),comet:pig('comet'),manta:pig('manta'),rose:webPig('rose'),ember:webPig('ember'),abyss:webPig('abyss'),star:webPig('star'),duck:authored(),pelican:authored(),
   van:authored('unsupported'),truck:authored('unsupported'),
 });
+export const cartoonVehicleKeys=Object.freeze(["comet","manta","rose","ember","abyss","star","polo2009","mazda6"]);
+export function cartoonVehicleFiles(){
+  const files=new Set(["mazda6-faw-badge.png"]);
+  for(const id of cartoonVehicleKeys){const a=vehicleAsset(id);files.add(a.model);if(a.loader==='pig-shared-art.js')files.add(a.model.replace('.glb','-lod.glb'));if(a.garage)files.add(a.garage);files.add(a.credit+"-credit.txt");}
+  return [...files].sort();
+}
 export function vehicleAsset(id){
   const entry=VEHICLE_ASSETS[id];
   if(!entry)throw new Error(`Unknown vehicle asset: ${id}`);
@@ -28,7 +35,7 @@ export const detailedModelKeys=Object.freeze(Object.keys(VEHICLE_ASSETS).filter(
 export function publishedVehicleFiles(){
   const files=new Set(['mazda6-faw-badge.png']);
   for(const [id,asset] of Object.entries(VEHICLE_ASSETS)) {
-    if(asset.source!=='glb')continue;
+    if(asset.source!=='glb'||asset.nativeSource==='web-only')continue;
     files.add(asset.model);if(asset.garage)files.add(asset.garage);
     // McLaren credit currently lives in the project's asset-credits document.
     if(id!=='mclaren')files.add(`${asset.credit}-credit.txt`);

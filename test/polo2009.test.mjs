@@ -17,7 +17,7 @@ test('Polo is a distinct 1.4 FWD road model with exact factory geometry',()=>{
   assert.equal(selectPhysicsEngine('simcade','polo2009','lake','sport'),'simcade');
   assert.equal(selectPhysicsEngine('simcade','polo2009','lake','simulation'),'simcade');
   assert.equal(selectPhysicsEngine('simcade','polo2009','lake','fun'),'arcade');
-  assert.ok(!BASE_VEHICLE_ORDER.includes('polo2009'));
+  assert.ok(BASE_VEHICLE_ORDER.includes('polo2009'));
 });
 test('Polo is available by default only when all seven published assets exist',async()=>{
   let calls=0;const ok=async()=>{calls++;return {ok:true,headers:new Headers({'content-length':'20758264'})};};

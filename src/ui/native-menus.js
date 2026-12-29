@@ -5,15 +5,15 @@ import {nativeCars,nativeCourses} from "./native-menu-catalog.mjs";
 import { menuShortcut } from '../race/controller-actions.mjs';
 import { navigateControls } from './controller-navigation.mjs';
 const $=id=>document.getElementById(id);
-const ASSETS='./native-ue/Content/UI/';
-const makers={mazda6:'FAW MAZDA / 2008',polo2009:'SHANGHAI VOLKSWAGEN / 2009',golf:'VOLKSWAGEN / MK8',polo:'VOLKSWAGEN',skoda:'ŠKODA',puma:'FORD',mclaren:'McLAREN',ferrari:'FERRARI',f1:'FORMULA RACING',comet:'COMET',manta:'MANTA',duck:'DUCK',pelican:'PELICAN',van:'VAN',truck:'TRUCK'};
+
+const makers={rose:'绯光炫影',ember:'玄霆赤羽',abyss:'寒渊潜影',star:'星陨无痕',mazda6:'FAW MAZDA / 2008',polo2009:'SHANGHAI VOLKSWAGEN / 2009',golf:'VOLKSWAGEN / MK8',polo:'VOLKSWAGEN',skoda:'ŠKODA',puma:'FORD',mclaren:'McLAREN',ferrari:'FERRARI',f1:'FORMULA RACING',comet:'COMET',manta:'MANTA',duck:'DUCK',pelican:'PELICAN',van:'VAN',truck:'TRUCK'};
 const drive={mazda6:'FWD',polo2009:'FWD',golf:'FWD',polo:'AWD',puma:'AWD',skoda:'AWD',mclaren:'RWD',ferrari:'RWD',f1:'RWD'};
 function route(canvas,facts){
   const c=canvas.getContext('2d'),points=facts.map;
   const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),x0=Math.min(...xs),z0=Math.min(...zs),w=Math.max(...xs)-x0,h=Math.max(...zs)-z0;
   const scale=Math.min((canvas.width-32)/Math.max(1,w),(canvas.height-24)/Math.max(1,h));
   const p=v=>[(canvas.width-w*scale)/2+(v[0]-x0)*scale,(canvas.height-h*scale)/2+(v[1]-z0)*scale];
-  c.clearRect(0,0,canvas.width,canvas.height);c.beginPath();points.forEach((v,i)=>i?c.lineTo(...p(v)):c.moveTo(...p(v)));c.closePath();c.lineJoin='round';c.lineCap='round';c.strokeStyle='#090c10c0';c.lineWidth=10;c.stroke();c.strokeStyle='#f4f1ea';c.lineWidth=6;c.stroke();c.beginPath();c.arc(...p(facts.start),6,0,Math.PI*2);c.fillStyle='#ff8000';c.fill();
+  c.clearRect(0,0,canvas.width,canvas.height);c.beginPath();points.forEach((v,i)=>i?c.lineTo(...p(v)):c.moveTo(...p(v)));c.closePath();c.lineJoin='round';c.lineCap='round';c.strokeStyle='#132957';c.lineWidth=10;c.stroke();c.strokeStyle='#fff7cb';c.lineWidth=6;c.stroke();c.beginPath();c.arc(...p(facts.start),6,0,Math.PI*2);c.fillStyle='#ff8000';c.fill();
 }
 export function makeNativeMenus(callbacks){
   const menu=$('menu');
@@ -37,13 +37,13 @@ export function makeNativeMenus(callbacks){
     $('nativeCarChoice').classList.toggle('focus',selected===0);$('nativeTrackChoice').classList.toggle('focus',selected===1);
   }
   function update({car,course,carKeys,courseKeys,vehicles,courses,track}){
-    const v=vehicles[car],t=courses[course],carInfo=nativeCars[car]||{maker:makers[car],name:v.label,class:'Road',drive:'',story:''},trackInfo=nativeCourses[course];
+    const v=vehicles[car],t=courses[course],carInfo=nativeCars[car]||{maker:makers[car]||'Silly Race',name:v.label,class:'Racer',drive:'',story:'Ready for the next adventure!'},trackInfo=nativeCourses[course];
     const carLabel=k=>nativeCars[k]?.name??vehicles[k].label;
     $('nativeTitleCircuit').textContent=t.name.toUpperCase();$('nativeMainCar').textContent=carInfo.name;$('nativeMainTrack').textContent=t.name;
     $('nativeMaker').textContent=makers[car]||v.label;
     $('nativeCarName').textContent=carInfo.name.toUpperCase();
     $('nativeCarName').style.fontSize=carInfo.name.length>27?'41px':'52px';
-    $('nativeSpecs').textContent=[v.kw+' kW',drive[car],v.mass+' kg'].filter(Boolean).join('   /   ');
+    $('nativeSpecs').textContent=[Math.round(v.top*3.6)+' km/h',carInfo.class].filter(Boolean).join('   /   ');
     $('nativeTrackName').textContent=t.name;
     $('nativeTrackInfo').textContent=[(track.length/1000).toFixed(2)+' km',t.snow?'SNOW':t.gravel?'GRAVEL':'ASPHALT',t.night?'NIGHT':''].filter(Boolean).join('   /   ');
     $('nativeEventTrack').textContent=t.name.toUpperCase();$('nativeEventCar').textContent=carInfo.name.toUpperCase();
@@ -53,13 +53,13 @@ export function makeNativeMenus(callbacks){
     const facts=nativeCircuitFacts(track);
     route($('nativeRoute'),facts);
     route($('nativeDetailRoute'),facts);
-    $('nativeDetailMeta').textContent=page==='track'?(trackInfo.place+' / '+trackInfo.surface).toUpperCase():carInfo.maker.toUpperCase();
+    $('nativeDetailMeta').textContent=page==='track'?(trackInfo.place+' / '+trackInfo.surface).toUpperCase():(carInfo.maker||'Silly Race').toUpperCase();
     $('nativeDetailTitle').textContent=(page==='track'?t.name:carInfo.name).toUpperCase();
     $('nativeDetailStory').textContent=page==='track'?trackInfo.story:carInfo.story;
-    $('nativeTrackDetailPhoto').src=ASSETS+'TrackPreviews/'+course+'.jpg';
+
     const details=[['POWER',v.kw,'kW'],['MASS',v.mass,'kg'],['POWER PER TONNE',Math.round(v.kw*1000/v.mass),'kW'],['TOP SPEED',Math.round(v.top*3.6),'km/h'],['GEARS',carInfo.gears??'—','']];
     $('nativeCarFacts').replaceChildren(...details.map(([name,value,unit])=>{const el=document.createElement('div');el.innerHTML='<span>'+name+'</span><strong>'+value+' <small>'+unit+'</small></strong>';return el;}));
-    const driveLine=document.createElement('p');driveLine.textContent=carInfo.drive.toUpperCase();driveLine.className='nativeDriveLine';$('nativeCarFacts').append(driveLine);
+    const driveLine=document.createElement('p');driveLine.textContent=(carInfo.drive||'').toUpperCase();driveLine.className='nativeDriveLine';$('nativeCarFacts').append(driveLine);
     $('nativeTrackFacts').replaceChildren(...[['LAP LENGTH',(facts.length/1000).toFixed(2)+' km'],['CORNERS',facts.corners],['LONGEST STRAIGHT',Math.round(facts.straight).toLocaleString('en-US')+' m'],['CLIMB PER LAP',Math.round(facts.climb)+' m']].map(([name,value])=>{const el=document.createElement('div');el.innerHTML='<span>'+name+'</span><strong>'+value+'</strong>';return el;}));
     const heights=facts.elevation,lo=facts.minZ,hi=facts.maxZ,chart=$('nativeElevation'),ctx=chart.getContext('2d');
     ctx.clearRect(0,0,chart.width,chart.height);ctx.beginPath();heights.forEach((h,i)=>{const x=i/(heights.length-1)*chart.width,y=chart.height-3-(h-lo)/Math.max(1,hi-lo)*(chart.height-6);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.strokeStyle='#ff8000';ctx.lineWidth=3;ctx.stroke();$('nativeElevationRange').textContent=(hi-lo).toFixed(1)+' m';
@@ -92,12 +92,12 @@ export function makeNativeMenus(callbacks){
     if(page==='track'&&(code==='ArrowLeft'||code==='ArrowRight')){callbacks.cycleTrack(code==='ArrowLeft'?-1:1);return true;}
     if(['track','track3d'].includes(page)&&code==='Enter'){show('event');return true;}
     if(page==='main'){
-      const buttons=[...menu.querySelectorAll('.nativeMain button')],i=buttons.indexOf(document.activeElement);
+      const buttons=[...menu.querySelectorAll('.nativeMain button')].filter(b=>b.getClientRects().length),i=buttons.indexOf(document.activeElement);
       if(code==='ArrowUp'||code==='ArrowDown'){buttons[(i+(code==='ArrowUp'?-1:1)+buttons.length)%buttons.length].focus();return true;}
       if(code==='Enter'){(i>=0?buttons[i]:buttons[0]).click();return true;}
     }
     if(page==='event'&&code==='Enter'){callbacks.start();return true;}
-    if(page==='event'&&code==='KeyG'){if(!$('sdkAssistSettings').classList.contains('hidden')){$('sdkAssistSettings').open=!$('sdkAssistSettings').open;}return true;}
+
     if(page==='event'&&['ArrowUp','ArrowDown'].includes(code)){
       const rows=[...document.querySelectorAll('#raceSetup select,#raceSetup input:not([type=range]),#raceSetup summary,#startbtn')].filter(el=>el.getClientRects().length&&!el.disabled);
       const i=rows.indexOf(document.activeElement);rows[(i+(code==='ArrowUp'?-1:1)+rows.length)%rows.length]?.focus();return true;

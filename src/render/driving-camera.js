@@ -19,7 +19,7 @@ export function createDrivingCamera(camera, G, player) {
   }
 
   function setCamera(mode) {
-    const allowed=mode==='chase'||(mode==='close'&&(player.car.kind==='mclaren'||player.car.kind==='polo2009'||isRallyCar(player.car.kind)));
+    const allowed=mode==='chase'||mode==='close';
     G.camMode=allowed?mode:'cockpit';
     reset();
   }
@@ -43,7 +43,7 @@ export function createDrivingCamera(camera, G, player) {
     for(const part of P.car.interior)part.visible=G.camMode==='cockpit';
     for(const part of P.car.driverParts)part.visible=G.camMode!=='cockpit';
     P.car.helmet.visible=(P.car.kind==='f1'||P.car.kind==='mclaren')&&G.camMode!=='cockpit';
-    const pig=P.car.kind==='comet'||P.car.kind==='manta';
+    const pig=['comet','manta','rose','ember','abyss','star'].includes(P.car.kind);
     const rally=isRallyCar(P.car.kind), sedan=P.car.kind==='mazda6'||P.car.kind==='polo2009';
     const sdkPose=Boolean(telemetry&&P.car.group.userData.simcadePose);
     const feedback=sdkPose?cameraFeedback(telemetry.chassis,settings,dt,G.shake,G.time):null;
@@ -114,7 +114,7 @@ export function createDrivingCamera(camera, G, player) {
       const close=G.camMode==='close';
       const chaseDistance=playerV.mass>5000?9.6:5.16+playerV.wheelRZ*1.05;
       const distance=close?5.42+vr*.31+Math.abs(P.drift)*.82:chaseDistance+vr*.45+Math.abs(P.drift)*.97;
-      const height=close?1.94:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:pig?2.37:2.55;
+      const height=close?2.15:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:pig?2.85:2.85;
       // Chase the travel direction so the tail stepping out remains visible.
       const travel=sdkPose?stableAngles.yaw:P.yaw+P.drift;
       fwd.set(-Math.sin(travel),0,-Math.cos(travel));

@@ -1,10 +1,11 @@
+import {cartoonVehicleKeys} from '../../assets/vehicles/catalog.mjs';
 import {polo2009} from '../simcade/presets/polo2009.js';
 import {mazda6} from '../simcade/presets/mazda6.js';
 import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
 
 const gg=mazda6.chassis.dimensions;
 const poloRoad=polo2009.chassis.dimensions;
-export const BASE_VEHICLE_ORDER = ['f1', 'skoda', 'polo', 'comet', 'manta', 'ferrari', 'mazda6', 'golf', 'van', 'truck', 'duck', 'pelican'];
+export const BASE_VEHICLE_ORDER = cartoonVehicleKeys;
 
 // Length, body width (without mirrors) and height in metres. The last
 // three values, when present, are the original shell measurements. Only
@@ -24,6 +25,10 @@ export const DIMENSIONS = {
   skoda:   [3.994,1.820,1.430],
   comet:   [3.261,2.052,1.770],
   manta:   [3.582,2.120,1.770],
+  rose:    [4.05,2.22,1.20],
+  ember:   [4.10,2.20,1.20],
+  abyss:   [4.08,2.23,1.30],
+  star:    [4.20,2.21,1.14],
   duck:    [2.222,1.260,1.737],
   pelican: [2.721,1.060,2.578],
 };
@@ -97,17 +102,21 @@ const ART = {
     cock: [1.119,-.12], wheelC: [.862,-.277], seatX: -.319,
   },
   comet: {
-    label: 'Comet 36', tint: 0xdf4825, fixedPaint:true,
+    label: '赤焰烈虎', displayName:'赤焰烈虎', tint: 0xdf4825, fixedPaint:true,
     smoke: 6, smokeCol: [0.53,0.49,0.48], exhaust: [0.349,0.35,1.51],
     wheelX: 0.812, wheelFZ: -0.93, wheelRZ: 0.93,
     cock: [1.315,-.17], wheelC: [.985,-.355],
   },
   manta: {
-    label: 'Manta 82', tint: 0x4053d7, fixedPaint:true,
+    label: '雷速音豹', displayName:'雷速音豹', tint: 0x4053d7, fixedPaint:true,
     smoke: 6, smokeCol: [0.49,0.54,0.57], exhaust: [0.349,0.35,1.67],
     wheelX: 0.856, wheelFZ: -1.03, wheelRZ: 1.03,
     cock: [1.315,-.17], wheelC: [.985,-.355],
   },
+  rose:{label:'绯光炫影',displayName:'绯光炫影',tint:0xf36ea9,fixedPaint:true,smoke:4,smokeCol:[.88,.73,.91],exhaust:[.34,.35,1.85],wheelX:.86,wheelFZ:-1.06,wheelRZ:1.05,cock:[.92,-.11],wheelC:[.64,-.25]},
+  ember:{label:'玄霆赤羽',displayName:'玄霆赤羽',tint:0xff6f1a,fixedPaint:true,smoke:4,smokeCol:[.81,.73,.62],exhaust:[.31,.35,1.84],wheelX:.89,wheelFZ:-1.08,wheelRZ:1.03,cock:[.92,-.12],wheelC:[.64,-.25]},
+  abyss:{label:'寒渊潜影',displayName:'寒渊潜影',tint:0x36a769,fixedPaint:true,smoke:4,smokeCol:[.62,.77,.72],exhaust:[.31,.34,1.85],wheelX:.89,wheelFZ:-1.06,wheelRZ:1.01,cock:[.92,-.12],wheelC:[.64,-.25]},
+  star:{label:'星陨无痕',displayName:'星陨无痕',tint:0xe1ecf0,fixedPaint:true,smoke:4,smokeCol:[.70,.89,.93],exhaust:[.31,.35,1.9],wheelX:.86,wheelFZ:-1.17,wheelMidZ:-.63,wheelRZ:1.04,cock:[.92,-.12],wheelC:[.64,-.25]},
   duck: {
     label: 'Duck Kart · F1', tint: 0xffb91c,
     smoke: 4, smokeCol: [0.75,0.75,0.75], exhaust: [0,0.5,0.9],

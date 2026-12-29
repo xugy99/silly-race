@@ -27,3 +27,6 @@ __pycache__/
 # Authored review assets, one shared GLB per vehicle.
 !/assets/vehicle-previews/pig-comet.glb
 !/assets/vehicle-previews/pig-manta.glb
+
+# Local cartoon concept and screenshots
+.cartoon-review/

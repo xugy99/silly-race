@@ -2,7 +2,7 @@ import {createMultiplayer,validateServerEndpoint} from '../net/multiplayer.mjs';
 const $=id=>document.getElementById(id);
 export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHandoff,onResults,onItem}){
  const panel=document.createElement('section');panel.id='onlinePanel';panel.className='onlinePanel hidden';panel.setAttribute('aria-label','Multiplayer');
- panel.innerHTML=`<header><div><small>OCTANE GP / ONLINE</small><h1>FRIENDS <em>RACE</em></h1></div><button id="netClose">BACK</button></header>
+ panel.innerHTML=`<header><div><small>SILLY RACE / ONLINE</small><h1>FRIENDS <em>RACE</em></h1></div><button id="netClose">BACK</button></header>
  <div id="netConnect"><p>Private password-protected race · 8 drivers + 8 spectators</p>
  <label>SERVER <input id="netEndpoint" type="url" placeholder="wss://server.example/ws"></label>
  <label>YOUR NAME <input id="netNick" maxlength="24" autocomplete="nickname"></label>
@@ -13,11 +13,11 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
  <div class="onlineActions"><button id="netCreate">CREATE ROOM (OWNER)</button><button id="netJoin">JOIN RACE</button><button id="netWatch">SPECTATE</button></div></div>
  <div id="netLobby" hidden><h2 id="netRoom"></h2><p id="netPhase"></p><div id="netPlayers" class="onlinePlayers"></div>
  <div class="onlineConfig"><label>CAR <select id="netCar"></select></label><label>CIRCUIT <select id="netTrack"></select></label>
- <label>DRIVING <select id="netMode"><option>fun</option><option>sport</option><option>pro</option><option>simulation</option></select></label>
+ <label class="cartoonCompatibility">DRIVING <select id="netMode"><option>fun</option></select></label>
  <label>LAPS <select id="netLaps"></select></label><label>GRID <select id="netGrid"></select></label>
  <label>DIFFICULTY <select id="netDifficulty"><option>Easy</option><option>Normal</option><option>Hard</option><option>Expert</option></select></label>
- <label>TIME <select id="netTime"><option>day</option><option>dusk</option><option>night</option></select></label><label>WEATHER <select id="netWeather"><option>clear</option><option>rain</option><option>snow</option></select></label>
- <label><input type="checkbox" id="netItems"> FUN ITEMS</label><label><input type="checkbox" id="netAssist"> DRIVE ASSIST</label><label><input type="checkbox" id="netSpectate"> SPECTATORS</label></div>
+ <label class="cartoonCompatibility">TIME <select id="netTime"><option>day</option></select></label><label class="cartoonCompatibility">WEATHER <select id="netWeather"><option>clear</option></select></label>
+ <label><input type="checkbox" id="netItems"> POWER-UPS</label><label><input type="checkbox" id="netAssist"> DRIVE ASSIST</label><label><input type="checkbox" id="netSpectate"> SPECTATORS</label></div>
  <div class="onlineActions"><button id="netReady">READY</button><button id="netStart">START RACE</button><button id="netCopy">COPY ROOM LINK</button><button id="netLeave">LEAVE</button></div></div>
  <div id="netStatus" role="status"></div>`;
  document.body.append(panel);
@@ -27,7 +27,7 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
  const setStatus=s=>{$('netStatus').textContent=s};
  let session,loading=false,priorPhase;
  function config(){return Object.fromEntries(Object.entries(controlIds).map(([k,id])=>[k.toLowerCase(),['Laps','Grid'].includes(k)?Number($(id).value):['Items','Assist','Spectate'].includes(k)?$(id).checked:$(id).value]));}
- function applyConfig(c){for(const [k,id] of Object.entries(controlIds)){const val=c[k.toLowerCase()];if($(id).type==='checkbox')$(id).checked=val;else $(id).value=String(val);}}
+ function applyConfig(c){for(const [k,id] of Object.entries(controlIds)){const val=c[k.toLowerCase()];if($(id).type==='checkbox')$(id).checked=val;else $(id).value=k==='Mode'?'fun':k==='Time'?'day':k==='Weather'?'clear':String(val);}}
  function event(e){
   if(e.type==='joined'){$('netCreatorKey').value='';$('netOwnerAccess').open=false;setStatus('Connected');}
   if(e.type==='room'){

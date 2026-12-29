@@ -1,3 +1,4 @@
+import { playItemCue } from './audio/item-sounds.mjs';
 import { loadSampleBank } from './audio/sample-bank.mjs';
 import { ENGINE_VOICES } from './audio/engine-voice.mjs';
 import { engineState } from './audio/engine-state.mjs';
@@ -193,6 +194,11 @@ export function createAudio(enabled) {
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(this.master);
       o.start(t); o.stop(t + dur);
+    },
+
+    itemSound(cue) {
+      if (!this.started || !this.ctx || !this.enabled || this.hidden || this.volume===0) return false;
+      return playItemCue(this.ctx,this.master,cue);
     },
 
     setVolume(value){this.volume=Math.min(1,Math.max(0,value));this.syncMaster();},

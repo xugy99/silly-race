@@ -27,7 +27,7 @@ mkdir -p "$output/$cars"
 while IFS= read -r file; do
   test -s "$cars/$file"
   cp "$cars/$file" "$output/$cars/$file"
-done < <(node --input-type=module -e 'import {publishedVehicleFiles} from "./assets/vehicles/catalog.mjs"; console.log(publishedVehicleFiles().join("\n"));')
+done < <(node --input-type=module -e 'import {cartoonVehicleFiles} from "./assets/vehicles/catalog.mjs"; console.log(cartoonVehicleFiles().join("\n"));')
 mkdir -p "$output/assets/polo2009"
 for name in leather_white dirty_carpet; do
   for map in diff nor_gl rough; do

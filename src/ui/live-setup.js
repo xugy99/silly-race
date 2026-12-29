@@ -22,7 +22,6 @@ export function makeLiveSetup(renderer, status, stage) {
     if(!entry)return;
     if(car?.group.parent===entry.scene)car.group.removeFromParent();
     entry.world?.cityRoad?.dispose();
-    entry.environmentTarget?.dispose();
     const resources=new Set(entry.environments??[]);
     entry.scene.traverse(o=>{
       if(o.geometry)resources.add(o.geometry);
@@ -45,7 +44,7 @@ export function makeLiveSetup(renderer, status, stage) {
       if(active!==lastValid){release(active);active=lastValid;staged=active?.validStaged??null;}
       const options=requested, scene=new T.Scene();
       const entry={...options,scene,environments:new Set()};
-      scene.fog=new T.FogExp2(0xaa8584,.00174);
+      scene.fog=new T.FogExp2(0xc3ebff,.0009);
       const started=performance.now();
       status.textContent='Preparing circuit…';status.hidden=false;
       try {
@@ -56,27 +55,10 @@ export function makeLiveSetup(renderer, status, stage) {
         },()=>{});
         // Only this disposable preview world is modified; race materials are separate.
         entry.world.cityRoad?.mainView(false);
-        const road=scene.getObjectByName('racing-surface');
-        if(road&&['city','neon','orbit'].includes(options.courseKey)){
-          const previous=road.material;road.material=previous.clone();previous.dispose();
-          road.material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.58);');};
-          road.material.customProgramCacheKey=()=> 'menu-damp-road-v1';
-          road.material.roughness=.78;road.material.metalness=.02;road.material.envMapIntensity=.22;road.receiveShadow=true;
-        }
         if(lighting.dirLight){lighting.dirLight.shadow.bias=-.00002;lighting.dirLight.shadow.normalBias=.004;
           lighting.dirLight.castShadow=!options.LOWFX;
           Object.assign(lighting.dirLight.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:300,far:460});
           lighting.dirLight.shadow.camera.updateProjectionMatrix();
-        }
-        if(lighting.dirLight&&options.courseKey==='blossom'&&options.conditions.time==='day'&&options.conditions.weather==='clear'){
-          lighting.dirLight.color.set(0xfff2db);lighting.dirLight.intensity=3.5;
-          scene.traverse(o=>{if(o.isHemisphereLight){o.intensity=1.5;o.color.set(0xdcecff);o.groundColor.set(0x8c8067);}});
-          const sky=scene.getObjectByName('sky');
-          if(sky?.material){const old=sky.material;sky.material=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
-            vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-            fragmentShader:'varying vec3 p;void main(){float h=smoothstep(0.,.8,normalize(p).y);gl_FragColor=vec4(mix(vec3(.72,.81,.88),vec3(.19,.42,.69),h),1.);}'
-          });if(old.map)entry.environments.add(old.map);old.dispose();}
-          scene.fog.color.set(0xb8ccdb);scene.fog.density=.0012;
         }
         if(stopped||requested.key!==options.key){release(entry);continue;}
         // Compile the complete world before replacing the last valid scene.
@@ -85,7 +67,7 @@ export function makeLiveSetup(renderer, status, stage) {
         entry.sight=createSightQuery(scene,camera);
         if(active!==lastValid)release(active);active=entry;elapsed=0;failed=null;
         active.loadMs=performance.now()-started;
-        active.captureEnvironment=true;staged=null;
+        staged=null;
         status.hidden=!carLoading;
         if(carLoading)status.textContent='Preparing car…';
       } catch(error) {
@@ -122,7 +104,7 @@ export function makeLiveSetup(renderer, status, stage) {
       try {
       const subject=pose();if(!subject)return;
       elapsed+=Math.min(dt,.05);
-      const shift=['main','event','options','graphics'].includes(page)?-.42:0;
+      const shift=['main','event','options','graphics'].includes(page)?-.42:page==='track'?.25:0;
       if(!staged||staged.page!==page||(!drag&&staged.orbit!==orbit)){
         let best=null;
         for(const s of [90,160,260,380]){
@@ -144,7 +126,7 @@ export function makeLiveSetup(renderer, status, stage) {
           }
           if(best.score===0)break;
         }
-        staged=best;active.captureEnvironment=true;pose();
+        staged=best;pose();
         // The last candidate may not be the winner. Seat its contact pads on
         // the chosen road too, while preserving the selected rigid transform.
         if(car.kind==='pelican'){
@@ -156,18 +138,7 @@ export function makeLiveSetup(renderer, status, stage) {
       fitPreviewCamera(camera,staged.box,staged.angle,shift);
       const placed=pose();Object.assign(subject,placed);
       active.world.frame(subject,subject,elapsed,camera,elapsed);
-      if(active.captureEnvironment&&!active.LOWFX&&renderer.capabilities?.isWebGL2){
-        // A parked scene needs one local reflection capture, not six extra
-        // world renders on every menu frame. All cars share this environment.
-        const target=new T.WebGLCubeRenderTarget(128,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType});
-        const probe=new T.CubeCamera(.1,4200,target);probe.position.copy(subject.pos);probe.position.y+=1;
-        const visible=car.group.visible;car.group.visible=false;
-        try{probe.update(renderer,active.scene);}catch(error){target.dispose();throw error;}finally{car.group.visible=visible;}
-        if(active.scene.environment&&active.scene.environment!==active.environmentTarget?.texture)active.environments.add(active.scene.environment);
-        active.environmentTarget?.dispose();active.environmentTarget=target;active.scene.environment=target.texture;active.captureEnvironment=false;
-      }
       if(active.world.cityRoad)active.world.cityRoad.mainView(false);
-      if(!active.LOWFX)car.updateLocalPaintEnvironment?.(renderer,active.scene,'chase',performance.now());
       renderer.render(active.scene,camera);
       if(lastValid!==active){release(lastValid);lastValid=active;}
       active.validStaged=staged;

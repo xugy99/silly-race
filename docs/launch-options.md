@@ -35,7 +35,7 @@ Repository file previews do not run the game.
 | `view` | `car` | `car` or `track`. Sets the **garage** preview, not the driving camera. |
 | `mute` | `0` | `1` starts muted. |
 | `lowfx` | `0` | `1` uses 1280 × 720 instead of 1920 × 1080 and reduces rendering effects. |
-| `blur` | `1` | `0` turns off driving motion blur. The driving effect is used on Lakeside and Alpine, including a lighter version with `lowfx=1`. |
+| `blur` | `1` | `0` turns off driving motion blur. Cartoon Web uses speed-based blur on all nine courses with WebGL 2. Use `lowfx=1` for a lighter effect or change **Motion blur** in Graphics during a pause. |
 | `sharp` | `0` | Legacy override. `1` turns motion blur off even if `blur=1`. |
 | `demo` | `1` | Plays the cinematic demo on fresh launch in solo or full garage. `0` skips automatic playback; Watch demo is always available. |
 

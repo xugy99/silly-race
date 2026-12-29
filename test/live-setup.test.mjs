@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../three.module.js';
 import {COURSES} from '../src/tracks/courses.mjs';
-import {VEHICLE_ASSETS} from '../assets/vehicles/catalog.mjs';
+import {cartoonVehicleKeys} from '../assets/vehicles/catalog.mjs';
 import {buildTrackData} from '../src/tracks/track-data.js';
 import {createRaceConfig,configureCourse} from '../src/race/config.js';
 
@@ -32,17 +32,17 @@ function fixture(stage){
 }
 function options(courseKey){const CFG=createRaceConfig();configureCourse(CFG,COURSES[courseKey]);return {courseKey,CFG,track:buildTrackData(COURSES[courseKey],CFG),conditions:{time:'day',weather:'clear'},LOWFX:true};}
 function car(kind){return {kind,group:new T.Group(),v:{length:4,height:1.3}};}
-test('all 15 vehicle IDs and nine routes pass through the live scene lifecycle',async()=>{
+test('all eight selectable cartoon vehicle IDs and nine routes pass through the live scene lifecycle',async()=>{
  const f=fixture();
  for(const course of Object.keys(COURSES)){
   f.preview.request(options(course));await f.preview.ready();
-  for(const kind of Object.keys(VEHICLE_ASSETS)){
+  for(const kind of cartoonVehicleKeys){
    const vehicle=car(kind);f.preview.show(vehicle);f.preview.render(.016,'setup');
    assert.equal(f.preview.state.course,course);assert.equal(f.preview.state.car,kind);
    assert.ok(vehicle.group.parent?.isScene);assert.equal(f.status.hidden,true);
   }
  }
- assert.equal(f.rendered,135);assert.equal(f.frames,135);
+ assert.equal(f.rendered,72);assert.equal(f.frames,72);
  await f.preview.dispose();assert.equal(f.disposed,9);
 });
 test('rapid changes keep the old scene and discard obsolete prepared worlds',async()=>{

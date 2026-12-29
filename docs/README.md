@@ -7,6 +7,7 @@
 | Drive, drift, switch cameras or use a gamepad | [Player guide](game-guide.md) |
 | Cross-platform keyboard and controller mappings | [Controls](controls.md) |
 | Pick a course | [Track guide](tracks.md) |
+| Design Web cartoon visuals | [Owner-approved Concept A art language and acceptance checklist](design/web-cartoon-art-language.md) |
 | Change or test the game | [Contributor instructions and code map](../AGENTS.md), then [testing and packaging](development.md) |
 | Review the local live setup draft and its pending checks | [Live setup preview](menu-live-preview.md) |
 | Check the physics project status | [Simcade design and acceptance](simcade/README.md) |

@@ -68,17 +68,16 @@ the handbrake. Sport on Alpine with Ice / snow is the most aggressive
 tuned case. It backs off near road edges, traffic or airborne sections.
 Press **B** again for manual control.
 
-### Local 3D navigation
+### Cartoon Web race HUD
 
-The race HUD's top-right map follows the road direction on all nine courses.
-The perspective lens zooms and shifts to keep the upcoming road visible;
-the car symbol stays snapped to the route centerline while retaining its
-actual heading during a slide.
-The bright cyan ribbon shows the upcoming 280 m, dark blue shows the last
-52 m, and the orange arrow indicates your car's heading. Nearby rivals
-appear as colored dots; the checkered line marks the start/finish when it
-is inside the local window. The garage and in-car legacy full-lap
-instruments still display the entire circuit.
+The red dot marks your place on the full circuit. Each rival has a different
+color. Nearby dots spread slightly so you can see the whole pack. The flag
+marks the finish. Lap, position and time appear at the top left.
+
+The bottom right shows speed, gear and shift lights in chase view. Item
+status appears at the bottom left when items are on. Press **P** or the
+controller **Menu** button for the controls and graphics settings.
+Motion blur starts above 43 km/h and grows with speed.
 
 ### Camera and telemetry
 

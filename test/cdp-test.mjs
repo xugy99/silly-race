@@ -171,7 +171,7 @@ async function checkInstruments(){
       leds:document.querySelectorAll('#shiftLights i').length,lit:document.querySelectorAll('#shiftLights .lit').length};
   })()`);
   if(!data.visible || data.label!==(data.gear<0?'R':String(data.gear||'N')) ||
-    data.rpm!==rpmFor(data.kind,data.rev) || data.leds!==15 || data.lit!==shiftLights(data.rev)){
+    data.rpm!==rpmFor(data.kind,data.rev) || data.leds!==9 || data.lit!==Math.round(shiftLights(data.rev)*9/15)){
     throw Error('Outside instruments out of sync '+JSON.stringify(data));
   }
 }
