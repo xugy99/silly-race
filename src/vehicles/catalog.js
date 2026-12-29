@@ -1,3 +1,4 @@
+import {balancedProfile} from '../race/arcade-balance.mjs';
 import {cartoonRacerNames} from './cartoon-names.mjs';
 import {cartoonVehicleKeys} from '../../assets/vehicles/catalog.mjs';
 import {polo2009} from '../simcade/presets/polo2009.js';
@@ -126,11 +127,12 @@ const ART = {
   },
 };
 
-export function createVehicleCatalog() {
+export function createVehicleCatalog({balanced=false}={}) {
   const vehicles = {};
   for (const [kind, art] of Object.entries(ART)) vehicles[kind] = { ...art };
   vehicles.mclaren = { ...vehicles.f1, label: 'McLaren F1 Concept', tint: 0xff8600 };
-  for (const [kind, data] of Object.entries(DATA)) {
+  for (const [kind, original] of Object.entries(DATA)) {
+    const data=(balanced&&balancedProfile(kind,original))||original;
     const [length,width,height,l=length,w=width,h=height]=DIMENSIONS[kind];
     Object.assign(vehicles[kind], data, {
       length,width,height, shellScale:[width/w,height/h,length/l],
@@ -146,7 +148,7 @@ export function applyCourseSurface(vehicles, kinds, course) {
   const gravel = !!course.gravel;
   for(const kind of kinds){
     const v=vehicles[kind];
-    Object.assign(v,onSurface(kind,gravel,course.snow),{gravel});
+    Object.assign(v,(v.balance&&balancedProfile(kind,DATA[kind],gravel,course.snow))||onSurface(kind,gravel,course.snow),{gravel});
     v.grip=limits(v,40).lateral;
     v.accel=v.launch*9.81;
     v.brake=v.brakeMu*9.81;

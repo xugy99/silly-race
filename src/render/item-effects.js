@@ -1,7 +1,7 @@
 import {SPECIALS,abilities} from '../race/abilities.mjs';
 import {abilityFX} from './ability-fx.js';
 import * as T from 'three';
-import {ITEMS,activate,stepItem,itemState,strike,inJet,pickupLayout,collectPickup} from '../race/items.mjs';
+import {ITEMS,activate,stepItem,itemState,strike,inJet,pickupLayout,collectPickup,grantPickup} from '../race/items.mjs';
 
 function jets(car,spec){
   const plume=new T.Group();
@@ -152,7 +152,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
     return true;
   }
   function hit(target,egg,side){
-    if(skills.block(target)||target.special.immune||!strike(target,egg,side))return;
+    if(target.special.immune||skills.block(target)||!strike(target,egg,side))return;
     if(target===player){sound('hit');notify(egg?'EGG SLIP':'FLAME HIT',111);}
     emit(target,egg);
   }
@@ -160,11 +160,16 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
     use,skills,
     applyNetworkEvent(e,byID){
       const source=byID(e.source),target=byID(e.target);
-      if(!source)return;
-      if(e.action==='activate'){
-        source.item.wait=0;source.item.stun=0;use(source);
+      if(!source?.item||!source?.special)return;
+      if(target&&(!target.item||!target.special))return;
+      if(e.action.startsWith('pickup-')){
+        const type=e.action.slice(7);const box=pickupBoxes[e.side];if(box)box.wait=e.duration;
+        grantPickup(source,type,e.factor,true);
+        if(source===player){sound(({boost:'charge',dual:'rare',special:'pickup'})[type]);notify('POWER-UP READY!',880);fx.event('pickup',player);}
+      }else if(e.action==='activate'){
+        source.item.wait=0;source.item.stun=0;source.item.active=0;use(source);
       }else if(e.action==='cast'){
-        const spec=SPECIALS[source.car.kind];source.special.wait=spec.reload;source.special.uses++;
+        const spec=SPECIALS[source.car.kind];source.special.wait=spec.reload/(1+(source.special.catchup||0));source.special.catchup=0;source.special.uses++;
         if(spec.type==='shield')source.special.shield=e.duration;
         fx.event('cast',source,e.side);
         if(source===player){sound(spec.type);notify(spec.name.toUpperCase(),635);}
@@ -172,13 +177,13 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
         target.special.incoming++;remoteMissiles.push({owner:source,q:target,gap:(target.s-source.s+track.length)%track.length,lat:source.lat,age:0,duration:e.duration});
         if(target===player){sound('warning');notify('INCOMING MISSILE',185);}
       }else if(e.action==='arc'&&target)fx.event('arc',source,target);
-      else if(e.action==='block'&&target){target.special.pulse=.42;target.special.blocks++;if(target===player){sound('block');notify('SHIELD BLOCK',817);}}
+      else if(e.action==='block'&&target){target.special.pulse=.42;target.special.blocks++;if(target.car.v.balance){target.special.shield=0;target.special.immune=Math.max(target.special.immune,.75);}if(target===player){sound('block');notify('SHIELD BLOCK',817);}}
       else if(target&&['ice','bolt','missile','egg','flame'].includes(e.action)){
         if(e.action==='egg'||e.action==='flame'){
           target.item.stun=0;strike(target,e.action==='egg',e.side);emit(target,e.action==='egg');
           if(e.action==='egg'){const egg=eggs.find(x=>x.life&&x.owner===source);if(egg)egg.life=0;}
         }else{
-          target.item.stun=e.duration;target.item.active=0;target.special.immune=e.duration+.65;target.speed*=e.factor;
+          target.item.stun=e.duration;if(!target.car.v.balance)target.item.active=0;target.special.immune=e.duration+(target.car.v.balance?4:.65);target.speed*=e.factor;
           if(e.action==='ice')target.special.ice=e.duration;else if(e.action==='bolt')target.special.shock=e.duration;
           else{target.motion.rear=Math.max(.65,target.motion.rear);target.motion.spin=e.side*.55;target.motion.side=target.motion.spin*4;}
           fx.event('hit',target,source);
@@ -195,15 +200,16 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
       for(const e of eggs){e.mesh.visible=false;e.life=0;}
       for(const box of pickupBoxes){box.wait=0;box.mesh.visible=false;}
     },
-    update(time,dt,enabled){
+    update(time,dt,enabled,online=false){
       enabled=enabled&&allowed;
       for(const box of pickupBoxes){
+        if(online&&box.wait>0)box.wait=Math.max(0,box.wait-dt);
         const racer=collectPickup(box,field,track.length,dt,enabled);
         if(racer===player){
-          sound(({boost:'charge',dual:'rare',special:'pickup'})[box.type]);notify(({boost:'BOOST READY!',dual:'POWER-UP! BOOST + SPECIAL READY',special:'SPECIAL READY!'})[box.type],880);
+          sound(({boost:'charge',dual:'rare',special:'pickup'})[box.type]);notify(({boost:'BOOST READY!',dual:'POWER-UP! BOOST + SPECIAL CHARGE',special:'SPECIAL CHARGED!'})[box.type],880);
           fx.event('pickup',player);
         }
-        box.mesh.visible=enabled&&box.wait===0;
+        box.mesh.visible=(enabled||online)&&box.wait===0;
         if(box.mesh.visible){
           box.mesh.rotation.y=time*1.7+box.row*.5;
           box.mesh.position.y=box.y+1.03+.15*Math.sin(time*3+box.i);

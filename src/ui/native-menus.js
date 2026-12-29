@@ -1,3 +1,4 @@
+import {ARCADE_BALANCE} from '../race/arcade-balance.mjs';
 import {icon,racerBadge} from './menu-art.js';
 // UE SetupPage / Event / CarPage / TrackPage themes and navigation.
 // Engine-specific rendering stays with its owning subsystem.
@@ -67,8 +68,8 @@ export function makeNativeMenus(callbacks){
     $('nativeDetailTitle').textContent=(page==='track'?t.name:carInfo.name).toUpperCase();
     $('nativeDetailStory').textContent=page==='track'?trackInfo.story:carInfo.story;
 
-    const details=[['POWER',v.kw,'kW'],['MASS',v.mass,'kg'],['POWER PER TONNE',Math.round(v.kw*1000/v.mass),'kW'],['TOP SPEED',Math.round(v.top*3.6),'km/h'],['GEARS',carInfo.gears??'—','']];
-    $('nativeCarFacts').replaceChildren(...details.map(([name,value,unit])=>{const el=document.createElement('div');el.innerHTML='<span>'+name+'</span><strong>'+value+' <small>'+unit+'</small></strong>';if(['POWER','MASS','TOP SPEED'].includes(name)){el.insertAdjacentHTML('afterbegin',icon(({POWER:'power',MASS:'mass','TOP SPEED':'speed'})[name]));const meter=document.createElement('i');meter.className='cartoonStatMeter';meter.style.setProperty('--value',Math.min(100,Math.max(8,100*Number(value)/({POWER:400,MASS:1800,'TOP SPEED':350}[name])))+'%');el.append(meter);}return el;}));
+    const details=v.balance?[['ACCELERATION',ARCADE_BALANCE[car].sprint.toFixed(2),'s 0–100'],['HANDLING',Math.round(100*v.mu/1.27),'%'],['BRAKING',Math.round(100*v.brakeMu/1.35),'%'],['TOP SPEED',Math.round(v.top*3.6),'km/h'],['GEARS',carInfo.gears??'—','']]:[['POWER',v.kw,'kW'],['MASS',v.mass,'kg'],['POWER PER TONNE',Math.round(v.kw*1000/v.mass),'kW'],['TOP SPEED',Math.round(v.top*3.6),'km/h'],['GEARS',carInfo.gears??'—','']];
+    $('nativeCarFacts').replaceChildren(...details.map(([name,value,unit])=>{const el=document.createElement('div');el.innerHTML='<span>'+name+'</span><strong>'+value+' <small>'+unit+'</small></strong>';if(['POWER','MASS','TOP SPEED','ACCELERATION','HANDLING'].includes(name)){el.insertAdjacentHTML('afterbegin',icon(({POWER:'power',MASS:'mass','TOP SPEED':'speed',ACCELERATION:'power',HANDLING:'gear',BRAKING:'speed'})[name]));const meter=document.createElement('i');meter.className='cartoonStatMeter';meter.style.setProperty('--value',Math.min(100,Math.max(8,(name==='ACCELERATION'?100*3/Number(value):100*Number(value)/({POWER:400,MASS:1800,'TOP SPEED':350,HANDLING:100,BRAKING:100}[name]))))+'%');el.append(meter);}return el;}));
     const driveLine=document.createElement('p');driveLine.textContent=(carInfo.drive||'').toUpperCase();driveLine.className='nativeDriveLine';$('nativeCarFacts').append(driveLine);
     $('nativeTrackFacts').replaceChildren(...[['LAP LENGTH',(facts.length/1000).toFixed(2)+' km'],['CORNERS',facts.corners],['LONGEST STRAIGHT',Math.round(facts.straight).toLocaleString('en-US')+' m'],['CLIMB PER LAP',Math.round(facts.climb)+' m']].map(([name,value])=>{const el=document.createElement('div');el.innerHTML='<span>'+name+'</span><strong>'+value+'</strong>';return el;}));
     const heights=facts.elevation,lo=facts.minZ,hi=facts.maxZ,chart=$('nativeElevation'),ctx=chart.getContext('2d');

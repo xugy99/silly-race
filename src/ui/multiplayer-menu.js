@@ -1,3 +1,4 @@
+import {ARCADE_BALANCE_VERSION} from '../race/arcade-balance.mjs';
 import {icon,racerBadge} from './menu-art.js';
 import {createMultiplayer,validateServerEndpoint} from '../net/multiplayer.mjs';
 const $=id=>document.getElementById(id);
@@ -35,11 +36,12 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
  const controlIds={Track:'netTrack',Mode:'netMode',Laps:'netLaps',Grid:'netGrid',Difficulty:'netDifficulty',Time:'netTime',Weather:'netWeather',Items:'netItems',Assist:'netAssist',Spectate:'netSpectate'};
  const setStatus=s=>{$('netStatus').textContent=s;panel.dataset.status=s==='Connecting…'?'connecting':s==='Connected'?'connected':'message';};
  let session,loading=false,loadError=false,priorPhase;
- function config(){return Object.fromEntries(Object.entries(controlIds).map(([k,id])=>[k.toLowerCase(),['Laps','Grid'].includes(k)?Number($(id).value):['Items','Assist','Spectate'].includes(k)?$(id).checked:$(id).value]));}
+ function config(){return {edition:ARCADE_BALANCE_VERSION,...Object.fromEntries(Object.entries(controlIds).map(([k,id])=>[k.toLowerCase(),['Laps','Grid'].includes(k)?Number($(id).value):['Items','Assist','Spectate'].includes(k)?$(id).checked:$(id).value]))};}
  function applyConfig(c){for(const [k,id] of Object.entries(controlIds)){const val=c[k.toLowerCase()];if($(id).type==='checkbox')$(id).checked=val;else $(id).value=k==='Mode'?'fun':k==='Time'?'day':k==='Weather'?'clear':String(val);}}
  function event(e){
   if(e.type==='joined'){$('netCreatorKey').value='';$('netOwnerAccess').open=false;setStatus('Connected');}
   if(e.type==='room'){
+   if(e.config.edition!==ARCADE_BALANCE_VERSION){session.leave();setStatus('Server requires the Arcade Balance update.');return;}
    $('netConnect').hidden=true;$('netLobby').hidden=false;panel.dataset.page='lobby';
    $('netRoom').textContent=e.name+' / '+e.room;$('netPhase').textContent=e.phase.toUpperCase()+' · '+e.members.filter(m=>m.role==='player').length+'/'+e.config.grid+' drivers';
    const me=e.members.find(m=>m.id===session.id),host=e.host===session.id,lobby=e.phase==='lobby';applyConfig(e.config);

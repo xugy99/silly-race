@@ -24,6 +24,9 @@ this experimental Web interface. Keep shared model dimensions and original
 assets intact. Web exposes only six pig racers, Polo 2009, Mazda6 and Pelican Sprint, one
 Fun/Arcade mode, fixed daytime without weather, and optional race items.
 Preserve all nine route centerlines/geometry and keyboard/gamepad access.
+Use the [Arcade Balance v1](docs/design/arcade-balance.md) profile for the
+cartoon Web edition; update the matched private server catalog and rerun
+the balance tests whenever vehicle or item behavior changes.
 Use English for all built-in player-facing Web text, including vehicle
 names, menus, HUD, alerts and multiplayer. Keep stable vehicle IDs, player
 input, source credits and authentic vehicle badges unchanged.

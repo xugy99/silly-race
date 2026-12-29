@@ -1,3 +1,4 @@
+import {boostProfile,catchupBonus,BALANCED_HITS} from './arcade-balance.mjs';
 // Each car carries one item. Time is measured in race seconds.
 export const ITEMS={
   pelican:{name:'Tailwind',reload:7,seconds:1.65,power:8,reach:6,color:0x00ffcf},
@@ -20,14 +21,15 @@ ITEMS.mclaren=ITEMS.f1;
 ITEMS.polo2009=ITEMS.golf;
 ITEMS.polo=ITEMS.puma=ITEMS.skoda;
 export function itemState(wait=0){
-  return {wait,active:0,uses:0,stun:0,hits:0,targets:new Set(),pickups:0,reserve:0};
+  return {wait,active:0,uses:0,stun:0,hits:0,targets:new Set(),pickups:0,reserve:0,catchup:0};
 }
 export function activate(p){
-  const item=ITEMS[p.car.kind],state=p.item;
-  if(state.wait>0||state.stun>0||p.motion.air||p.finished||p.speed<0)return false;
-  state.wait=item.reload*(state.reserve?.55:1);
+  const item=ITEMS[p.car.kind],state=p.item,boost=boostProfile(p.car.v??{});
+  if(state.wait>0||(boost&&state.active>0)||state.stun>0||p.motion.air||p.finished||p.speed<0)return false;
+  state.wait=item.reload*(state.reserve?.55:1)/(1+(state.catchup||0));
+  state.catchup=0;
   state.reserve=0;
-  state.active=item.seconds||0;
+  state.active=boost?.seconds??item.seconds??0;
   state.targets.clear();
   state.uses++;
   return true;
@@ -35,18 +37,21 @@ export function activate(p){
 export function stepItem(p,dt){
   const state=p.item;
   const spec=ITEMS[p.car.kind];
-  if(state.active>0&&!p.motion.air && p.speed>=0 && p.speed<p.car.v.top){
-    p.speed=Math.min(p.car.v.top,p.speed+spec.power*Math.min(dt,state.active));
+  const boost=boostProfile(p.car.v??{}),top=p.car.v?.top*(1+(boost?.extra??0));
+  if(state.active>0&&!p.motion.air && p.speed>=0 && p.speed<top){
+    p.speed=Math.min(top,p.speed+(boost?.power??spec.power)*Math.min(dt,state.active));
   }
   for(const k of ['active','wait','stun'])state[k]=Math.max(0,state[k]-dt);
 }
 export function strike(p,egg,side){
   if(p.item.stun>0||p.motion.air||p.finished)return false;
-  p.item.stun=egg?1.6:1.2;p.item.hits++;
-  p.speed*=egg?.64:.79;
-  p.motion.rear=Math.min(1,p.motion.rear+(egg?.95:.48));
-  p.motion.spin=side*(egg?.96:.42);
-  p.motion.side=side*(egg?3.5:1.6);
+  const balanced=p.car.v?.balance?BALANCED_HITS[egg?'egg':'flame']:null;
+  p.item.stun=balanced?.duration??(egg?1.6:1.2);p.item.hits++;
+  p.speed*=balanced?.factor??(egg?.64:.79);
+  if(balanced&&p.special)p.special.immune=p.item.stun+4;
+  p.motion.rear=Math.min(1,p.motion.rear+(balanced?.duration? .11:egg?.95:.48));
+  p.motion.spin=side*(balanced?.duration?.12:egg?.96:.42);
+  p.motion.side=side*(balanced?.duration?.35:egg?3.5:1.6);
   p.motion.flash=1.5;p.motion.lastHit=egg?'EGG SLIP':'FLAME HIT';
   return true;
 }
@@ -76,11 +81,11 @@ export function pickupLayout(length,halfWidth=7,curvature=()=>0){
   }
   return rows.flatMap((s,row)=>[-lane,0,lane].map((lat,i)=>({s,lat,row,i,wait:0,type:['boost','dual','special'][(i+row)%3]})));
 }
-export function grantPickup(p,type='dual'){
-  if(p.finished||p.motion.air||p.speed<=0)return false;
+export function grantPickup(p,type='dual',bonus=0,authoritative=false){
+  if(!authoritative&&(p.finished||p.motion.air||p.speed<=0))return false;
   p.item.pickups=(p.item.pickups||0)+1;
-  if(type!=='special'){p.item.wait=0;p.item.reserve=1;}
-  if(type!=='boost')p.special.wait=0;
+  if(type!=='special'){p.item.wait=0;p.item.reserve=1;p.item.catchup=bonus;}
+  if(type!=='boost'){p.special.wait=p.car.v?.balance?Math.max(0,p.special.wait-3*(1+bonus)):0;p.special.catchup=bonus;}
   return true;
 }
 export function collectPickup(box,field,length,dt,enabled=true){
@@ -90,7 +95,7 @@ export function collectPickup(box,field,length,dt,enabled=true){
     const ds=Math.abs(((p.s-box.s+length*2)%length));
     const along=Math.min(ds,length-ds);
     if(along>Math.max(2.2,p.speed*dt/2+1.2)||Math.abs(p.lat-box.lat)>1.38)continue;
-    if(grantPickup(p,box.type)){box.wait=5.5;return p;}
+    if(grantPickup(p,box.type,p.car.v?.balance?catchupBonus(p,field,length):0)){box.wait=5.5;return p;}
   }
   return null;
 }

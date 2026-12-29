@@ -84,7 +84,9 @@ export function accelerate(v, s, throttle, brake, dt, lateralUse = 0, grade = 0)
   const engine = Math.min(launch * g, v.kw * 860 / v.mass / Math.max(4, s));
   const limiter = clamp((v.top - s) / Math.max(1.5, v.top * .045), 0, 1);
   const braking = limits(v, s).brake * brake;
-  return clamp(s + (engine * limiter * throttle * reserve - braking * reserve - drag - g*grade) * dt, 0, v.top);
+  const next=s + (engine * limiter * throttle * reserve - braking * reserve - drag - g*grade) * dt;
+  // Boost exit coasts back to base pace instead of an abrupt clamp.
+  return clamp(next,0,v.balance&&s>v.top?Math.max(v.top,s-1.6*dt):v.top);
 }
 
 // Rally cars can point into a corner while still travelling along the

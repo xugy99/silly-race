@@ -38,6 +38,7 @@ import { makeReel } from './cinema/cinema.js';
 import { chapterCast } from './cinema/screenplay.mjs';
 import { SPECIALS } from './race/abilities.mjs';
 import { ITEMS } from './race/items.mjs';
+import { ARCADE_BALANCE_VERSION } from './race/arcade-balance.mjs';
 import { raceItems } from './render/item-effects.js';
 import { dynamics } from './race/race-dynamics.mjs';
 import { makeMirror } from './render/race-views.js';
@@ -72,7 +73,7 @@ const CFG = createRaceConfig();
 let level=LEVELS.Normal,itemsRequested=true,itemsEnabled=true,itemSystem;
 const colors={};
 
-const VEHICLES = createVehicleCatalog();
+const VEHICLES = createVehicleCatalog({balanced:true});
 const importedCars=Object.fromEntries(Object.entries(VEHICLE_ASSETS).filter(([,entry])=>entry.loader).map(([id,entry])=>[id,async()=> (await import('./vehicles/'+entry.loader))[entry.fit]]));
 const soloCars=BASE_VEHICLE_ORDER;
 const hasPolo2009=await polo2009Available({full:launch.full||launch.car==='polo2009'});
@@ -729,7 +730,7 @@ function buildGrid(){
   rivals.forEach((kind,i)=>{
     const v=VEHICLES[kind],colorHex=paintFor(kind);
     ais.push({
-      name:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.nick??DRIVERS[i],onlineID:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.id,onlineSlot:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.slot,colorHex,skill:level.pace*(1-.012*i),car:makeCar(colorHex,kind,{raceNumber:i+1}),
+      name:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.nick??DRIVERS[i],onlineID:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.id,onlineSlot:onlineRace?.roster.filter(a=>a.id!==onlineRace.local.id)[i]?.slot,colorHex,skill:level.pace*(v.balance?1:1-.012*i),car:makeCar(colorHex,kind,{raceNumber:i+1}),
       top:v.top,accel:v.accel,brake:v.brake,gripFrac:Math.min(1,Math.sqrt(v.grip/CFG.alatMax)),
       pos:new THREE.Vector3(),yaw:0,speed:0,idx:0,s:0,sPrev:0,lat:0,latBase:0,phase:0,
       lap:0,lapStart:0,best:0,finished:false,totalTime:0,
@@ -1011,7 +1012,7 @@ function stepRace(h) {
     }else G.time += h;
     if(!onlineRace){simulation.updatePlayer(h);simulation.updateAIs(h);simulation.resolveCollisions(h);}
     else if(onlineRace.role==='player'&&!onlinePaused&&!onlineHandoff){simulation.updatePlayer(h);simulation.resolveCollisions(h);}
-    itemSystem.update(G.time,h,!onlineRace&&itemsEnabled && G.mode==='racing');
+    itemSystem.update(G.time,h,!onlineRace&&itemsEnabled && G.mode==='racing',!!onlineRace&&itemsEnabled&&G.mode==='racing');
     if(tireMarks && engine==='arcade'){
       player.driftDistance=Math.abs(player.drift)>.085?player.driftDistance+player.speed*h:0;
       tireMarks.update(player,h,ais);
@@ -1208,7 +1209,7 @@ function bindOnline(){
 const $=id=>document.getElementById(id);
 async function prepareOnline(room,session,me){
   if(onlineRace||!me)return;
-  if(room.config.mode!=='fun'||room.config.weather!=='clear'||room.config.time!=='day'||room.racers.some(r=>!VEHICLE_ORDER.includes(r.car))){throw Error('This room is not compatible with the cartoon edition. Use a cartoon-compatible vehicle roster and Fun / clear daytime settings.');}
+  if(room.config.edition!==ARCADE_BALANCE_VERSION||room.config.mode!=='fun'||room.config.weather!=='clear'||room.config.time!=='day'||room.racers.some(r=>!VEHICLE_ORDER.includes(r.car))){throw Error('This room is not compatible with the cartoon edition. Use a cartoon-compatible vehicle roster and Fun / clear daytime settings.');}
   const local=room.racers.find(a=>a.id===session.id)||room.racers[0];
   if(!local)throw Error('Missing race roster');
   onlineRace={session,role:me.role,config:room.config,roster:room.racers,local,ready:false};
