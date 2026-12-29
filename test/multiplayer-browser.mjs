@@ -19,7 +19,7 @@ async function make(port,car){
  const item={proc,profile};clients.push(item);
  const api='http://127.0.0.1:'+port;
  for(let i=0;i<80;i++){try{if((await fetch(api+'/json/version')).ok)break;}catch{}await sleep(250);}
- const u=new URL(root);u.search='?demo=0&mute=1&lowfx=1&mode='+caseMode+'&track='+caseTrack+'&car='+car;
+ const u=new URL(root);u.search='?edition='+(process.env.OCTANE_EDITION||'cartoon')+'&demo=0&mute=1&lowfx=1&mode='+caseMode+'&track='+caseTrack+'&car='+car;
  const tab=await(await fetch(api+'/json/new?'+encodeURIComponent(u),{method:'PUT'})).json();const ws=new WebSocket(tab.webSocketDebuggerUrl);item.ws=ws;await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
  let n=0;const pending=new Map(),errors=[];
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){pending.get(m.id)?.(m);pending.delete(m.id);}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);console.error('BROWSER EXCEPTION',errors.at(-1));}};
@@ -92,6 +92,7 @@ try{
   assert.equal(await a.ev('__game.online.phase'),'racing');assert.equal(await b.ev('__game.online.phase'),'racing');
   await a.shot('p2p-fallback');console.log('P2P_WSS_FALLBACK_PASS');
  }
+ if(process.env.OCTANE_RESUME_TEST==='1'){const savedID=await b.ev('__game.online.id');await b.send('Page.reload',{});await b.wait("window.__game?.online?.ready && __game.online.role==='player' && __game.mode==='racing'",60000);assert.equal(await b.ev('__game.online.id'),savedID);console.log('EXPLICIT_EDITION_RESUME_PASS');}
  if(process.env.OCTANE_SIMPLE!=='1'){
  if(!uiOnly){await a.send('Input.dispatchKeyEvent',{type:'keyDown',key:'f',code:'KeyF',windowsVirtualKeyCode:70});await a.send('Input.dispatchKeyEvent',{type:'keyUp',key:'f',code:'KeyF',windowsVirtualKeyCode:70});await a.wait('__game.player.item.uses>0',10000);await a.shot('online-item');}
  const spectator=await make(debugPort+2,'comet');await spectator.set('netNick','Observer');await spectator.set('netCode',room);await spectator.set('netPassword','octane-test');await spectator.click('netWatch');await spectator.wait("__game.online?.role==='spectator' && __game.online.ready && __game.mode==='racing'");

@@ -1,3 +1,4 @@
+import {cartoon} from '../edition.mjs';
 import {SPECIALS,abilities} from '../race/abilities.mjs';
 import {abilityFX} from './ability-fx.js';
 import * as T from 'three';
@@ -110,35 +111,38 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
     mesh.scale.setScalar(.70);mesh.visible=false;scene.add(mesh);
     return {mesh,body,warning,life:0};
   });
-  // Bright rotating arcade pickup boxes. Shared geometries and materials;
-  // no per-frame allocations or photo textures. Hidden in no-item/online races.
-  const pickupGeo=new T.BoxGeometry(1.02,1.02,1.02);
-  const crystalGeo=new T.OctahedronGeometry(.41);
-  const borderGeo=new T.TorusGeometry(.82,.045,6,22);
-  const shellMaterials=Object.fromEntries([['boost',0x13afef],['dual',0xffa729],['special',0xe950c4]].map(([type,color])=>[type,
-    new T.MeshStandardMaterial({color,roughness:.32,metalness:.05,emissive:color,emissiveIntensity:.14})]));
-  const icons={boost:'⚡',dual:'+',special:'★'};
-  const iconMats=Object.fromEntries(Object.entries(icons).map(([type,icon])=>{
-    const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
-    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.font='bold 49px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icon,32,33);
-    return [type,new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false,toneMapped:false})];
-  }));
-  const iconGeo=new T.PlaneGeometry(.67,.67);
-  const gold=new T.MeshBasicMaterial({color:0xffdf55,toneMapped:false});
+  function createPickupBoxes(){
+    // Bright rotating arcade pickup boxes. Shared geometries and materials;
+    // no per-frame allocations or photo textures. Hidden in no-item/online races.
+    const pickupGeo=new T.BoxGeometry(1.02,1.02,1.02);
+    const crystalGeo=new T.OctahedronGeometry(.41);
+    const borderGeo=new T.TorusGeometry(.82,.045,6,22);
+    const shellMaterials=Object.fromEntries([['boost',0x13afef],['dual',0xffa729],['special',0xe950c4]].map(([type,color])=>[type,
+      new T.MeshStandardMaterial({color,roughness:.32,metalness:.05,emissive:color,emissiveIntensity:.14})]));
+    const icons={boost:'⚡',dual:'+',special:'★'};
+    const iconMats=Object.fromEntries(Object.entries(icons).map(([type,icon])=>{
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+      const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.font='bold 49px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icon,32,33);
+      return [type,new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false,toneMapped:false})];
+    }));
+    const iconGeo=new T.PlaneGeometry(.67,.67);
+    const gold=new T.MeshBasicMaterial({color:0xffdf55,toneMapped:false});
 
-  const pickupBoxes=pickupLayout(track.length,halfWidth,s=>track.kSmooth[track.sToIdx(s)]||0).map(box=>{
-    const mesh=new T.Group();mesh.name='Arcade pickup '+box.type;
-    const crystal=new T.Mesh(crystalGeo,gold);
-    const shell=new T.Mesh(pickupGeo,shellMaterials[box.type]);
-    crystal.position.y=.72;mesh.add(shell,crystal);
-    for(let face=0;face<4;face++){
-      const symbol=new T.Mesh(iconGeo,iconMats[box.type]),a=face*Math.PI/2;
-      symbol.rotation.y=a;symbol.position.set(.515*Math.sin(a),0,.515*Math.cos(a));mesh.add(symbol);
-    }
-    const ring=new T.Mesh(borderGeo,gold);ring.rotation.x=Math.PI/2;ring.position.y=-.68;mesh.add(ring);
-    pose(box.s,box.lat,mesh.position);box.y=mesh.position.y;
-    mesh.visible=false;scene.add(mesh);return Object.assign(box,{mesh});
-  });
+    return pickupLayout(track.length,halfWidth,s=>track.kSmooth[track.sToIdx(s)]||0).map(box=>{
+      const mesh=new T.Group();mesh.name='Arcade pickup '+box.type;
+      const crystal=new T.Mesh(crystalGeo,gold);
+      const shell=new T.Mesh(pickupGeo,shellMaterials[box.type]);
+      crystal.position.y=.72;mesh.add(shell,crystal);
+      for(let face=0;face<4;face++){
+        const symbol=new T.Mesh(iconGeo,iconMats[box.type]),a=face*Math.PI/2;
+        symbol.rotation.y=a;symbol.position.set(.515*Math.sin(a),0,.515*Math.cos(a));mesh.add(symbol);
+      }
+      const ring=new T.Mesh(borderGeo,gold);ring.rotation.x=Math.PI/2;ring.position.y=-.68;mesh.add(ring);
+      pose(box.s,box.lat,mesh.position);box.y=mesh.position.y;
+      mesh.visible=false;scene.add(mesh);return Object.assign(box,{mesh});
+    });
+  }
+  const pickupBoxes=cartoon?createPickupBoxes():[];
   function use(p){
     if(!allowed||!activate(p))return false;
     const spec=ITEMS[p.car.kind];
@@ -152,8 +156,13 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
     return true;
   }
   function hit(target,egg,side){
-    if(target.special.immune||skills.block(target)||!strike(target,egg,side))return;
-    if(target===player){sound('hit');notify(egg?'EGG SLIP':'FLAME HIT',111);}
+    if(cartoon){
+      if(target.special.immune||skills.block(target)||!strike(target,egg,side))return;
+      if(target===player){sound('hit');notify(egg?'EGG SLIP':'FLAME HIT',111);}
+    }else{
+      if(skills.block(target)||target.special.immune||!strike(target,egg,side))return;
+      if(target===player)notify(egg?'EGG SLIP':'FLAME HIT',111);
+    }
     emit(target,egg);
   }
   return {
@@ -162,7 +171,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
       const source=byID(e.source),target=byID(e.target);
       if(!source?.item||!source?.special)return;
       if(target&&(!target.item||!target.special))return;
-      if(e.action.startsWith('pickup-')){
+      if(cartoon&&e.action.startsWith('pickup-')){
         const type=e.action.slice(7);const box=pickupBoxes[e.side];if(box)box.wait=e.duration;
         grantPickup(source,type,e.factor,true);
         if(source===player){sound(({boost:'charge',dual:'rare',special:'pickup'})[type]);notify('POWER-UP READY!',880);fx.event('pickup',player);}
@@ -183,7 +192,11 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
           target.item.stun=0;strike(target,e.action==='egg',e.side);emit(target,e.action==='egg');
           if(e.action==='egg'){const egg=eggs.find(x=>x.life&&x.owner===source);if(egg)egg.life=0;}
         }else{
-          target.item.stun=e.duration;if(!target.car.v.balance)target.item.active=0;target.special.immune=e.duration+(target.car.v.balance?4:.65);target.speed*=e.factor;
+          if(cartoon){
+            target.item.stun=e.duration;if(!target.car.v.balance)target.item.active=0;target.special.immune=e.duration+(target.car.v.balance?4:.65);target.speed*=e.factor;
+          }else{
+            target.item.stun=e.duration;target.item.active=0;target.special.immune=e.duration+.65;target.speed*=e.factor;
+          }
           if(e.action==='ice')target.special.ice=e.duration;else if(e.action==='bolt')target.special.shock=e.duration;
           else{target.motion.rear=Math.max(.65,target.motion.rear);target.motion.spin=e.side*.55;target.motion.side=target.motion.spin*4;}
           fx.event('hit',target,source);

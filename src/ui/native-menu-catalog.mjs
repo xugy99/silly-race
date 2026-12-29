@@ -1,6 +1,7 @@
+import {cartoon,realCars} from '../edition.mjs';
 // UE OctaneCatalog.cpp reference labels. Checked by native-menu-contract.test.mjs.
 import {cartoonRacerNames} from '../vehicles/cartoon-names.mjs';
-export const nativeCars={
+const allCars={
   "mclaren": {
     "maker": "McLaren",
     "name": "F1 Concept",
@@ -75,7 +76,7 @@ export const nativeCars={
   },
   "comet": {
     "maker": "Pig Racers",
-    "name": cartoonRacerNames.comet,
+    "name": cartoon ? cartoonRacerNames.comet : "Comet 36",
     "class": "Hero",
     "drive": "Rear wheel drive",
     "story": "The red racer of the pig team.",
@@ -83,16 +84,18 @@ export const nativeCars={
   },
   "manta": {
     "maker": "Pig Racers",
-    "name": cartoonRacerNames.manta,
+    "name": cartoon ? cartoonRacerNames.manta : "Manta 82",
     "class": "Hero",
     "drive": "Rear wheel drive",
     "story": "The blue jet of the pig team.",
     "gears": 7
   },
-  "rose": {"maker":"Pig Racers","name":cartoonRacerNames.rose,"class":"Hero","drive":"Rear wheel drive","story":"Quick and graceful, a bright star on the circuit.","gears":6},
-  "ember": {"maker":"Pig Racers","name":cartoonRacerNames.ember,"class":"Hero","drive":"Rear wheel drive","story":"A fiery racer, built for bold moves.","gears":6},
-  "abyss": {"maker":"Pig Racers","name":cartoonRacerNames.abyss,"class":"Hero","drive":"Rear wheel drive","story":"Sharp fins and a mysterious purple glow.","gears":6},
-  "star": {"maker":"Pig Racers","name":cartoonRacerNames.star,"class":"Hero","drive":"Rear wheel drive","story":"Six wheels and a striking white silhouette.","gears":6},
+  ...(cartoon ? {
+    "rose": {"maker":"Pig Racers","name":cartoonRacerNames.rose,"class":"Hero","drive":"Rear wheel drive","story":"Quick and graceful, a bright star on the circuit.","gears":6},
+    "ember": {"maker":"Pig Racers","name":cartoonRacerNames.ember,"class":"Hero","drive":"Rear wheel drive","story":"A fiery racer, built for bold moves.","gears":6},
+    "abyss": {"maker":"Pig Racers","name":cartoonRacerNames.abyss,"class":"Hero","drive":"Rear wheel drive","story":"Sharp fins and a mysterious purple glow.","gears":6},
+    "star": {"maker":"Pig Racers","name":cartoonRacerNames.star,"class":"Hero","drive":"Rear wheel drive","story":"Six wheels and a striking white silhouette.","gears":6},
+  } : {}),
   "duck": {
     "maker": "Octane",
     "name": "Duck Kart",
@@ -106,10 +109,13 @@ export const nativeCars={
     "name": "Pelican Sprint",
     "class": "Silly",
     "drive": "Pedal power",
-    "story": "A feathered speedster with a tailwind.",
+    "story": cartoon ? "A feathered speedster with a tailwind." : "A racing bicycle and a very fit bird.",
     "gears": 8
   }
 };
+export const nativeCars=cartoon?allCars:Object.fromEntries(
+  realCars.filter(id=>Object.hasOwn(allCars,id)).map(id=>[id,allCars[id]])
+);
 export const nativeCourses={
   "lake": {
     "name": "Lakeside GP",

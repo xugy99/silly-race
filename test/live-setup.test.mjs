@@ -12,11 +12,12 @@ import {createRaceConfig,configureCourse} from '../src/race/config.js';
 // screenshot or a rendering acceptance test.
 const stub=code=>'data:text/javascript,'+encodeURIComponent(code);
 let source=readFileSync(new URL('../src/ui/live-setup.js',import.meta.url),'utf8');
+source=source.replace("'../edition.mjs'",JSON.stringify(new URL('../src/edition.mjs',import.meta.url).href));
 source=source.replace("'./preview-placement.mjs'",JSON.stringify(new URL('../src/ui/preview-placement.mjs',import.meta.url).href));
 source=source.replace("'three'",JSON.stringify(new URL('../three.module.js',import.meta.url).href))
- .replace("'../render/lighting.js'",JSON.stringify(stub('export async function createLighting(o){return globalThis.liveSetupHarness.light(o)}')))
- .replace("'../tracks/course-world.js'",JSON.stringify(stub('export function createCourseWorld(o){return globalThis.liveSetupHarness.world(o)}')))
  .replace("'./garage.js'",JSON.stringify(stub('export async function loadCourse(m,build){build()}')));
+const {createLighting}=await import(stub('export async function createLighting(o){return globalThis.liveSetupHarness.light(o)}'));
+const {createCourseWorld}=await import(stub('export function createCourseWorld(o){return globalThis.liveSetupHarness.world(o)}'));
 const {makeLiveSetup}=await import(stub(source));
 function fixture(stage,postcards,rivals){
  globalThis.matchMedia=()=>({matches:true});
@@ -27,7 +28,7 @@ function fixture(stage,postcards,rivals){
  };
  const renderer={compileAsync:async()=>{},render(scene,camera){assert.ok(scene.isScene&&camera.isCamera);rendered++;},info:{memory:{},render:{calls:1}}};
  const status={hidden:false,textContent:''};
- const preview=makeLiveSetup(renderer,status,stage,postcards,rivals);
+ const preview=makeLiveSetup(renderer,status,stage,{postcards,rivals,createLighting,createCourseWorld});
  return {preview,status,renderer,get disposed(){return disposed;},get frames(){return frames;},get rendered(){return rendered;}};
 }
 function options(courseKey){const CFG=createRaceConfig();configureCourse(CFG,COURSES[courseKey]);return {courseKey,CFG,track:buildTrackData(COURSES[courseKey],CFG),conditions:{time:'day',weather:'clear'},LOWFX:true};}

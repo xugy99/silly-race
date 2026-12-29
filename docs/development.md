@@ -1,5 +1,47 @@
 # Development, testing and packaging
 
+## Browser edition boundary
+
+```text
+index.html → game.js → src/edition.mjs
+                      ├─ modern → notice and links
+                      └─ src/app.js → one garage, input, simulation and network session
+                         ├─ src/cartoon.js    → stylized scene, lighting and minimap
+                         └─ src/simulation.js → original scene, lighting and minimap
+```
+
+The simulation presentation comes from `ee553393e8694ad48b73e97afac67ca49cee7d26`.
+The cartoon presentation comes from `0cbeb89`. Both use the same routes, Three.js,
+vehicle loaders, control bindings, camera code, physics SDK and race loop.
+Simulation renders the opening live with a real-car cast so the movie and garage
+follow the same roster.
+The original lighting uses reflections, local weather and time of day. The cartoon
+scene uses its own scenery and an overhead map. The bicycle meshes differ in
+materials and parts. These pieces have separate implementations. Garage preview,
+navigation, racing, engine sound and HUD updates share their common code.
+
+The HTML shell keeps the default controls. Simulation replaces the named comment
+ranges with matching templates from `src/ui/simulation.html` before binding inputs.
+Keep common controls in the shell. Both editions share the Pages manifest and
+service worker. The shell loads the selected styles and markup by relative URL with
+the release hash. The model allowlist is the union of the two approved catalogs.
+Building the manifest does not preload models, music or movies.
+
+The web URL selects presentation. The server config selects racing rules. The shared
+transport validates each room update before peer negotiation. Keep contact, item,
+roster and race state on the server. Reject a rules mismatch on join and reconnect.
+Send `simulation-realistic-v1` for Simulation and `arcade-balance-v1` for Cartoon
+on create, join, configure and every resume. Reject empty and mismatched room tags
+before peer negotiation. Keep the current storage keys for Cartoon.
+
+Run the headless check with a muted isolated profile. Use the same command with
+the Pages output served under a subpath. Pass a trailing slash on the base URL.
+
+```sh
+OCTANE_URL=http://127.0.0.1:8123/ OCTANE_DEBUG_PORT=19875 \
+  OCTANE_SHOT_DIR=screenshots node test/editions-browser.mjs
+```
+
 Read [AGENTS.md](../AGENTS.md) first for scope, module ownership and review
 rules. Octane GP is a static Three.js app with native ES modules. Python 3
 serves the local game; Node.js 22 runs the regression tools. The playable

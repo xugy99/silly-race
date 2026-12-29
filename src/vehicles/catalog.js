@@ -1,3 +1,4 @@
+import {cartoon,realCars} from '../edition.mjs';
 import {balancedProfile} from '../race/arcade-balance.mjs';
 import {cartoonRacerNames} from './cartoon-names.mjs';
 import {cartoonVehicleKeys} from '../../assets/vehicles/catalog.mjs';
@@ -7,7 +8,8 @@ import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
 
 const gg=mazda6.chassis.dimensions;
 const poloRoad=polo2009.chassis.dimensions;
-export const BASE_VEHICLE_ORDER = cartoonVehicleKeys;
+export const BASE_VEHICLE_ORDER = cartoon ? cartoonVehicleKeys
+  : realCars;
 
 // Length, body width (without mirrors) and height in metres. The last
 // three values, when present, are the original shell measurements. Only
@@ -38,7 +40,7 @@ export const DIMENSIONS = {
 // Visual dimensions and default paint for each vehicle. Physics comes from DATA.
 const ART = {
   pelican: {
-    label: 'Pelican Sprint', tint: 0x08b8ac,
+    ...(cartoon ? { label: 'Pelican Sprint', tint: 0x08b8ac, } : { label: 'Pelican Sprint', tint: 0x00bca7, }),
     smoke: 4, smokeCol: [0.78,0.87,0.99], exhaust: [0,0.6,1.12],
     wheelX: 0.41, wheelFZ: -0.79, wheelRZ: 0.79,
     cock: [1.89,-0.355], wheelC: [1.3,-0.72],
@@ -104,13 +106,13 @@ const ART = {
     cock: [1.119,-.12], wheelC: [.862,-.277], seatX: -.319,
   },
   comet: {
-    label: cartoonRacerNames.comet, displayName:cartoonRacerNames.comet, tint: 0xdf4825, fixedPaint:true,
+    ...(cartoon ? { label: cartoonRacerNames.comet, displayName:cartoonRacerNames.comet, tint: 0xdf4825, fixedPaint:true, } : { label: 'Comet 36', tint: 0xdf4825, fixedPaint:true, }),
     smoke: 6, smokeCol: [0.53,0.49,0.48], exhaust: [0.349,0.35,1.51],
     wheelX: 0.812, wheelFZ: -0.93, wheelRZ: 0.93,
     cock: [1.315,-.17], wheelC: [.985,-.355],
   },
   manta: {
-    label: cartoonRacerNames.manta, displayName:cartoonRacerNames.manta, tint: 0x4053d7, fixedPaint:true,
+    ...(cartoon ? { label: cartoonRacerNames.manta, displayName:cartoonRacerNames.manta, tint: 0x4053d7, fixedPaint:true, } : { label: 'Manta 82', tint: 0x4053d7, fixedPaint:true, }),
     smoke: 6, smokeCol: [0.49,0.54,0.57], exhaust: [0.349,0.35,1.67],
     wheelX: 0.856, wheelFZ: -1.03, wheelRZ: 1.03,
     cock: [1.315,-.17], wheelC: [.985,-.355],
@@ -140,6 +142,9 @@ export function createVehicleCatalog({balanced=false}={}) {
       brake: data.brakeMu * 9.81,
       grip: limits(data, 40).lateral
     });
+  }
+  if(!cartoon){
+    for(const id of Object.keys(vehicles))if(!realCars.includes(id))delete vehicles[id];
   }
   return vehicles;
 }

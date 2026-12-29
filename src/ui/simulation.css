@@ -1,0 +1,36 @@
+/* Original dashboard. Shared panel and telemetry styles live in game.css. */
+#topleft { position:absolute; top:14px; left:14px; padding:10px 14px;
+  display:flex; gap:18px; font-size:14px; }
+#topleft .lab { opacity:.55; font-size:11px; letter-spacing:.12em; }
+#topleft .val { font-weight:800; font-size:18px; font-variant-numeric:tabular-nums; }
+#posval { color:#ffd166; }
+#speedo {
+  position:absolute;right:20px;bottom:20px;padding:14px 17px 11px;
+  display:grid;grid-template-columns:70px 1fr;gap:0 17px;
+  font-variant-numeric:tabular-nums;background:linear-gradient(120deg,#05080df5,#111925df);
+  border-radius:7px;border-bottom:3px solid var(--orange);
+}
+#shiftLights {display:flex;grid-column:1/-1;gap:5px;margin-bottom:12px}
+#shiftLights i {width:11px;height:11px;border-radius:50%;color:#4efa83;background:currentColor;opacity:.16}
+#shiftLights i:nth-child(n+6) {color:#ff4034}
+#shiftLights i:nth-child(n+11) {color:#559fff}
+#shiftLights i.lit {opacity:1;box-shadow:0 0 9px currentColor,inset 0 1px 3px #fff9}
+#speedo.limit #gear {background:#9bcfff;box-shadow:0 0 14px #5399ff75}
+#gear {grid-row:2/4;display:grid;place-items:center;font:italic 900 52px/1 Arial;
+  color:#070a10;background:var(--orange);border-radius:4px}
+#velocity,#revs {text-align:right;text-transform:uppercase;line-height:1}
+#speed {font:italic 900 52px/.95 Arial;letter-spacing:-1px}
+#speedo small,#revs {font-size:13px;letter-spacing:.6px;color:#b6c5da;font-weight:700}
+#rpm {font-size:17px;color:white;letter-spacing:1px}
+#minimap,#navigationTerrain { position:absolute; top:14px; right:14px; width:216px; height:144px;
+  border-radius:10px; pointer-events:none; }
+#minimap { border:1px solid rgba(255,255,255,.20); }
+#navigationTerrain { background:#17252f; }
+#hud:has(#drift:not(.hidden)) #hint {display:none}
+#assist { position:absolute; left:14px; bottom:14px; padding:6px 12px;
+  font-size:12px; letter-spacing:.08em; color:#7dffb0; }
+#hint { position:absolute; bottom:14px; left:50%; transform:translateX(-50%);
+  padding:6px 14px; font-size:12px; opacity:.75; white-space:nowrap; }
+#hud:has(#handling:not(.hidden)) #hint{display:none}
+.solo #topleft > div:has(#posval) {display:none}
+body:has(#physicsDebug) #hint {display:none}

@@ -1,3 +1,4 @@
+import {edition,cartoon} from '../edition.mjs';
 import * as T from 'three';
 import {routes,tour,shotOffset,shotMotion,titleSeconds} from './screenplay.mjs';
 import {openingLoadTimeout,waitForOpeningWarmup,excludeHiddenTime} from './startup.mjs';
@@ -7,6 +8,7 @@ import {createDrivingCamera} from '../render/driving-camera.js';
 // chapter is playing, render it once, then hold it until the edit.
 export function idleMovie(garage,instant,low){
   let current=null,next=null,idle=performance.now(),held=false,endAt=0,retired=null;
+  let automatic=instant;
   let attempts=0,hiddenAt=document.hidden?performance.now():null;
   const cover=document.getElementById('curtain');
   const reset=()=>{idle=performance.now();};
@@ -21,7 +23,12 @@ export function idleMovie(garage,instant,low){
     const key=routes[index];
     frame.className='chapter';frame.title='Octane GP · '+key;frame.tabIndex=-1;
     frame.inert=true;
-    frame.src='./index.html?reel=1&laps=10&items=on&car='+tour[key][0].car+'&track='+key+(low?'&lowfx=1':'');
+    const url=new URL('./index.html',location.href);
+    url.search=new URLSearchParams({
+      edition,reel:'1',laps:'10',items:cartoon?'on':'off',mute:'1',
+      car:tour[key][0].car,track:key,lowfx:low?'1':'0'
+    }).toString();
+    frame.src=url.href;
     document.getElementById('screen').appendChild(frame);
     return {frame,index,started:performance.now(),get ready(){return frame.dataset.ready==='1';}};
   }
@@ -67,11 +74,12 @@ export function idleMovie(garage,instant,low){
   if(instant)watch();
   return {
     skip(){reset();if(current)close();},
+    setAuto(on){automatic=on;reset();},
     get active(){return !!current;},
     update(now){
       if(!garage())return false;
       if(document.hidden)return true;
-      if(instant&&!current&&!held&&now-idle>=20000)watch();
+      if(automatic&&!current&&!held&&now-idle>=20000)watch();
       if(!current)return false;
       if(endAt){
         if(now>=endAt)close();

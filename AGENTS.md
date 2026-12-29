@@ -16,12 +16,28 @@
 - Use the [documentation index](docs/README.md) for player help, launch options,
   tests and asset credits. Keep the root README focused on starting both editions and actual gameplay screenshots.
 
+## Browser editions
+
+Use one Pages root. `game.js` starts the edition selected by `src/edition.mjs`.
+Missing or unknown `edition` values select Cartoon. Simulation uses the
+pre-cartoon game from `ee553393e8694ad48b73e97afac67ca49cee7d26`. Modern is
+a notice only. **Simulation uses only the eleven real vehicles in `realCars`.**
+Apply the same list to garage, launch, rivals, saved paint, cinema and rooms.
+Simulation uses `simulation-realistic-v1` and Cartoon uses `arcade-balance-v1`. `mode` always means driving mode. See [launch options](docs/launch-options.md).
+
+Share the application, physics, route data, controls, models, transport and cache.
+Add a renderer to the registry only for a different scene or presentation.
+Keep common logic in place. Never make a game tree or an asset tree per edition.
+Run the same browser test against the local and packaged site. Use a clean
+browser profile for each run. Test both room types with the shared peer mesh.
+Keep native code out of this browser routing change.
+
 ## Cartoon Web edition branch (owner-approved)
 
 On `web/cartoon-racing`, Web and native UE deliberately have different art
 and gameplay presentation. Do not modify `native-ue/` or main to mirror
 this experimental Web interface. Keep shared model dimensions and original
-assets intact. Web exposes only six pig racers, Polo 2009, Mazda6 and Pelican Sprint, one
+assets intact. The Cartoon garage exposes only six pig racers, Polo 2009, Mazda6 and Pelican Sprint, one
 Fun/Arcade mode, fixed daytime without weather, and optional race items.
 Preserve all nine route centerlines/geometry and keyboard/gamepad access.
 Use the [Arcade Balance v1](docs/design/arcade-balance.md) profile for the
@@ -91,12 +107,10 @@ before changing physics, handling, controls or their tests.
 
 ## Browser architecture and code map
 
-The browser loads native ES modules. Default play is a McLaren race at Lakeside GP with eight total cars and the full garage.
-Explicit `?full=0` is the original restricted solo-practice garage; `grid=1..11`
-overrides the total field size for a normal race without changing cinematic footage.
+The browser loads native ES modules. Cartoon is the default. Use `?edition=simulation` for the real-car garage, solo practice and Simcade settings.
 
 ```text
-index.html -> game.js -> src/app.js
+index.html -> game.js -> src/edition.mjs -> src/app.js
                            |
           +----------------+----------------+
           race / tracks / vehicles / render / ui / cinema

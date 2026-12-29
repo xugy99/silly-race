@@ -1,6 +1,31 @@
 # Launch options
 
-With no query string, the garage starts with McLaren F1 Concept at
+| Address | What opens |
+| --- | --- |
+| [Cartoon](../index.html?edition=cartoon) | The default garage. Nine racers, Fun mode, Arcade handling, clear daytime, up to eight cars and optional items. |
+| [Simulation](../index.html?edition=simulation) | The real-car garage and opening movie. Add `demo=0` to go directly to setup. |
+| [Modern](../index.html?edition=modern) | A coming-soon page with links to the two games. |
+
+Unknown editions open Cartoon. **Use `edition` to pick a game and `mode` to pick a driving mode.**
+For example, [Simulation with McLaren in Simulation mode](../index.html?edition=simulation&car=mclaren&mode=simulation&demo=0)
+uses the original handling. Cartoon always selects Fun, Arcade, day and clear weather.
+It ignores demo, car setup and incompatible roster options. Track, laps, grid,
+difficulty, items, sound, graphics and online links work in both editions.
+
+Keep `edition` on room links. Both editions use WSS for race decisions and the same
+optional WebRTC visual updates. Use `p2p=off` to force WSS. Cartoon requires the
+versioned arcade rules. Simulation requires `simulation-realistic-v1`. Both clients reject empty or mismatched room tags.
+The garage and reconnect token are saved separately for each edition.
+
+## Simulation options
+
+**The full roster** includes McLaren, Puma, F1, Ferrari, Golf, Mazda6, Polo 2009,
+Polo, Skoda, van and truck. Solo practice starts with the four original practice cars.
+A fantasy car ID falls back to McLaren. The same roster limit applies to computer
+drivers, movie scenes, saved colors and online races.
+
+
+With no further options, the garage starts with McLaren F1 Concept at
 Lakeside GP: **Simcade Sport, clear daylight, sound on, motion blur on,
 full graphics and the 30-second cinematic opening demo**. The race starts in the cockpit with
 drive assist off, over three laps with eight total cars (player and seven AI).
@@ -8,12 +33,12 @@ Use explicit `full=0` for the limited solo-practice garage with no rivals or ite
 
 Only add parameters for settings you want to change. For example:
 
-- [Polo WRC Edition in Sport](../index.html?car=polo&mode=sport&demo=0)
-- [Fabia R5 in Simulation](../index.html?car=skoda&track=alpine&mode=simulation&demo=0)
-- [Puma on Alpine Pass](../index.html?car=puma&track=alpine)
-- [A muted evening lap](../index.html?time=dusk&mute=1&laps=1)
-- [The original F1 in the full garage](../index.html?full=1&car=f1)
-- [Light graphics without motion blur](../index.html?lowfx=1&blur=0)
+- [Polo WRC Edition in Sport](../index.html?edition=simulation&car=polo&mode=sport&demo=0)
+- [Fabia R5 in Simulation](../index.html?edition=simulation&car=skoda&track=alpine&mode=simulation&demo=0)
+- [Puma on Alpine Pass](../index.html?edition=simulation&car=puma&track=alpine)
+- [A muted evening lap](../index.html?edition=simulation&time=dusk&mute=1&laps=1)
+- [The original F1 in the full garage](../index.html?edition=simulation&full=1&car=f1)
+- [Light graphics without motion blur](../index.html?edition=simulation&lowfx=1&blur=0)
 
 Use these URLs with the local server from the [README](../README.md).
 Repository file previews do not run the game.

@@ -1,6 +1,5 @@
+import {cartoon} from '../edition.mjs';
 import * as T from 'three';
-import {createLighting} from '../render/lighting.js';
-import {createCourseWorld} from '../tracks/course-world.js';
 import {corners,groundBicycle,createSightQuery,fitPreviewCamera} from './preview-placement.mjs';
 import {loadCourse} from './garage.js';
 
@@ -32,7 +31,7 @@ function compose(camera,group,page){
 
 // One renderer, one active world and at most one preparing world. Car ownership
 // stays with the garage cache. Never dispose vehicle resources with scenery.
-export function makeLiveSetup(renderer, status, stage, postcards=[], rivals=null) {
+export function makeLiveSetup(renderer, status, stage, {createLighting,createCourseWorld,postcards=[],rivals}) {
   let active=null, requested=null, running=null, stopped=false, car=null, elapsed=0;
   let carLoading=false, orbit=0, drag=null,staged=null, lastValid=null, failed=null;
   let rival=null,rivalRequest=null;
@@ -65,6 +64,7 @@ export function makeLiveSetup(renderer, status, stage, postcards=[], rivals=null
   function release(entry) {
     if(!entry)return;
     if(car?.group.parent===entry.scene)car.group.removeFromParent();
+    entry.environmentTarget?.dispose();
     entry.world?.cityRoad?.dispose();
     const resources=new Set(entry.environments??[]);
     entry.scene.traverse(o=>{
@@ -88,7 +88,7 @@ export function makeLiveSetup(renderer, status, stage, postcards=[], rivals=null
       if(active!==lastValid){release(active);active=lastValid;staged=active?.validStaged??null;}
       const options=requested, scene=new T.Scene();
       const entry={...options,scene,environments:new Set(),views:new WeakMap()};
-      scene.fog=new T.FogExp2(0xc3ebff,.0009);
+      scene.fog=cartoon ? new T.FogExp2(0xc3ebff,.0009) : new T.FogExp2(0xaa8584,.00174);
       const started=performance.now();
       status.textContent='Preparing circuit…';status.hidden=false;
       try {
@@ -100,12 +100,34 @@ export function makeLiveSetup(renderer, status, stage, postcards=[], rivals=null
         // Only this disposable preview world is modified; race materials are separate.
         entry.world.cityRoad?.mainView(false);
         if(lighting.dirLight){
-          entry.shadow=lighting.dirLight.shadow;
-          entry.shadow.autoUpdate=false;
-          lighting.dirLight.shadow.bias=-.00002;lighting.dirLight.shadow.normalBias=.004;
+          if(cartoon){
+            entry.shadow=lighting.dirLight.shadow;
+            entry.shadow.autoUpdate=false;
+          }
+          lighting.dirLight.shadow.bias=-.00002;
+          lighting.dirLight.shadow.normalBias=.004;
           lighting.dirLight.castShadow=!options.LOWFX;
           Object.assign(lighting.dirLight.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:300,far:460});
           lighting.dirLight.shadow.camera.updateProjectionMatrix();
+        }
+        if(!cartoon){
+          const road=scene.getObjectByName('racing-surface');
+          if(road&&['city','neon','orbit'].includes(options.courseKey)){
+            const previous=road.material;road.material=previous.clone();previous.dispose();
+            road.material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.58);');};
+            road.material.customProgramCacheKey=()=> 'menu-damp-road-v1';
+            road.material.roughness=.78;road.material.metalness=.02;road.material.envMapIntensity=.22;road.receiveShadow=true;
+          }
+          if(lighting.dirLight&&options.courseKey==='blossom'&&options.conditions.time==='day'&&options.conditions.weather==='clear'){
+            lighting.dirLight.color.set(0xfff2db);lighting.dirLight.intensity=3.5;
+            scene.traverse(o=>{if(o.isHemisphereLight){o.intensity=1.5;o.color.set(0xdcecff);o.groundColor.set(0x8c8067);}});
+            const sky=scene.getObjectByName('sky');
+            if(sky?.material){const old=sky.material;sky.material=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
+              vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+              fragmentShader:'varying vec3 p;void main(){float h=smoothstep(0.,.8,normalize(p).y);gl_FragColor=vec4(mix(vec3(.72,.81,.88),vec3(.19,.42,.69),h),1.);}'
+            });if(old.map)entry.environments.add(old.map);old.dispose();}
+            scene.fog.color.set(0xb8ccdb);scene.fog.density=.0012;
+          }
         }
         if(stopped||requested.key!==options.key){release(entry);continue;}
         // Compile the complete world before replacing the last valid scene.
@@ -114,7 +136,7 @@ export function makeLiveSetup(renderer, status, stage, postcards=[], rivals=null
         entry.sight=createSightQuery(scene,camera);
         if(active!==lastValid)release(active);active=entry;elapsed=0;failed=null;
         active.loadMs=performance.now()-started;
-        staged=null;
+        active.captureEnvironment=!cartoon;staged=null;
         status.hidden=!carLoading;
         if(carLoading)status.textContent='Preparing car…';
       } catch(error) {
@@ -151,13 +173,14 @@ export function makeLiveSetup(renderer, status, stage, postcards=[], rivals=null
       try {
       const subject=pose();if(!subject)return;
       elapsed+=Math.min(dt,.05);
+      const shift=['main','event','options','graphics'].includes(page)?-.42:0;
       // Cache only three poses per car. Revisiting a menu should not run
       // the same ray tests again. Keep the title and main camera angles independent of dragging.
-      const viewOrbit=page==='main'||page==='title'?0:orbit;
+      const viewOrbit=cartoon&&(page==='main'||page==='title')?0:orbit;
       const framing=page==='main'||page==='title'?page:'front';
       let views=active.views.get(car);
       if(!views){views=new Map();active.views.set(car,views);}
-      if(staged?.page!==page){
+      if(cartoon&&staged?.page!==page){
         const saved=views.get(framing);
         if(saved?.orbit===viewOrbit){
           staged={...saved,page,lens:null};
@@ -167,16 +190,18 @@ export function makeLiveSetup(renderer, status, stage, postcards=[], rivals=null
       if(!staged||staged.page!==page||(!drag&&staged.orbit!==viewOrbit)){
         let best=null;
         const lake=active.courseKey==='lake';
-        const stations=lake&&page==='main'?[380,90,160,260]:[90,160,260,380];
+        const stations=cartoon&&lake&&page==='main'?[380,90,160,260]:[90,160,260,380];
         for(const s of stations){
           staged={s};pose();const y=car.group.position.y;
           const grounding=groundBicycle(car,active.scene.getObjectByName('racing-surface'));
           const rotation=car.group.quaternion.clone(),dy=car.group.position.y-y;
           const box=new T.Box3().setFromObject(car.group);if(box.isEmpty())box.setFromCenterAndSize(car.group.position,new T.Vector3(2,1,4));
           active.scene.updateMatrixWorld(true);
-          for(const offset of [page==='main'?Math.PI-.06:page==='title'?.23:-.64,-.45,.45,-.25,.25,-.12,.12]){
+          const offsets=cartoon ? [page==='main'?Math.PI-.06:page==='title' ? .23 : -.64,-.45,.45,-.25,.25,-.12,.12]
+            : [-.45,.45,-.25,.25,-.12,.12];
+          for(const offset of offsets){
             const yaw=active.track.yaw[active.track.sToIdx(s)],angle=yaw+offset+viewOrbit;
-            fitPreviewCamera(camera,box,angle,0,true);
+            fitPreviewCamera(camera,box,angle,cartoon?0:shift,cartoon);
             let nearest=0,nearestDistance=Infinity;
             active.track.pos.forEach((p,i)=>{const d=(p.x-camera.position.x)**2+(p.z-camera.position.z)**2;if(d<nearestDistance){nearestDistance=d;nearest=i;}});
             const lateral=Math.abs(camera.position.clone().sub(active.track.pos[nearest]).dot(active.track.right[nearest]));
@@ -187,7 +212,10 @@ export function makeLiveSetup(renderer, status, stage, postcards=[], rivals=null
           }
           if(best.score===0)break;
         }
-        staged=best;views.set(framing,staged);pose();
+        staged=best;
+        if(cartoon)views.set(framing,staged);
+        else active.captureEnvironment=true;
+        pose();
         // The last candidate may not be the winner. Seat its contact pads on
         // the chosen road too, while preserving the selected rigid transform.
         if(car.kind==='pelican'){
@@ -196,58 +224,78 @@ export function makeLiveSetup(renderer, status, stage, postcards=[], rivals=null
           if(proof?.valid)staged.grounding={...staged.grounding,after:proof.after};
         }
       }
-      if(!staged.lens){
-        fitPreviewCamera(camera,staged.box,staged.angle,0,true);
-        car.group.updateMatrixWorld(true);
-        compose(camera,car.group,page);
-        staged.lens=camera.projectionMatrix.clone();
-        staged.eye=camera.position.clone();staged.aim=camera.quaternion.clone();
+      if(cartoon){
+        if(!staged.lens){
+          fitPreviewCamera(camera,staged.box,staged.angle,0,true);
+          car.group.updateMatrixWorld(true);
+          compose(camera,car.group,page);
+          staged.lens=camera.projectionMatrix.clone();
+          staged.eye=camera.position.clone();staged.aim=camera.quaternion.clone();
+        }
+        camera.position.copy(staged.eye);camera.quaternion.copy(staged.aim);
+        camera.projectionMatrix.copy(staged.lens);camera.projectionMatrixInverse.copy(staged.lens).invert();
+        camera.updateMatrixWorld(true);
+      }else{
+        fitPreviewCamera(camera,staged.box,staged.angle,shift);
       }
-      camera.position.copy(staged.eye);camera.quaternion.copy(staged.aim);
-      camera.projectionMatrix.copy(staged.lens);camera.projectionMatrixInverse.copy(staged.lens).invert();
-      camera.updateMatrixWorld(true);
       const placed=pose();Object.assign(subject,placed);
       active.world.frame(subject,subject,elapsed,camera,elapsed);
       if(active.world.cityRoad)active.world.cityRoad.mainView(false);
-      // Capture one unobstructed track view per world using the existing
-      // renderer. Copy before the next draw, without retaining a render target.
-      if(postcards.length&&!active.postcard){
-        const view=camera.clone();
-        fitPreviewCamera(view,staged.box,subject.yaw+Math.PI+.32,0,true);
-        if(active.courseKey==='lake'){
-          // Look into the first bend from the racing line.
-          active.track.trackPose(380,0,view.position);
-          view.position.y+=1.65;
-          const point=new T.Vector3();
-          active.track.trackPose(411,3,point);
-          view.lookAt(point);
-        }
-        view.fov=48;view.updateProjectionMatrix();
-        const visible=car.group.visible;
-        if(active.shadow)active.shadow.needsUpdate=true;
-        car.group.visible=false;
-        try{
-          renderer.render(active.scene,view);
-          for(const canvas of postcards){
-            canvas.getContext('2d').drawImage(renderer.domElement,0,0,canvas.width,canvas.height);
-            canvas.dataset.course=active.courseKey;canvas.hidden=false;
+      if(cartoon){
+        // Capture one unobstructed track view per world using the existing
+        // renderer. Copy before the next draw, without retaining a render target.
+        if(postcards.length&&!active.postcard){
+          const view=camera.clone();
+          fitPreviewCamera(view,staged.box,subject.yaw+Math.PI+.32,0,true);
+          if(active.courseKey==='lake'){
+            // Look into the first bend from the racing line.
+            active.track.trackPose(380,0,view.position);
+            view.position.y+=1.65;
+            const point=new T.Vector3();
+            active.track.trackPose(411,3,point);
+            view.lookAt(point);
           }
-          active.postcard=true;
-        }finally{car.group.visible=visible;}
-      }
-      showRival(page,subject);
-      // The sun and cars stay fixed in each pose. Refresh the parked
-      // shadows on placement, rival arrival or a graphics setting change.
-      if(active.shadow&&renderer.shadowMap.enabled){
-        const extra=rival?.group.parent===active.scene?rival:null;
-        if(active.shadowPose!==staged||active.shadowRival!==extra||renderer.shadowMap.needsUpdate){
-          active.shadow.needsUpdate=true;
-          active.shadowPose=staged;
-          active.shadowRival=extra;
+          view.fov=48;view.updateProjectionMatrix();
+          const visible=car.group.visible;
+          if(active.shadow)active.shadow.needsUpdate=true;
+          car.group.visible=false;
+          try{
+            renderer.render(active.scene,view);
+            for(const canvas of postcards){
+              canvas.getContext('2d').drawImage(renderer.domElement,0,0,canvas.width,canvas.height);
+              canvas.dataset.course=active.courseKey;canvas.hidden=false;
+            }
+            active.postcard=true;
+          }finally{car.group.visible=visible;}
         }
+      }else if(active.captureEnvironment&&!active.LOWFX&&renderer.capabilities?.isWebGL2){
+          // A parked scene needs one local reflection capture, not six extra
+          // world renders on every menu frame. All cars share this environment.
+          const target=new T.WebGLCubeRenderTarget(128,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType});
+          const probe=new T.CubeCamera(.1,4200,target);probe.position.copy(subject.pos);probe.position.y+=1;
+          const visible=car.group.visible;car.group.visible=false;
+          try{probe.update(renderer,active.scene);}catch(error){target.dispose();throw error;}finally{car.group.visible=visible;}
+          if(active.scene.environment&&active.scene.environment!==active.environmentTarget?.texture)active.environments.add(active.scene.environment);
+          active.environmentTarget?.dispose();active.environmentTarget=target;active.scene.environment=target.texture;active.captureEnvironment=false;
       }
-      try{renderer.render(active.scene,camera);}
-      finally{rival?.group.removeFromParent();}
+      if(cartoon){
+        showRival(page,subject);
+        // The sun and cars stay fixed in each pose. Refresh the parked
+        // shadows on placement, rival arrival or a graphics setting change.
+        if(active.shadow&&renderer.shadowMap.enabled){
+          const extra=rival?.group.parent===active.scene?rival:null;
+          if(active.shadowPose!==staged||active.shadowRival!==extra||renderer.shadowMap.needsUpdate){
+            active.shadow.needsUpdate=true;
+            active.shadowPose=staged;
+            active.shadowRival=extra;
+          }
+        }
+        try{renderer.render(active.scene,camera);}
+        finally{rival?.group.removeFromParent();}
+      }else{
+        if(!active.LOWFX)car.updateLocalPaintEnvironment?.(renderer,active.scene,'chase',performance.now());
+        renderer.render(active.scene,camera);
+      }
       if(lastValid!==active){release(lastValid);lastValid=active;}
       active.validStaged=staged;
       } catch(error) {
