@@ -7,6 +7,7 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
  panel.innerHTML=`<header><div><small>SILLY RACE / ONLINE</small><h1>ONLINE / FRIENDS RACE</h1></div><button id="netClose">BACK</button></header>
  <div id="netConnect"><h2>${icon('people')} Friends race</h2><p>Private password-protected race · 8 drivers + 8 spectators</p>
  <label>SERVER <input id="netEndpoint" type="url" placeholder="wss://server.example/ws"></label>
+ <label>NETWORK <select id="netNetwork"><option value="auto">Auto (P2P / WSS)</option><option value="wss">Server only (WSS)</option></select></label>
  <label>NICKNAME <input id="netNick" maxlength="24" placeholder="Enter nickname" autocomplete="nickname"></label>
  <label>ROOM NAME <input id="netName" maxlength="40" placeholder="New room"></label>
  <label>ROOM CODE <input id="netCode" maxlength="16" placeholder="Join an existing room"></label>
@@ -29,7 +30,7 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
    field.parentNode.insertAdjacentHTML(field.type==='checkbox'?'beforeend':'afterbegin',icon(symbol));
  }
  panel.querySelectorAll('#netConnect>label').forEach((label,i)=>{
-   label.insertAdjacentHTML('afterbegin',icon(['server','people','flag','power','key'][i]));
+   label.insertAdjacentHTML('afterbegin',icon(['server','gear','people','flag','power','key'][i]));
  });
  const opts=(id,entries)=>{for(const [value,label] of entries){const o=new Option(label,value);$(id).append(o);}};
  opts('netCar',Object.entries(vehicles).map(([k,v])=>[k,v.label]));opts('netTrack',Object.entries(courses).map(([k,v])=>[k,v.name]));opts('netLaps',[1,2,3,4,5,8,10].map(v=>[v,v]));opts('netGrid',Array.from({length:7},(_,i)=>[i+2,i+2]));
@@ -83,13 +84,16 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
   else if(e.type==='handoff')onHandoff(e.pose);
   else if(e.type==='quick'){setStatus(e.nick+' · '+e.message.toUpperCase());const badge=$('onlineRaceStatus');if(badge){badge.dataset.quick=e.nick+' · '+e.message.toUpperCase();setTimeout(()=>delete badge.dataset.quick,2500);}}
  }
- session=createMultiplayer(event);
+ const networkMode=new URLSearchParams(location.search).get('p2p')==='off'?'wss':localStorage.getItem('octane.network')==='wss'?'wss':'auto';
+ session=createMultiplayer(event,{p2p:networkMode==='auto'});
+ $('netNetwork').value=networkMode;
  function open(){
   const c=current();$('netCar').value=c.car;applyConfig({...c,grid:Math.max(2,Math.min(8,c.grid)),assist:true,spectate:true});
   const p=new URLSearchParams(location.search);$('netEndpoint').value=p.get('server')||localStorage.getItem('octane.server')||(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'ws://127.0.0.1:8080/ws':'');$('netCode').value=p.get('room')||'';$('netNick').value=localStorage.getItem('octane.nick')||'';
   panel.classList.remove('hidden');if(!$('netConnect').hidden)panel.dataset.page='connect';
  }
  function connect(type,role){try{
+  session.setNetworkMode($('netNetwork').value);localStorage.setItem('octane.network',$('netNetwork').value);
   const c=current();const url=validateServerEndpoint($('netEndpoint').value.trim(),location),nick=$('netNick').value.trim();
   if(session.connected&&!session.id&&session.endpoint!==url)throw Error('Server changed. Reload the page before connecting to the new server.');
   const q={type,role,nick,room:$('netCode').value.trim(),name:$('netName').value.trim(),password:$('netPassword').value,car:c.car,config:config()};
