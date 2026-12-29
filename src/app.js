@@ -1196,7 +1196,7 @@ function bindOnline(){
   onlineMenu=multiplayerMenu({vehicles:Object.fromEntries(VEHICLE_ORDER.map(k=>[k,VEHICLES[k]])),courses:COURSES,current,onRoom:prepareOnline,onContact:applyOnlineContact,onHandoff:applyHandoff,onResults:onlineResults,onItem:e=>{if(onlineRace&&itemSystem)itemSystem.applyNetworkEvent(e,id=>id===onlineRace.local.id?player:ais.find(a=>a.onlineID===id));}});
   for(const id of ['nativeOnline','nativeOnlineSetup'])$(id).onclick=()=>onlineMenu.open();
   onlineBar=document.createElement('div');onlineBar.className='onlineRaceBar hidden';
-  onlineBar.innerHTML='<span id="onlineRaceStatus"></span> <span id="spectatorStats" hidden></span> <b class="watchLabel">DRIVER</b> <select id="onlineTarget" aria-label="Spectate driver" hidden></select> <b class="watchLabel">CAMERA</b> <select id="onlineView" aria-label="Spectator camera" hidden><option>chase</option><option>cockpit</option><option>close</option><option>trackside</option><option>free</option></select> <select id="onlineQuick" aria-label="Quick message"><option value="">QUICK MESSAGE</option><option value="ready">Ready!</option><option value="nice">Nice driving!</option><option value="thanks">Thanks</option><option value="sorry">Sorry</option><option value="gg">GG</option></select> <button id="onlineQuitRace">LEAVE</button>';
+  onlineBar.innerHTML='<span id="onlineRaceStatus"></span> <span id="onlineRaceNetwork" title="Visual transport / RTT / packet loss"></span> <span id="spectatorStats" hidden></span> <b class="watchLabel">DRIVER</b> <select id="onlineTarget" aria-label="Spectate driver" hidden></select> <b class="watchLabel">CAMERA</b> <select id="onlineView" aria-label="Spectator camera" hidden><option>chase</option><option>cockpit</option><option>close</option><option>trackside</option><option>free</option></select> <select id="onlineQuick" aria-label="Quick message"><option value="">QUICK MESSAGE</option><option value="ready">Ready!</option><option value="nice">Nice driving!</option><option value="thanks">Thanks</option><option value="sorry">Sorry</option><option value="gg">GG</option></select> <button id="onlineQuitRace">LEAVE</button>';
   document.body.append(onlineBar);
   const spectatorBanner=document.createElement('div');spectatorBanner.className='cartoonSpectatorBanner';spectatorBanner.textContent='SPECTATING';document.body.append(spectatorBanner);
   $('onlineQuitRace').onclick=backToGarage;
@@ -1267,7 +1267,15 @@ function onlineFrame(now,dt){
       session.publish({x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,speed:player.speed,steer:player.steer},now);
     }
   }
-  for(const a of ais){const p=poses.find(p=>p.id===a.onlineID);if(p)drawRemote(a,p,dt);}
+  for(const a of ais){const p=poses.find(p=>p.id===a.onlineID);if(p)drawRemote(a,role==='player'?session.visual(p,now):p,dt);}
+  const net=session.networkStatus,links=net.peers.filter(p=>p.path!=='WSS'),netLabel=$('onlineRaceNetwork');
+  const direct=links.filter(p=>p.path==='Direct').length,relay=links.length-direct;
+  const meanRTT=links.length?Math.round(links.reduce((n,p)=>n+(p.rtt??0),0)/links.length):null;
+  const loss=links.length?Math.max(...links.map(p=>p.loss)):0;
+  netLabel.textContent=links.length===1&&net.peers.length===1?links[0].path+' '+(meanRTT??'–')+'ms / '+loss+'%':links.length?[
+    direct?'Direct '+direct:'',relay?'Relay '+relay:'',net.peers.length>links.length?'WSS '+(net.peers.length-links.length):'',meanRTT+'ms / '+loss+'%'].filter(Boolean).join(' · '):'WSS '+(net.serverRTT??'–')+'ms';
+  netLabel.title=net.peers.length?net.peers.map(p=>'Driver '+p.id+': '+p.path+' '+(p.rtt??'–')+'ms, loss '+p.loss+'%, jitter '+p.jitter+'ms').join('\n'):'Authoritative WSS server '+(net.serverRTT??'–')+'ms';
+  netLabel.hidden=role==='spectator';
   $('onlineRaceStatus').textContent=(session.connected?'ONLINE':'RECONNECTING')+' · '+r.phase.toUpperCase()+' · '+r.members.filter(m=>m.online).length+' connected';
   if(!session.connected&&role==='player'){onlineHandoff=true;onlineRace.resumePending=true;}
   if(session.connected&&onlineRace.resumePending&&r.phase==='racing'&&role==='player'&&!onlinePaused){onlineRace.resumePending=false;session.send({type:'drive'});}
@@ -1430,7 +1438,8 @@ async function boot() {
     },
     get menuPreview(){return liveSetup?.state;},
     get course(){return courseKey;},
-    get online(){return onlineRace?{id:onlineRace.session.id,role:onlineRace.role,phase:onlineRace.session.room?.phase,ready:onlineRace.ready,remote:ais.map(a=>({id:a.onlineID,x:a.pos.x,z:a.pos.z,s:a.s,speed:a.speed})),spectator:onlineSubject?.onlineID}:null;},
+    forceOnlineServerOnly(){onlineRace?.session.forceServerOnly();},
+    get online(){return onlineRace?{id:onlineRace.session.id,role:onlineRace.role,phase:onlineRace.session.room?.phase,ready:onlineRace.ready,network:onlineRace.session.networkStatus,remote:ais.map(a=>({id:a.onlineID,x:a.pos.x,z:a.pos.z,s:a.s,speed:a.speed})),spectator:onlineSubject?.onlineID}:null;},
     get soundEnabled(){return AudioSys.enabled;},
     get kawaiiAudio(){return {loaded:AudioSys.kawaiiBank.size,...AudioSys.kawaiiStats};},
     get engineAudio(){return {kind:AudioSys.voiceKind,status:AudioSys.voiceStatus,context:AudioSys.ctx?.state,

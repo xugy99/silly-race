@@ -26,3 +26,24 @@ test('public multiplayer requires TLS even on an HTTP development page',()=>{
  assert.equal(validateServerEndpoint('ws://[::1]:8080/ws',new URL('http://[::1]:8123/')),'ws://[::1]:8080/ws');
  for(const [endpoint,page] of [['ws://race.example/ws',publicPage],['ws://race.example/ws',local],['ws://127.0.0.1:8080/ws',publicPage],['ws://localhost:8080/ws',remoteHTTP],['ws://192.168.1.3:8080/ws',local],['https://race.example/ws',publicPage],['wss://user:pass@race.example/ws',publicPage],['wss://race.example/ws#secret',publicPage]])assert.throws(()=>validateServerEndpoint(endpoint,page));
 });
+
+import {decodePeerPose} from '../src/net/protocol.mjs';
+import {peerQuality,mergePeerPose} from '../src/net/peer-mesh.mjs';
+test('direct pose validation rejects malformed, non-finite and out-of-range data',()=>{
+ const b=encodePose(1,{x:1,y:2,z:3,yaw:.2,speed:30,steer:.2});
+ assert.equal(decodePeerPose(b).seq,1);assert.equal(decodePeerPose(b.slice(0,28)),null);
+ new DataView(b).setFloat32(5,NaN,true);assert.equal(decodePeerPose(b),null);
+ assert.equal(decodePeerPose(encodePose(1,{x:999999})),null);
+});
+test('AUTO path selection requires fresh, low-loss, low-jitter and competitive RTT',()=>{
+ const ok={rtt:18,loss:.01,jitter:5,received:1000,samples:5};
+ assert.ok(peerQuality(ok,45,1050));assert.ok(!peerQuality({...ok,rtt:90},45,1050));
+ for(const bad of [{loss:.21},{jitter:70},{samples:2},{received:500}])assert.ok(!peerQuality({...ok,...bad},45,1050));
+});
+test('P2P visual hints cannot change race authority, AI takeover or teleport',()=>{
+ const a={id:2,flags:1,lap:1,s:22,lat:0,x:0,y:0,z:0,speed:32,yaw:0,steer:0};
+ const hint={...a,x:4,lap:9,s:999,flags:4,speed:33};
+ const p=mergePeerPose(a,hint,10);assert.ok(p.x>0&&p.x<4);assert.equal(p.lap,1);assert.equal(p.s,22);assert.equal(p.flags,1);
+ assert.deepEqual(mergePeerPose(a,{...hint,x:900},10),a);
+ assert.deepEqual(mergePeerPose({...a,flags:2},hint,10),{...a,flags:2});
+});

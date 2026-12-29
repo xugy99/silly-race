@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Peer transport test fixture</title>
+<script type="module">
+import {createMultiplayer} from '../src/net/multiplayer.mjs';
+window.events=[];
+window.session=createMultiplayer(e=>events.push({type:e.type,message:e.message,room:e.room}));
+window.startPeer=(endpoint,request)=>session.connect(endpoint,request);
+setInterval(()=>{session.poses();session.publish({x:1,y:0,z:2,yaw:0,speed:22,steer:0});},50);
+</script>

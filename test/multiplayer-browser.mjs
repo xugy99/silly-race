@@ -15,7 +15,7 @@ const creatorKey=process.env.OCTANE_CREATOR_KEY;if(!creatorKey)throw Error('Set 
 const clients=[];
 async function make(port,car){
  const profile=mkdtempSync(join(tmpdir(),'octane-online-chrome-'));
- const proc=spawn(chrome,['--headless=new','--mute-audio','--no-proxy-server','--no-first-run','--no-default-browser-check','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--window-size=960,540','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+ const proc=spawn(chrome,['--headless=new',...(process.env.OCTANE_LOCAL_IP_TEST==='1'?['--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection']:[]),'--mute-audio','--no-proxy-server','--no-first-run','--no-default-browser-check','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--window-size=960,540','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
  const item={proc,profile};clients.push(item);
  const api='http://127.0.0.1:'+port;
  for(let i=0;i<80;i++){try{if((await fetch(api+'/json/version')).ok)break;}catch{}await sleep(250);}
@@ -81,6 +81,17 @@ try{
  assert.ok(rb&&ra,'other human represented in both clients');
  assert.ok(Math.hypot(rb.x-y.x,rb.z-y.z)<18,'B pose matches A remote');assert.ok(Math.hypot(ra.x-x.x,ra.z-x.z)<18,'A pose matches B remote');
  await a.shot('online-driver-a');await b.shot('online-driver-b');
+ if(process.env.OCTANE_P2P_TEST==='1'||process.env.OCTANE_P2P_TEST==='relay'){
+  const expected=process.env.OCTANE_P2P_TEST==='relay'?'Relay':'Direct';
+  await a.wait("__game.online.network.peers.some(p=>p.path==="+JSON.stringify(expected)+")",35000).catch(async e=>{console.log("P2P_DIAGNOSTIC",await a.ev("__game.online.network"),await b.ev("__game.online.network"));throw e;});
+  await b.wait("__game.online.network.peers.some(p=>p.path==="+JSON.stringify(expected)+")",35000);
+  console.log('P2P_'+expected.toUpperCase()+'_PASS',JSON.stringify(await a.ev('__game.online.network')),JSON.stringify(await b.ev('__game.online.network')));
+  await a.shot('p2p-'+expected.toLowerCase());
+  await a.ev('__game.forceOnlineServerOnly()');
+  await b.wait("__game.online.network.peers.every(p=>p.path==='WSS')",10000);
+  assert.equal(await a.ev('__game.online.phase'),'racing');assert.equal(await b.ev('__game.online.phase'),'racing');
+  await a.shot('p2p-fallback');console.log('P2P_WSS_FALLBACK_PASS');
+ }
  if(process.env.OCTANE_SIMPLE!=='1'){
  if(!uiOnly){await a.send('Input.dispatchKeyEvent',{type:'keyDown',key:'f',code:'KeyF',windowsVirtualKeyCode:70});await a.send('Input.dispatchKeyEvent',{type:'keyUp',key:'f',code:'KeyF',windowsVirtualKeyCode:70});await a.wait('__game.player.item.uses>0',10000);await a.shot('online-item');}
  const spectator=await make(debugPort+2,'comet');await spectator.set('netNick','Observer');await spectator.set('netCode',room);await spectator.set('netPassword','octane-test');await spectator.click('netWatch');await spectator.wait("__game.online?.role==='spectator' && __game.online.ready && __game.mode==='racing'");
