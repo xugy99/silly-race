@@ -19,6 +19,8 @@ struct FCarRig {
     struct FReadout {FString Shows;FVector At;double Pitch=0,Yaw=0,Size=2;bool bOnWheel=false;};
     /** Dial needle, modelled at zero. Axis points at the driver; Sweep is in degrees, clockwise, up to Max. */
     struct FNeedle {FString Mesh,Shows;FVector At,Axis;double Sweep=240,Max=1;};
+    struct FDriverPart {FString Mesh,Kind;int32 Side=0;bool bWheelSpace=false,bLongitudinal=false;FVector Wrist,Shoulder;};
+    TArray<FDriverPart> DriverParts;bool bDriverRegrip=false;
     FString Body,Cockpit,SteeringWheel;TArray<FWheel> Wheels;TArray<FString> HiddenInCockpit;
     FVector Eye=FVector(0,0,120),SteeringWheelAt=FVector::ZeroVector;double EyePitch=-6,EyeFov=78,SteeringWheelRatio=4,SteeringWheelTilt=0;
     /** From the art origin (on the ground) forward to the middle between the axles. */

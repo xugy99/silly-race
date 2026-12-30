@@ -1,18 +1,19 @@
 import * as T from 'three';
 import {seeded} from '../../shared/art.js';
+import {canvasTexture} from '../../shared/textures.js';
 import {texture} from './relief.js';
 
 // The distant belt uses eight triangles per tree. Fold two sets of
 // branches around the same root so neither disappears at grazing angles.
 // Bake a cool lower half and a brighter tip into the shared vertices.
-function woodland(){
+function woodland(pine){
   const positions=[],uv=[],indices=[],colors=[];
   for(let k=0;k<2;k++){
     const angle=k*1.51,base=positions.length/3;
     for(let j=0;j<2;j++)for(let i=0;i<3;i++){
       const x=i*.5-.5,z=Math.abs(x)*.41;
       positions.push(x*Math.cos(angle)-z*Math.sin(angle),j*(1-k*.04)-.5,z*Math.cos(angle)+x*Math.sin(angle));
-      uv.push(i*.5,j);
+      uv.push(pine?(k+i*.5)*.5:i*.5,j);
       const tint=j?1.57-.14*k:.32;
       colors.push(tint,tint+.01,tint*.83+.23);
       if(j&&i){
@@ -26,6 +27,38 @@ function woodland(){
   for(const [name,data,n] of [['position',positions,3],['uv',uv,2],['color',colors,3]])
     geometry.setAttribute(name,new T.Float32BufferAttribute(data,n));
   return geometry;
+}
+
+// Keep the same taper and bare stems as the close firs. This mask
+// is used on the two folded sides of a tree in the next valley.
+function pineMask(){
+  const r=seeded(3344);
+  // Two different profiles on the folded sides. Leave daylight between
+  // whorls, with a long bare leader and heavy lower boughs.
+  return canvasTexture(512,512,(c,w,h)=>{
+    for(let k=0;k<2;k++){
+      const x=128+k*256;
+      c.fillStyle='#4b4032';c.fillRect(x-2,6,5,h);
+      for(let tier=0;tier<17;tier++){
+        const t=tier/17,reach=9+105*(1-t)**.86;
+        for(const side of [-1,1]){
+          if(tier<12&&r()<.13)continue;
+          const y=409-406*t+r()*14,span=reach*(.52+.5*r());
+          const drop=span*(.17+.37*r())-17*t;
+          const warm=r()>.43;
+          c.strokeStyle='#27372b';c.lineWidth=3;
+          c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+side*span*.6,y+drop+11,x+side*span,y+drop);c.stroke();
+          for(let j=0;j<25;j++){
+            const u=j/25,px=x+side*span*u,py=y+drop*u*(1.2-.2*u)+24*u*(1-u);
+            const v=Math.floor(30+u*23+19*t+r()*20+(warm?21:0));
+            const length=(4+r()*12)*(1-.54*t);
+            c.fillStyle='rgb('+Math.floor(v*(warm?.79:.58))+','+v+','+Math.floor(v*(warm?.47:.77))+')';
+            c.beginPath();c.ellipse(px,py+length*.27,3.7,length,-side*(.32+u*.74),0,2*Math.PI);c.fill();
+          }
+        }
+      }
+    }
+  });
 }
 
 export function terrainHeight({positions,columns,spacing,minX,minZ}){
@@ -52,9 +85,9 @@ export function habitat({key,track,scene,hw,batch,wet,place,snow,LOWFX,livePrevi
   }
   g.computeVertexNormals();
   const rubble=batch('talus',g,{range:235,material:new T.MeshLambertMaterial({map:stone})});
-  const fir=desert?null:texture(snow?'alpine/fir.webp':'lakeside/fir0.webp');
+  const fir=desert?null:pine?pineMask():texture(snow?'alpine/fir.webp':'lakeside/fir0.webp');
   if(snow){fir.repeat.x=.33;fir.offset.x=.33;}
-  const woods=desert?null:batch('valley forest',woodland(),{
+  const woods=desert?null:batch('valley forest',woodland(pine),{
     material:new T.MeshBasicMaterial({map:fir,side:T.DoubleSide,alphaTest:.39}),range:505
   });
   // Dark interiors with sunlit tops. This band hides the roots of the
@@ -72,12 +105,12 @@ export function habitat({key,track,scene,hw,batch,wet,place,snow,LOWFX,livePrevi
     if(woods&&wave> (pine?-.52:cape?.14:-.75))for(let j=0;j<count;j++){
       const d=hw+22+rng()*(cape?45:90),p=place(i,side*d);
       p.addScaledVector(track.tan[i],(rng()-.5)*track.ds*2);
-      const h=(pine?18:snow?12:cape?7:11)*(.47+rng()*.81+wave*.13);
-      p.y=floor(p.x,p.z)+h*.36;
+      const h=(pine?16+3.8*Math.sin(s*.074+side*2.5):snow?12:cape?7:11)*(.47+rng()*.81+wave*.13);
+      p.y=floor(p.x,p.z)+h*(pine?.46:.36);
       if(!Number.isFinite(p.y)||p.y-h*.36< -1.8||!track.farFromTrack(p.x,p.z,hw+13))continue;
       if(lodges.some(o=>(o.x-p.x)**2+(o.z-p.z)**2<13**2))continue;
-      const tint=new T.Color(snow?0xd9e6ff:pine?0xa9bec4:0xb8c2a2).multiplyScalar((snow?.85:1.13)*(1+rng()));
-      const w=h*(pine?.72:snow?.62:1.16);
+      const tint=new T.Color(snow?0xd9e6ff:pine?0xd3edff:0xb8c2a2).multiplyScalar((snow?.85:1.13)*(1+rng()));
+      const w=h*(pine?.36+.18*Math.cos(i*7.2+j*.8)**2:snow?.62:1.16);
       woods(p,w,h,w,yaw+side*(.44+rng()*1.34),tint);
     }
     if(deep)continue;
@@ -118,10 +151,10 @@ export function habitat({key,track,scene,hw,batch,wet,place,snow,LOWFX,livePrevi
       const k=(j*columns+i)*3,x=positions[k],y=positions[k+1],z=positions[k+2];
       if(y<.25||x>60||z>397||Math.abs(x+215)<12&&Math.abs(z+75)<286)continue;
       const falloff=.6*Math.sin(.059*x+.04*z)+.52*Math.cos(.13*z-.07*x);
-      if(falloff+grove()<.34||!track.farFromTrack(x,z,hw+49))continue;
-      const h=(7.9+falloff*3)*(.82+grove()*.59);
+      if(falloff+grove()<.22||!track.farFromTrack(x,z,hw+49))continue;
+      const h=(9.4+falloff*4.5)*(.68+grove()*.79);
       const p=new T.Vector3(x,y+h*.31,z);
-      const tint=new T.Color(0xbac5b5).multiplyScalar(1.5+grove()*2.2);
+      const tint=new T.Color(falloff>0?0xc6cbae:0x91b1b1).multiplyScalar(1.24+grove()*2.21);
       woods(p,h*1.54,h,h*1.24,grove()*1.2-.46,tint);
     }
   }

@@ -37,18 +37,27 @@ function cloudBank(){
   return bank;
 }
 
-export function sky({scene,key,blue,haze,urban}){
+export function sky({scene,key,blue,haze,urban,sun}){
   const field=cloudBank(),data=new Uint8Array(width*height*4);
   const top=new T.Color(blue),base=new T.Color(haze),pixel=new T.Color(),tint=new T.Color();
   const shade=new T.Color(urban?0x5d6199:key==='mesa'?0xe6988d:0x7198de);
   const highlight=new T.Color(urban?0xfda7cc:key==='mesa'?0xffebcd:0xffffff);
+  // The dome UV points towards -X at u=0. Bake the warm horizon
+  // facing the key light once, leaving the opposite sky a deeper blue.
+  const facing=Float32Array.from({length:width},(_,x)=>{
+    const a=x*2*Math.PI/width;
+    return Math.max(0,-sun.x*Math.cos(a)+sun.z*Math.sin(a))**3;
+  });
+  const scatter=new T.Color(key==='mesa'?0xffd19b:0xfff9e7);
   for(let y=0;y<height;y++){
+    const airy=urban?0:.41-.27*T.MathUtils.smoothstep(y,26,137);
     const clear=base.clone().lerp(top,T.MathUtils.smoothstep(y,0,urban?108:151));
     for(let x=0;x<width;x++){
       const i=y*width+x,density=field[i];
-      const sun=T.MathUtils.clamp(.43+.78*(density-(field[i+width*3]??0))+
+      const edge=T.MathUtils.clamp(.43+.78*(density-(field[i+width*3]??0))+
         .45*(density-(field[i+width*10]??0))+.009*(y-55),0,1);
-      pixel.copy(clear).lerp(tint.copy(shade).lerp(highlight,sun),density*(urban?.54:1)).convertLinearToSRGB();
+      pixel.copy(clear).lerp(scatter,airy*facing[x]);
+      pixel.lerp(tint.copy(shade).lerp(highlight,edge),density*(urban?.41:1)).convertLinearToSRGB();
       data[4*i]=pixel.r*255;data[4*i+1]=pixel.g*255;data[4*i+2]=pixel.b*255;data[4*i+3]=255;
     }
   }
@@ -64,7 +73,10 @@ export function sky({scene,key,blue,haze,urban}){
 // A continuous far skyline with independent erosion at four scales. The
 // closer cliffs below break this horizon and give parallax through bends.
 export function ridge({scene,key,snow,mid,span,LOWFX},layer,material){
-  const cols=LOWFX?256:576,rows=15,mesa=key==='mesa';
+  // Only the foreground ridge needs narrow cuts. Half as many
+  // horizontal slices suffice behind the foothills at 720p.
+  const cols=LOWFX?304:layer?420:snow?688:608;
+  const rows=layer?(snow?14:10):snow?21:16,mesa=key==='mesa';
   const radius=span.length()*.55+230+layer*250;
   const geo=new T.PlaneGeometry(1,1,cols,rows),pos=geo.attributes.position,colors=[];
   const random=seeded(728+layer);
@@ -73,14 +85,33 @@ export function ridge({scene,key,snow,mid,span,LOWFX},layer,material){
     for(let i=0;i<=cols;i++){
       const a=2*Math.PI*i/cols,b=a+layer*.71;
       const folds=Math.sin(b*9)+.52*Math.sin(b*21)+.32*Math.cos(b*45)+.16*Math.cos(b*105);
-      const crest=mesa?Math.tanh(folds*3)*.32:folds*.29;
-      const height=radius*((snow?.188:key==='orbit'?.061:.103)+.045*layer)*(1+crest+.033*Math.sin(129*b)+.021*Math.cos(241*b))+12;
-      const shelf=mesa?Math.floor(t*5)/5:t+.045*Math.sin(t*17);
-      const r=radius*(.86+.24*shelf+.043*Math.sin(b*7)+.031*folds+.046*Math.sin(b*37+t*1.45)*(1.-t*.49))+random()*9;
-      const y=-44+(height+44)*t+random()*(snow?14:6);
+      const crest=mesa?Math.tanh(folds*3)*.32:snow?folds*.29:.34*Math.tanh(folds*.91);
+      let height=radius*((snow?.188:key==='orbit'?.061:.103)+.045*layer)*(1+crest+.018*Math.sin(129*b)+.011*Math.cos(241*b))+12;
+      if(key==='cape'){
+        // Lower both distant ridges below the waterline through the
+        // two openings of the bay. Keep the receding spurs off axis.
+        const smooth=T.MathUtils.smoothstep;
+        const channel=smooth(a,4.49,5.05)*(1-smooth(a,5.49,5.92))+
+          smooth(a,.94,1.38)*(1-smooth(a,1.76,2.24));
+        height=T.MathUtils.lerp(height*.79,-16,channel);
+      }
+      // A drainage channel widens downhill. Offset its centre as it
+      // crosses a softer bed. Keep lateral cuts through the snow line.
+      const valley=b+.031*Math.sin(7*b+t*3.8)+.009*Math.cos(27*b-t*5);
+      const spur=Math.abs(Math.sin(valley*37+1.8*Math.cos(16*b)));
+      const cuts=Math.abs(Math.sin(valley*87+.8*Math.cos(29*b)));
+      const terrace=t+.026*Math.sin(4*b+.8)+.021*Math.cos(13*b);
+      const step=Math.sin(terrace*(mesa?24:16));
+      const shelf=mesa?t+.048*Math.tanh(step*2.4):snow?t:t+.05*step;
+      const fluting=(.53-spur)*.047+(.6-cuts)*.017;
+      const slope=snow?.9:mesa?.42:.65;
+      const r=radius*(.86+.24*shelf+.043*Math.sin(b*7)+.031*folds+fluting*slope*(1.3-.78*t))+random()*5;
+      const y=-44+(height+44)*t+random()*(snow?9:2)+
+        (snow?1:.26)*height*t*(.066*(spur-.5)+.036*(cuts-.5));
       pos.setXYZ(j*(cols+1)+i,mid.x+r*Math.cos(a),y,mid.y+r*Math.sin(a));
-      geo.attributes.uv.setXY(j*(cols+1)+i,i/cols*54,2.4*t);
-      const tint=new T.Color(layer?0x9ab9ea:0xb3d1ee).multiplyScalar(.55+.43*t+random()*.32);
+      geo.attributes.uv.setXY(j*(cols+1)+i,i/cols*54+(valley-b)*2,2.4*t);
+      const tint=new T.Color(layer?0xc2d6fc:0xe0ecff).multiplyScalar(
+        (.59+.55*t+random()*.17)*(.71+.53*spur+.17*cuts));
       colors.push(tint.r,tint.g,tint.b);
     }
   }
@@ -94,29 +125,39 @@ export function ridge({scene,key,snow,mid,span,LOWFX},layer,material){
 // Each spur has a broken rim, a recessed toe, a cap and vertical ribs.
 // Shared UVs follow the face rather than stretching over a vertical wall.
 function crag(mesa,snow,coast){
-  const n=84,rand=seeded(338);
+  const n=96,rand=seeded(338);
   const profile=snow?[[1,0],[.82,.15],[.63,.32],[.51,.39],[.42,.5],[.33,.68],[.17,.75],[.083,.94],[0,1]]:
     mesa?[[1,0],[.88,.11],[.64,.29],[.59,.45],[.54,.48],[.53,.56],[.4,.62],[.38,.85],[.365,.87],[.35,.96],[.33,.985],[.28,1],[0,1]]:
     coast?[[1,0],[.91,.12],[.74,.19],[.68,.36],[.56,.39],[.5,.59],[.4,.63],[.33,.78],[.28,.81],[.2,.9],[.13,.94],[0,1]]:
-    [[1,0],[.92,.1],[.71,.25],[.68,.41],[.57,.46],[.55,.76],[.48,.78],[.38,.81],[.36,.915],[.29,.937],[.24,.95],[0,1]];
+    [[1,0],[.9,.14],[.79,.24],[.74,.33],[.61,.41],[.56,.5],[.51,.55],[.46,.69],[.37,.76],[.32,.81],[.23,.91],[0,1]];
   const geo=new T.PlaneGeometry(1,1,n,profile.length-1),v=geo.attributes.position,uv=geo.attributes.uv,colors=[];
   for(const [j,[radius,height]] of profile.entries()){
     for(let i=0;i<=n;i++){
       const a=i*2*Math.PI/n;
       const spine=.079*Math.sin(3*a)+.098*Math.cos(7*a)+.038*Math.cos(17*a)+.029*Math.sin(29*a);
       const shoulder=.32*Math.sin(a+.7)+.16*Math.sin(a*4+height*3)+.07*Math.cos(9*a+height);
-      const cut=radius*(1+spine+.048*rand())*(1+shoulder*height*.51);
+      const groove=.5+.5*Math.sin(11*a+1.4*Math.cos(a*4)+height*1.57);
+      const apron=mesa?Math.max(0,1-height*2.15):0;
+      const flute=mesa?.063*(groove-.5)+.23*apron*groove:
+        snow?.18*(groove-.5):.115*(groove-.5);
+      const cut=radius*(1+spine+.036*rand()+flute)*(1+shoulder*height*.51);
       const x=Math.sin(a)*cut,z=Math.cos(a)*cut;
-      const shear=snow?.34:mesa?.06:coast?.235:.135;
+      const shear=snow?.34:mesa?.06:coast?.32:.21;
       // Erosion follows the same drainage lines from summit to beach.
       // The shoulder drops away on one side, tilting the ledges into a fan.
-      const scour=mesa?.062*shoulder:(snow?.45:.66)*shoulder;
-      const y=height*(1+radius*(scour+spine*(mesa?.12:.84))+.033*rand());
+      const scour=mesa?.062*shoulder:(snow?.45:coast?.66:.36)*shoulder;
+      const bedding=coast?.083*Math.sin(3*a+height*6)+.041*Math.sin(9*a+height*4):
+        (mesa?.014:snow?.11:.084)*Math.sin(5*a+height*7);
+      const y=height*(1+radius*(scour+bedding+spine*(mesa?.12:coast?.84:.49))+.033*rand());
       const k=j*(n+1)+i;
       v.setXYZ(k,x+height*shear,y,z*(mesa?.77:1));
       uv.setXY(k,i/n*5+.11*height,1.42*height-.57*radius);
       const shade=(.91+rand()*.26+spine*.6)*(.8+.27*height);
-      colors.push(shade,shade,shade);
+      // The foot of a near-vertical face sits in the shadow of
+      // the rim above it. The irregular shoulder breaks the shade up.
+      const foot=coast?[2,4,6,8].includes(j):mesa?[2,6,8].includes(j):!snow&&[2,4,6,8].includes(j);
+      const light=foot?(coast?.44:.63)+.17*Math.sin(4*a+height*8):.86+.18*groove;
+      colors.push(shade*light,shade*(.16+.84*light),shade*(.42+.58*light));
     }
     const k=j*(n+1);
     v.copyAt(k+n,v,k);
@@ -187,7 +228,8 @@ function waterfalls(scene){
   return {drop,build};
 }
 
-export const templeSites=[[-140,-433],[700,-493],[93,-273]];
+// The third value points to the stone bank at the other end of the walk.
+export const templeSites=[[-140,-433,1],[700,-493,-1],[93,-273,0]];
 export function headlands({key,snow,track,batch,place,hw,LOWFX,scene},material,leaves){
   const mesa=key==='mesa',r=seeded(741);
   const rock=crag(mesa,snow,key==='cape');
@@ -197,12 +239,13 @@ export function headlands({key,snow,track,batch,place,hw,LOWFX,scene},material,l
   const line=mesa||snow?null:batch('wooded ledge',new T.PlaneGeometry(),{material:new T.MeshBasicMaterial({
     map:leaves,alphaTest:.38,side:T.DoubleSide
   })});
-  function massif(p,w,h,heading,falls){
+  function massif(p,w,h,heading,falls,depth){
     if(!track.farFromTrack(p.x,p.z,w*1.32+hw))return;
     // A wide saddle between asymmetric outcrops leaves a view to the next ridge.
-    const yaw=heading??r()*6,aspect=.57+r()*.43;
+    const yaw=heading??r()*6,aspect=depth??(.57+r()*.43);
     if(snow)h*=.69;
-    if(mesa)h*=.84+.18*Math.sin(p.x*.13+p.z*.09);
+    if(mesa)h*=.9+.19*Math.sin(p.x*.13+p.z*.09);
+    if(key==='lake')h*=.82;
     cliff(p,w,h,w*aspect,yaw);
     if(!mesa&&w>98){
       const spur=p.clone().addScaledVector(new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),w*.41);
@@ -210,8 +253,10 @@ export function headlands({key,snow,track,batch,place,hw,LOWFX,scene},material,l
     }
     if(mesa){
       const shelf=p.clone();shelf.y+=h*.014;
-      shelf.x+=w*.16;
-      cliff(shelf,w*.82,h*.44,w*.83,yaw+.64,0xe5a996);
+      // The talus fan below each cap widens across the valley floor.
+      const fan=.42+.28*Math.sin(p.x*.032+p.z*.12);
+      shelf.x+=w*.18;
+      cliff(shelf,w*.89,h*fan,w*.94,yaw+.64,0xf0c0a7);
     }
     if(!line)return;
     // Use actual ledge vertices so the trees sit on the broken rock profile.
@@ -231,40 +276,60 @@ export function headlands({key,snow,track,batch,place,hw,LOWFX,scene},material,l
     // third in the rock. Keep the sky visible between large clusters.
     for(let j=0;j<(LOWFX?55:119);j++){
       const col=Math.floor(trees()*(stride-1)),row=[1,2,4,6,7,9,10,10][j%8];
-      const size=(.032+trees()*.051)*Math.min(w,142)*(falls?1.52:1);
+      const size=(.032+trees()*.051)*Math.min(w,142)*(falls?1.18:key==='lake'?1.26:1);
       // Fill out the ledge along its contour. Avoid isolated balls
       // halfway up a precipice and keep the foot of the bank in shade.
-      const count=2+Math.floor(trees()*4);
+      const bank=key==='lake'&&w>86;
+      const count=2+Math.floor(trees()*4)+(bank?2:0);
+      if(bank){
+        // Exclude the open cliff, even if its texture happens to be
+        // green. Check the local rise against the tread of this ledge.
+        const a=sample(row-1,col),b=sample(row+1,col);
+        if(Math.abs(a.y-b.y)>1.04*Math.hypot(a.x-b.x,a.z-b.z))continue;
+      }
       for(let n=0;n<count;n++){
         const k=size*(.52+trees()*.55),along=col+n*.59;
         const u=sample(row,along);
-        u.y+=k*.09;
-        const tint=new T.Color(0xd4eba9).multiplyScalar((.55+row*.053)*(.48+trees()*.86));
+        u.y+=k*(bank?.015:.09);
+        const tint=new T.Color(bank?0xacbf8c:0xd4eba9).multiplyScalar((.55+row*.053)*(.48+trees()*.86));
         const a=trees()*Math.PI;
-        line(u,k*1.67,k,1,a,tint);
+        line(u,k*(bank?2.28:1.67),k,1,a,tint);
         if(!LOWFX&&n===0)line(u,k*1.41,k*.86,1,a+Math.PI/2,tint);
       }
     }
   }
-  if(key==='blossom')for(const [x,z] of templeSites)massif(new T.Vector3(x,-5,z),47,27);
+  if(key==='blossom')for(const [x,z,side] of templeSites){
+    massif(new T.Vector3(x,-5,z),47,27);
+    if(side)massif(new T.Vector3(x+side*64,-6,z),31,23);
+  }
   if(key==='cape'){
     massif(new T.Vector3(-105,-8,-246),72,79,-.5,[[.91,2.2]]);
     massif(new T.Vector3(-89,-7,-412),65,91,-.75,[[.63,2.4],[.87,.94]]);
-    massif(new T.Vector3(39,-9,-583),68,46,1.37);
-    massif(new T.Vector3(-22,-8,-603),58,63,.1,[[.43,2.4]]);
+    massif(new T.Vector3(62,-9,-570),78,46,1.7);
+    // The landward end of the lookout walkway terminates in this
+    // face. Keep the falls just to the left of its approach.
+    massif(new T.Vector3(-4,-10,-578),86,94,.57,[[.13,2.49],[.28,.93]],.84);
+    massif(new T.Vector3(21,-9,-601),73,40,-.35,null,.67);
     // A headland on the return side of the bay, seen through the
     // second series of bends. Keep the low seaward shoulder open.
-    massif(new T.Vector3(534,-11,-106),76,67,.87,[[1.73,2.71],[1.98,1.12]]);
-    massif(new T.Vector3(532,-14,-206),71,49,1.5);
-    massif(new T.Vector3(544,-8,31),68,52,-.66);
+    massif(new T.Vector3(534,-11,-106),87,66,1.24,[[1.73,2.71],[1.98,1.12]],.69);
+    massif(new T.Vector3(532,-14,-206),71,49,1.5,null,.58);
+    massif(new T.Vector3(558,-10,-57),66,38,.68,null,.54);
+    massif(new T.Vector3(511,-10,-24),84,43,-1.36,null,.52);
+  }
+  // The return runs past a narrow chimney with a long foot on its
+  // left. Lower and stretch the plateau behind it across the saddle.
+  if(mesa){
+    massif(new T.Vector3(314,-8,48),96,62,1.32,null,.69);
+    massif(new T.Vector3(289,-9,57),84,87,.66,null,.78);
   }
   // Anchor the first reveal to the actual exit of each start straight.
   const anchors={
     lake:[[-420,-223,147,99],[-260,470,180,101],[-12,603,260,117],[-538,243,197,108]],
-    cape:[[-162,-344,100,102],[-52,-703,139,91],[-227,-515,137,129],[371,-886,215,74]],
+    cape:[[-162,-344,100,102],[-52,-703,139,91],[-227,-515,137,129],[371,-886,153,43]],
     blossom:[[135,-365,78,55],[-376,-697,183,116]],
-    forest:[[-58,-503,188,119],[353,-710,158,113]],
-    mesa:[[522,-135,37,42],[516,-68,55,51],[254,-558,126,98],[55,-475,98,81],[90,-673,192,116],[-101,-453,121,69],[412,-742,219,164]],
+    forest:[[-58,-503,188,119],[353,-710,158,113],[437,-561,98,93],[554,-486,80,74],[496,-580,118,82]],
+    mesa:[[522,-135,35,77],[516,-68,55,36],[507,-111,37,49],[254,-558,126,98],[55,-475,98,81],[90,-673,192,116],[-101,-453,121,69],[412,-742,219,164]],
     alpine:[[245,-723,247,284],[70,-1129,245,384],[-916,-498,265,355]]
   };
   for(const [x,z,w,h] of anchors[key])massif(new T.Vector3(x,-13,z),w,h);

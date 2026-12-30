@@ -3,11 +3,24 @@ import * as T from 'three';
 
 // Occlusion under each chassis in road space. The road itself receives
 // the light falloff, so the shadow follows crests and never floats over a kerb.
-export function surfaceLight(material,{urban,key,gravel,snow,LOWFX,ais=[]}){
+export function surfaceLight(material,{urban,key,gravel,snow,LOWFX,ais=[],streetLights}){
   const poses=Array.from({length:8},()=>new T.Vector4());
   const sizes=poses.map(()=>new T.Vector3());
   const count={value:0};
-  function update(driver){
+  // Nearest real lamp heads, in track order, on either side of the
+  // junction at station zero. No extra light passes or screen textures.
+  const lamps=Array.from({length:urban?6:0},()=>new T.Vector4());
+  const lampCount={value:0};
+  function update(driver,subject){
+    if(urban&&streetLights.length){
+      const station=subject?.idx??0;
+      const i=streetLights.findIndex(l=>l.idx>=station);
+      const n=streetLights.length;
+      lampCount.value=Math.min(lamps.length,n);
+      for(let j=0;j<lampCount.value;j++){
+        lamps[j].copy(streetLights[((i<0?0:i)+j+n-1)%n].point);
+      }
+    }
     count.value=0;
     function add(car){
       if(!car?.group?.visible||count.value===poses.length)return;
@@ -35,18 +48,36 @@ export function surfaceLight(material,{urban,key,gravel,snow,LOWFX,ais=[]}){
     float weight=${gravel?'1.':'1.-smoothstep(.22,.6,diffuseColor.g)'};
     float swept=1.+clamp(grain,-.39,.56)*(.81+shoulder*.59)-${gravel?'.19':'.079'}*wear;
     diffuseColor.rgb*=mix(1.,swept,weight);
+    ${gravel&&!snow?`
+      float loose=smoothstep(.76,.95,verge+.29*(stone-bed));
+      float gravelBed=texture2D(aggregate,laneUV*vec2(3.74,3.15)).r;
+      diffuseColor.rgb*=mix(1.,clamp(.51+2.51*gravelBed,.56,1.66),loose);
+    `:''}
     diffuseColor.rgb*=mix(vec3(1.),${gravel?'vec3(.74,.71,.76)':'vec3(.82,.85,.92)'},shoulder*weight);
   `;
   const reflection=urban?`
-    float edge=abs(vMapUv.x-.5)*2.;
-    float pool=fract(vMapUv.y*.713);
+    vec3 eyeRay=roadPoint-cameraPosition;
+    float dist=max(.1,length(eyeRay.xz));
+    vec2 axis=eyeRay.xz/dist;
     float ripple=0.;
     #ifdef USE_NORMALMAP
       ripple=texture2D(normalMap,vNormalMapUv).r-.5;
     #endif
-    float streak=exp(-abs(edge-.76+ripple*.31)*22.)*smoothstep(.06,.83,pool)*(1.-smoothstep(.81,1.,pool));
-    vec3 hue=mix(vec3(.05,.53,.97),vec3(.97,.08,.53),step(.49,fract(vMapUv.y*.3565)));
-    outgoingLight+=hue*(.09*smoothstep(.68,.97,edge)+streak)*${key==='neon'?'.33':'.024'};`:'';
+    for(int j=0;j<6;j++){
+      if(j>=lampCount)break;
+      vec3 ray=lamps[j].xyz-roadPoint;
+      float forward=dot(ray.xz,axis);
+      if(forward<0.||forward>56.)continue;
+      float offset=dot(ray.xz,vec2(-axis.y,axis.x));
+      float width=.51+.043*forward;
+      float lateral=(offset+(2.1+.18*forward)*ripple)/width;
+      // A rough reflection broadens along the line of sight. Its
+      // centre is where the reflected eye ray reaches the fixture.
+      float slope=(dist*ray.y+forward*eyeRay.y)/(.84+dist*.61+forward*.64);
+      float lobe=1./(1.+lateral*lateral+slope*slope);
+      vec3 hue=${key==='neon'?'mix(vec3(.058,.48,1.),vec3(1.,.035,.37),lamps[j].w)':'vec3(1.,.58,.29)'};
+      outgoingLight+=hue*lobe*lobe*(1.-smoothstep(26.,56.,forward))*${key==='neon'?'.37':'.13'};
+    }`:'';
   material.customProgramCacheKey=()=> 'extreme-surface-'+key+'-'+LOWFX;
   material.onBeforeCompile=shader=>{
     if(!LOWFX){
@@ -58,6 +89,11 @@ export function surfaceLight(material,{urban,key,gravel,snow,LOWFX,ais=[]}){
           roughnessFactor=clamp(roughnessFactor+.14*grain-.052*wear+.09*shoulder,.58,1.);
         `);
     }
+    if(urban){
+      shader.uniforms.lamps={value:lamps};
+      shader.uniforms.lampCount=lampCount;
+      shader.fragmentShader='uniform vec4 lamps[6];uniform int lampCount;\n'+shader.fragmentShader;
+    }
     Object.assign(shader.uniforms,{bodyPose:{value:poses},bodySize:{value:sizes},bodyCount:count});
     shader.vertexShader='varying vec3 roadPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nroadPoint=position;');
@@ -67,7 +103,7 @@ export function surfaceLight(material,{urban,key,gravel,snow,LOWFX,ais=[]}){
       uniform int bodyCount;
       varying vec3 roadPoint;
     `+shader.fragmentShader.replace('#include <opaque_fragment>',`
-      ${urban?"outgoingLight-=reflectedLight.directSpecular*.73;":""}
+      outgoingLight-=reflectedLight.directSpecular*.72;
       ${reflection}
       float contact=0.;
       for(int i=0;i<8;i++){

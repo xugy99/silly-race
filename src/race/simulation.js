@@ -1,3 +1,4 @@
+import {F1_YOKE_LOCK_RAD} from '../vehicles/steering-grip.mjs';
 import {arcade,cartoon} from '../edition.mjs';
 import {balancedTarget,activeDriveProfile} from './arcade-balance.mjs';
 import * as THREE from 'three';
@@ -249,7 +250,7 @@ export function createSimulation({
     car.setBrakeLights(t.input.brake>.05 || t.input.handbrake>.05);
     const steer=clamp(t.assists.effectiveSteerDeg/(rallyAlignment?34:22),-1,1);
     if(car.kind==='polo'||car.kind==='skoda')updateShift(displayShift,player.gear,dt);
-    const wheelAngle=roadCar?-t.assists.effectiveSteerDeg*Math.PI/180*roadPreset.steering.ratio:-1.65*steer;
+    const wheelAngle=roadCar?-t.assists.effectiveSteerDeg*Math.PI/180*roadPreset.steering.ratio:-F1_YOKE_LOCK_RAD*steer;
     car.turnWheel(wheelAngle,displayShift.shift,t.input.handbrake>0,dt,t.drivetrain);
     car.paintInstruments?.(t.chassis.speedMps,player.rev,player.gear,mapPts,player.idx,gravel?nextNote(track,player.s):null,t.drivetrain.rpm);
   }
@@ -562,7 +563,7 @@ export function createSimulation({
     }
     const gear=P.speed<-.5?-1:gearFor(playerV,P.speed);
     updateShift(P,gear,dt);
-    P.car.turnWheel(mclaren?-1.9*Math.tanh(steerAngle*4):-wheelInput*1.65,P.shift,handbrake,dt,{gear});
+    P.car.turnWheel(mclaren?-1.9*Math.tanh(steerAngle*4):-wheelInput*F1_YOKE_LOCK_RAD,P.shift,handbrake,dt,{gear});
     P.car.pedal?.(P.speed,dt,wheelInput,P.yaw+P.drift,P.motion.air,P.shift);
     P.car.pig?.pose(wheelInput,P.motion.load);
     const body=P.car.chassis.rotation;

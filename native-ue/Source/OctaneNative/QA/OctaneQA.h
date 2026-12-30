@@ -19,7 +19,7 @@ double DriveStart=0,LastFrame=0;int32 DriveShot=0;
     struct FAct {FString Name;double After;TFunction<void()> Stage,Start;};
     TArray<FAct> Acts;int32 Phase=0;double Began=0,Stage=.155;bool bRehearsal=true;
     void PlanItems();void TickItems();void TickFilm();
-    void PlanStills();void PlanCar();void PlanTour();void PlanCamera();void PlanControls();void PlanSetup();void PlanPauseGraphics();
+    void PlanStills();void PlanCar();void PlanTour();void PlanCamera();void PlanControls();void PlanCockpitGrip();void PlanSetup();void PlanPauseGraphics();
     void Next();
     void TickDrive();
     void TickGarage();

@@ -2,9 +2,9 @@
 
 | Address | What opens |
 | --- | --- |
-| [Cartoon](../index.html?edition=cartoon) | The default garage. Nine racers, Fun mode, Arcade handling, clear daytime, up to eight cars and optional items. |
-| [Simulation](../index.html?edition=simulation) | The real-car garage and opening movie. Add `demo=0` to go directly to setup. |
-| [Modern](../index.html?edition=modern) | Extreme Circuit. Six original racers, live car and circuit setup, Fun handling and optional items. |
+| [Cartoon](https://xugy99.github.io/silly-race/?edition=cartoon) | The default garage. Nine racers, Fun mode, Arcade handling, clear daytime, up to eight cars and optional items. |
+| [Simulation](https://xugy99.github.io/silly-race/?edition=simulation) | The real-car garage and opening movie. Add `demo=0` to go directly to setup. |
+| [Modern](https://xugy99.github.io/silly-race/?edition=modern) | Extreme Circuit. Six original racers, live car and circuit setup, Fun handling and optional items. |
 
 Unknown editions open Cartoon. **Use `edition` to pick a game and `mode` to pick a driving mode.**
 For example, [Simulation with McLaren in Simulation mode](../index.html?edition=simulation&car=mclaren&mode=simulation&demo=0)
@@ -19,7 +19,7 @@ The garage and reconnect token are saved separately for each edition.
 
 ## Modern options
 
-Start the local server and open [Extreme Circuit](http://127.0.0.1:8123/?edition=modern).
+Open [Extreme Circuit](https://xugy99.github.io/silly-race/?edition=modern) on GitHub Pages. For local development use the server printed by `make web` with `?edition=modern`.
 The defaults are Flame Tiger, Lakeside GP, chase camera, six cars, three laps,
 Normal difficulty and items on. Use `grid=1` through `grid=6` in local races.
 Use `car=comet`, `manta`, `rose`, `ember`, `abyss` or `star`. Other car IDs fall back

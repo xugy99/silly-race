@@ -183,6 +183,7 @@ EOctaneVehicleLoad FOctaneVehicleResources::Prepare(AActor& Owner,int32 Index,bo
     if(!bCockpit||Exterior==EOctaneVehicleLoad::Failed)return Exterior;
     TArray<FString> Inside{Entry.Rig.Cockpit,Entry.Rig.SteeringWheel};
     for(const auto& Needle:Entry.Rig.Needles)Inside.Add(Needle.Mesh);
+    for(const auto& Part:Entry.Rig.DriverParts)Inside.Add(Part.Mesh);
     const auto Interior=Entry.Interior.Poll(Owner,Inside,true);
     if(Interior==EOctaneVehicleLoad::Failed)return Interior;
     return Exterior==EOctaneVehicleLoad::Ready&&Interior==EOctaneVehicleLoad::Ready?EOctaneVehicleLoad::Ready:EOctaneVehicleLoad::Loading;

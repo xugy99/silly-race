@@ -24,7 +24,7 @@ View recovers the car at its current road position without restarting. In browse
 ## Modern setup
 
 Choose a car with Left / Right or the D-pad. Change circuit with Q / E or LB / RB.
-Drag the car to rotate the live view. Use Up / Down for event settings and
+Press L or View to toggle the full nine-circuit list. Drag the car to rotate the live view. Use Up / Down for event settings and
 Left / Right to change the selected value. Press B to leave a focused event
 control. P or Y opens Settings. O or X opens Online. Esc or B goes back to
 the title. Enter or A starts a race from car selection. Menu starts directly

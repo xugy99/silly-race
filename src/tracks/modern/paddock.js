@@ -9,6 +9,7 @@ export function paddock({scene,batch,place,track,hw},banner){
   const box=batch('pit garage',new T.BoxGeometry(),{shadow:true});
   const lamp=batch('pit strip lights',new T.BoxGeometry(),{material:new T.MeshBasicMaterial()});
   const round=batch('pit crew',new T.SphereGeometry(1,10,7),{shadow:true});
+  const sleeve=batch('pit crew limbs',new T.CylinderGeometry(.076,.103,1,8).rotateZ(-.64),{shadow:true});
   const tire=batch('pit slicks',new T.CylinderGeometry(1,1,1,24).rotateX(Math.PI/2),{shadow:true});
   const screen=canvasTexture(256,128,(c,w,h)=>{
     c.fillStyle='#0c2043';c.fillRect(0,0,w,h);
@@ -85,17 +86,29 @@ export function paddock({scene,batch,place,track,hw},banner){
     }
     if(bay%2===0)continue;
     for(const z of [-2.62,2.4]){
-      const x=-.28;
+      // One mechanic leans over the tyre trolley. The other is
+      // checking the timing screens. Keep feet on the apron and
+      // helmets above the shoulder seams.
+      const lean=z<0,x=lean?-.53:-.37,hip=lean?.76:.91;
+      const chest=x+(lean?.15:.044),head=chest+(lean?.14:.052);
+      const turn=lean?a-.61:a+.88;
       for(const side of [-1,1]){
-        round(pos(x,.45,z+side*.115),.118,.51,.107,a,black);
-        round(pos(x-.078,1.21,z+side*.222),.12,.295,.086,a,frame);
-        round(pos(x-.18,1.06,z+side*.22),.19,.078,.071,a,black);
-        round(pos(x-.32,1.09,z+side*.22),.08,.065,.071,a,red);
+        const leg=z+side*.132,knee=x+(lean?.084:.026);
+        round(pos(x+.061,.074,leg),.185,.079,.096,a,black);
+        round(pos(knee,.27,leg),.112,.23,.096,a,0x182237);
+        round(pos(x+.024,(hip+.43)/2,leg),.124,(hip-.27)/2,.11,a,0x22314b);
+        round(pos(chest+.034,hip+.26,z+side*.22),.108,.208,.092,a,frame);
+        const reach=lean?.13:.21,hand=hip+(lean?.02:.18);
+        sleeve(pos(chest+.11,hand+.08,z+side*.216),reach/.597,.24,.85,a+Math.PI,black);
+        round(pos(chest+.11+reach*.5,hand,z+side*.216),.093,.074,.073,a,red);
       }
-      round(pos(x,1.14,z),.184,.41,.25,a,0x192940);
-      round(pos(x,1.29,z),.197,.105,.26,a,red);
-      round(pos(x,1.68,z),.18,.21,.18,a,0xe6edf8);
-      round(pos(x-.06,1.68,z),.165,.094,.18,a,black);
+      round(pos(x,hip,z),.164,.155,.23,a,black);
+      round(pos(chest,hip+.258,z),.181,.351,.254,turn,0x243045);
+      round(pos(chest,hip+.365,z),.19,.072,.287,turn,red);
+      round(pos(chest,hip+.523,z),.149,.105,.148,turn,black);
+      round(pos(head,hip+.679,z),.184,.202,.176,turn,0xe6edf8);
+      round(pos(head,hip+.76,z),.175,.052,.172,turn,red);
+      round(pos(head+.077,hip+.678,z+(lean?.07:-.062)),.16,.094,.161,turn,black);
     }
   }
 }

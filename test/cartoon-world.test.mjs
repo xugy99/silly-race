@@ -129,6 +129,28 @@ for(const [courseKey,course] of Object.entries(COURSES)){
       const roadMaterial=scene.getObjectByName('racing-surface').material;
       if(LOWFX)assert.equal(roadMaterial.normalMap,null);
       else assert.equal(roadMaterial.normalMap.colorSpace,T.NoColorSpace);
+      // Stone, dirt and rail contact use lateral metres, while the
+      // ground texture repeats in world space. Check the two verges
+      // against the actual ribbon, including the final seam.
+      if(!course.snow){
+        const strips=scene.children.filter(m=>m.geometry?.attributes.vergeWidth);
+        // Low FX omits the ground texture and the extra attribute.
+        assert.equal(strips.length,LOWFX?0:2);
+        for(const {geometry} of strips){
+          const {position,vergeWidth}=geometry.attributes;
+          const stride=position.count/(track.N+1);
+          const point=new T.Vector3(),origin=new T.Vector3();
+          for(const row of [0,Math.floor(track.N/2),track.N]){
+            const start=row*stride;
+            origin.fromBufferAttribute(position,start);
+            for(let j=0;j<stride;j++){
+              point.fromBufferAttribute(position,start+j).sub(origin);
+              const distance=Math.hypot(point.x,point.z);
+              assert.ok(Math.abs(distance-vergeWidth.getX(start+j))<.001);
+            }
+          }
+        }
+      }
       const sky=scene.getObjectByName('sky').material.map.image;
       for(let k=0;k<sky.data.length;k+=4){
         if(!sky.data[k+2]||sky.data[k+3]!==255)assert.fail('Invalid sky texel '+k/4);
@@ -161,6 +183,19 @@ for(const [courseKey,course] of Object.entries(COURSES)){
       if(courseKey==='cape'){
         assert.ok(scene.getObjectByName('palm fronds')?.count);
         assert.ok(scene.getObjectByName('gallery struts')?.count);
+        // Check both heights against the real arch, roofs and trees.
+        // Use the centre of the first turn's glass gallery as the target.
+        const i=track.sToIdx(351),gallery=new T.Vector3(62,51,-570);
+        const blockers=scene.children.filter(m=>['trunks','palm fronds','terrace roof',
+          'split ribs','cape split','grandstand structure','eroded shelves'].includes(m.name));
+        scene.updateMatrixWorld(true);
+        for(const [back,height] of [[0,1.1],[5.8,1.94]]){
+          const eye=track.pos[i].clone().addScaledVector(track.tan[i],-back);
+          eye.y+=height;
+          const ray=new T.Raycaster(eye,gallery.clone().sub(eye).normalize(),0,eye.distanceTo(gallery));
+          const hits=ray.intersectObjects(blockers,false);
+          assert.equal(hits[0]?.object.name,undefined,'Blocked gallery at height '+height);
+        }
         const falls=scene.getObjectByName('limestone falls');
         assert.ok(falls.geometry.index.count>0);
         const map=falls.material.map;
@@ -174,15 +209,23 @@ for(const [courseKey,course] of Object.entries(COURSES)){
         if(courseKey==='neon')assert.ok(scene.getObjectByName('bridge truss')?.count);
       }
       if(courseKey==='orbit'){
+        const receivers=scene.children.filter(o=>o.name==='telemetry dishes');
+        assert.ok(receivers.reduce((n,o)=>n+o.count,0)>=3);
+        for(const {geometry} of receivers){
+          geometry.computeBoundingBox();
+          assert.ok(Number.isFinite(geometry.boundingBox.max.y)&&geometry.boundingBox.max.y>.8);
+        }
         // Check horizontal and vertical approach angles, not occlusion or final pixels.
         const tips=[],matrix=new T.Matrix4();
         for(const mesh of scene.children)if(mesh.name==='launch fairings'){
           for(let j=0;j<mesh.count;j++){
             mesh.getMatrixAt(j,matrix);
-            tips.push(new T.Vector3().setFromMatrixPosition(matrix));
+            // Exclude boosters. Check the nose, not the midpoint of
+            // the shell, so a cropped vehicle cannot pass this gate.
+            if(matrix.elements[5]>=42)tips.push(new T.Vector3(0,.5,0).applyMatrix4(matrix));
           }
         }
-        for(const s of [469,1760]){
+        for(const s of [52,469,1760]){
           const i=track.sToIdx(s);
           assert.ok(tips.some(p=>{
             const delta=p.clone().sub(track.pos[i]),ahead=delta.dot(track.tan[i]);
@@ -197,6 +240,19 @@ for(const [courseKey,course] of Object.entries(COURSES)){
       const car={v:{length:4,width:2},group:new T.Group()};
       car.group.position.set(7,2,13);
       world.frame({pos:track.pos[0],idx:0},{car},0,new T.PerspectiveCamera());
+      if(courseKey==='city'||courseKey==='neon'){
+        assert.equal(shader.uniforms.lampCount.value,6);
+        const positions=()=>shader.uniforms.lamps.value.map(v=>v.toArray());
+        const grid=positions();
+        assert.ok(grid.flat().every(Number.isFinite));
+        assert.equal(grid.some(p=>p[3]===1),courseKey==='neon');
+        const idx=track.sToIdx(420);
+        const frame=i=>world.frame({pos:track.pos[i],idx:i},{car},0,new T.PerspectiveCamera());
+        frame(idx);
+        assert.notDeepEqual(positions(),grid);
+        frame(0);
+        assert.deepEqual(positions(),grid);
+      }else assert.equal(shader.uniforms.lamps,undefined);
       assert.equal(shader.uniforms.bodyCount.value,1);
       assert.deepEqual(shader.uniforms.bodySize.value[0].toArray(),[1,2,2]);
       assert.deepEqual(shader.uniforms.bodyPose.value[0].toArray(),[7,13,1,0]);

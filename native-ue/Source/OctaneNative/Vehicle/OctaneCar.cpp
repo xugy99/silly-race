@@ -1,4 +1,5 @@
 #include "OctaneCar.h"
+#include "CockpitGrip.h"
 #include "Render/OctaneMirrors.h"
 #include "Render/MenuFrame.h"
 #include "Core/OctaneSettings.h"
@@ -51,6 +52,7 @@ AOctaneCar::AOctaneCar(){
     const auto MakePart=[this](const FName Name,USceneComponent* Parent){auto* Part=CreateDefaultSubobject<UStaticMeshComponent>(Name);Part->SetupAttachment(Parent);Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);Part->SetForcedLodModel(1);return Part;}; // full detail: small parts such as wheels and needles would drop to a far level even close up
     Body=MakePart(TEXT("Body"),CarRoot);CockpitTrim=MakePart(TEXT("CockpitTrim"),CarRoot);SteeringWheel=MakePart(TEXT("SteeringWheel"),CarRoot);
     SteeringWheel->SetRelativeLocation(FVector(81,0,79.6));
+    for(int32 i=0;i<4;++i)DriverParts.Add(MakePart(FName(*FString::Printf(TEXT("DriverPart%d"),i)),CarRoot));
     RoadContact=CreateDefaultSubobject<UDecalComponent>(TEXT("RoadContact"));
     RoadContact->SetupAttachment(CarRoot);RoadContact->SetRelativeRotation(FRotator(-90,0,0));
     RoadContact->SetVisibility(false);
@@ -120,12 +122,14 @@ bool AOctaneCar::ApplyRig(int32 Index,const FCarRig& Next,bool bCockpit,TFunctio
     const auto Load=[&](const FString& Path){if(Path.IsEmpty()||Parts.Contains(Path))return true;auto* Mesh=Resolve(Path);if(!Mesh)return false;Parts.Add(Path,Mesh);return true;};
     if(Next.Body.IsEmpty()||!Load(Next.Body))return false;
     for(const auto& Wheel:Next.Wheels)if(!Load(Wheel.Mesh))return false;
-    if(bCockpit){if(!Load(Next.Cockpit)||!Load(Next.SteeringWheel))return false;for(const auto& Needle:Next.Needles)if(!Load(Needle.Mesh))return false;}
+    if(bCockpit){if(!Load(Next.Cockpit)||!Load(Next.SteeringWheel))return false;for(const auto& Needle:Next.Needles)if(!Load(Needle.Mesh))return false;for(const auto& Part:Next.DriverParts)if(!Load(Part.Mesh))return false;}
     const auto Find=[&](const FString& Path){return Parts.FindRef(Path);};
     UStaticMesh* Shell=Find(Next.Body);
     if(auto* Mirrors=FindComponentByClass<UOctaneMirrors>())Mirrors->ResetBinding();
     const bool bDifferent=CarIndex!=Index;Rig=Next;CarIndex=Index;bHasCockpit=bCockpit;if(bDifferent){BestTrace.Reset();CurrentPaint=INDEX_NONE;}Body->EmptyOverrideMaterials();Body->SetStaticMesh(Shell);CockpitTrim->SetStaticMesh(bCockpit?Find(Rig.Cockpit):nullptr);SteeringWheel->SetStaticMesh(bCockpit?Find(Rig.SteeringWheel):nullptr);
     SteeringWheel->SetRelativeLocation(Rig.SteeringWheelAt);
+    LastDriverWheel=0.;DriverLift[0]=DriverLift[1]=0.;
+    for(int32 i=0;i<DriverParts.Num();++i)DriverParts[i]->SetStaticMesh(bCockpit&&Rig.DriverParts.IsValidIndex(i)?Find(Rig.DriverParts[i].Mesh):nullptr);
     for(int32 i=0;i<Wheels.Num();++i){Wheels[i]->SetStaticMesh(Rig.Wheels.IsValidIndex(i)?Find(Rig.Wheels[i].Mesh):nullptr);if(Rig.Wheels.IsValidIndex(i))Uprights[i]->SetRelativeLocation(Rig.Wheels[i].At);}
     if(Rig.Readouts.Num()>MaxReadouts||Rig.Needles.Num()>MaxNeedles)UE_LOG(LogTemp,Warning,TEXT("Car %d has more dash instruments than can be drawn"),Index);
     for(int32 i=0;i<FMath::Min(MaxReadouts,Rig.Readouts.Num());++i){const auto& r=Rig.Readouts[i];Readouts[i]->AttachToComponent(r.bOnWheel?static_cast<USceneComponent*>(SteeringWheel):CarRoot.Get(),FAttachmentTransformRules::KeepRelativeTransform);Readouts[i]->SetRelativeLocationAndRotation(r.At,FRotator(r.Pitch,180+r.Yaw,0));Readouts[i]->SetWorldSize(r.Size);}
@@ -180,10 +184,13 @@ void AOctaneCar::SetCamera(EOctaneCamera Camera){
     CockpitTrim->SetVisibility(bDetail);SteeringWheel->SetVisibility(bInside);WheelDisplay->SetVisibility(bInside&&Rig.bWheelDisplay);
     for(int32 i=0;i<MaxReadouts;++i)Readouts[i]->SetVisibility(bInside&&Rig.Readouts.IsValidIndex(i));
     for(auto& Needle:Needles)Needle->SetVisibility(bInside);
+    for(auto& Part:DriverParts)Part->SetVisibility(bInside&&Part->GetStaticMesh()!=nullptr);
     if(bInside&&GetWorld()){NumbersDrawn=-1;DrawInstruments();}
     for(int32 i=0;i<OriginalMaterials.Num();++i){
         UMaterialInterface* Material=OriginalMaterials[i];if(!Material)continue;const FString Name=Material->GetBaseMaterial()->GetName();
-        if(Rig.HiddenInCockpit.Contains(Name))Body->SetMaterial(i,bDetail?HiddenExterior.Get():Material);
+        // Exterior-only steering pieces must disappear even on rally cars
+        // whose cabin shares the Body mesh and has no separate CockpitTrim.
+        if(Rig.HiddenInCockpit.Contains(Name))Body->SetMaterial(i,bInside&&HiddenExterior?HiddenExterior.Get():Material);
     }
     if(Mirrors)Mirrors->Refresh();
 }
@@ -496,7 +503,52 @@ void AOctaneCar::DrawRig(double Alpha){
     const double Steer=bFun?Me.WheelAngle:(Sim.Tyres[0].Steer+Sim.Tyres[1].Steer)*.5;Lamps.Set(Me.Braking,Night,bLightsOn);
     // From the driver's seat the body must stay fixed to the cockpit parts.
     Body->SetRelativeTransform(bFun&&View!=EOctaneCamera::Cockpit?OctaneRig::LeanOf(Me,Rig.Size.Z):FTransform::Identity);
-    SteeringWheel->SetRelativeRotation(FQuat(FRotator(Rig.SteeringWheelTilt,0,0))*FQuat(FRotator(0,0,FMath::RadiansToDegrees(Steer)*Rig.SteeringWheelRatio)));
+    double WheelDegrees=FMath::RadiansToDegrees(Steer)*Rig.SteeringWheelRatio;
+    const auto Kind=Race::KindOf(TCHAR_TO_UTF8(OctaneCatalog::Cars()[CarIndex].Key));
+    if(Kind==Race::Kind::Comet||Kind==Race::Kind::Manta||Kind==Race::Kind::Duck)
+        WheelDegrees=OctaneCockpit::FormulaAngle(Steer,.45);
+    else if(Kind==Race::Kind::F1||(Kind==Race::Kind::McLaren&&bFun))
+        WheelDegrees=OctaneCockpit::FormulaAngle(Steer,.31);
+    else if(Kind==Race::Kind::McLaren)
+        WheelDegrees=FMath::Clamp(WheelDegrees,-OctaneCockpit::FormulaLockDegrees,OctaneCockpit::FormulaLockDegrees);
+    const FQuat Tilt(FRotator(Rig.SteeringWheelTilt,0,0));
+    SteeringWheel->SetRelativeRotation(Tilt*FQuat(FRotator(0,0,WheelDegrees)));
+    // Drive the hand and forearm independently in the car frame. A long
+    // steering lock is never applied rigidly to a shoulder.
+    const bool bTurning=bRunning&&FMath::Abs(WheelDegrees-LastDriverWheel)>.005;
+    const double Dt=GetWorld()?GetWorld()->GetDeltaSeconds():0.;
+    for(int32 side=0;side<2;++side){
+        const double Target=bTurning?OctaneCockpit::Grip(WheelDegrees,side?1:-1,Rig.bDriverRegrip).Release:0.;
+        DriverLift[side]=bRunning?FMath::FInterpConstantTo(DriverLift[side],Target,Dt,14.):0.;
+    }
+    // When steering turns quickly between strokes, never lift the next
+    // hand while its counterpart is still in the air due to settling.
+    if(DriverLift[0]>.0001&&DriverLift[1]>.0001){
+        const auto Left=OctaneCockpit::Grip(WheelDegrees,-1,Rig.bDriverRegrip);
+        DriverLift[Left.Release>0.?1:0]=0.;
+    }
+    LastDriverWheel=WheelDegrees;
+    if(View==EOctaneCamera::Cockpit)for(int32 i=0;i<DriverParts.Num()&&i<Rig.DriverParts.Num();++i){
+        const auto& Part=Rig.DriverParts[i];const auto Grip=OctaneCockpit::Grip(WheelDegrees,Part.Side,Rig.bDriverRegrip);
+        const FQuat Turn=Tilt*FQuat(FRotator(0,0,Grip.Angle))*Tilt.Inverse();
+        const FVector Lift=Tilt.RotateVector(FVector(-DriverLift[Part.Side>0?1:0]*4.,0,0));
+        const FVector Center=Rig.SteeringWheelAt;
+        const auto Follow=[&](const FVector& P){return Center+Turn.RotateVector(P-Center)+Lift;};
+        const FTransform Base=Part.bWheelSpace?FTransform(Tilt,Center):FTransform::Identity;
+        if(Part.Kind==TEXT("Hand"))DriverParts[i]->SetRelativeTransform(FTransform(Turn*Base.GetRotation(),Follow(Base.GetLocation())));
+        else{
+            // This wrist is authored/measured from the sleeve's actual opening.
+            // Apply the SAME rotation as the hand to that shared neutral
+            // contact point, preserving its neutral overlap with the cuff.
+            const FVector Rest=Part.Wrist-Part.Shoulder,Target=Follow(Part.Wrist)-Part.Shoulder;
+            const double S=Rest.Size()>1.e-4?Target.Size()/Rest.Size():1.;
+            const FQuat Bend=FQuat::FindBetweenVectors(Rest,Target);
+            if(Part.bLongitudinal){
+                const FQuat RestFrame=FRotationMatrix::MakeFromXZ(Rest,FVector::UpVector).ToQuat();
+                DriverParts[i]->SetRelativeTransform(FTransform(Bend*RestFrame,Part.Shoulder,FVector(S,1.,1.)));
+            }else DriverParts[i]->SetRelativeTransform(FTransform(Bend*Base.GetRotation(),Part.Shoulder+Bend.RotateVector((Base.GetLocation()-Part.Shoulder)*S),FVector(S)));
+        }
+    }
     if(View==EOctaneCamera::Cockpit)DrawInstruments();
     if(bFun){for(int32 i=0;i<FMath::Min(Wheels.Num(),Rig.Wheels.Num());++i)OctaneRig::PlaceWheel(*Uprights[i],*Wheels[i],Rig.Wheels[i],Me);return;}
     const FTransform Pose(Current.Rotation,Current.Location);

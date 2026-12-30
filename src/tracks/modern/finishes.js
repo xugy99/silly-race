@@ -61,16 +61,30 @@ function panels(key){
 
 // These panels contain interior lighting. Add the sky reflected towards
 // the viewer while retaining the drawn window grids and occupied floors.
-function glazing(mat,key){
+function glazing(mat,key,tower){
   const dusk=key==='neon'||key==='city';
-  mat.customProgramCacheKey=()=> 'glazing-'+key;
+  mat.customProgramCacheKey=()=> 'glazing-'+key+'-'+tower;
   mat.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 glassNormal,glassEye;\n'+shader.vertexShader
       .replace('#include <project_vertex>',`
         #include <project_vertex>
         glassNormal=normalMatrix*mat3(instanceMatrix)*normal;
         glassEye=-mvPosition.xyz;
+        ${tower?`
+          // Keep a floor about 3 m tall on both a high rise and a low
+          // podium. Shift the occupied rooms once per building.
+          float height=length(instanceMatrix[1].xyz);
+          vMapUv.y*=clamp(height/127.,.12,1.48);
+          vMapUv.x+=fract(dot(instanceMatrix[3].xz,vec2(.082,.041)));
+        `:''}
       `);
+    if(tower)shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`
+      #ifdef USE_FOG
+        float path=fogDensity*length(glassEye)*.78;
+        float veil=1.-exp(-path*path);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,veil);
+      #endif
+    `);
     shader.fragmentShader='varying vec3 glassNormal,glassEye;\n'+shader.fragmentShader
       .replace('#include <opaque_fragment>',`
         vec3 N=normalize(glassNormal);
@@ -83,6 +97,19 @@ function glazing(mat,key){
         vec3 skylight=mix(${dusk?'vec3(.088,.095,.27),vec3(.18,.34,.79)':'vec3(.11,.19,.32),vec3(.41,.65,.97)'},horizon);
         float reflection=(.25+.75*skyGap)*(.05+.32*fresnel+.15*horizon);
         outgoingLight=outgoingLight*(.73+.45*skyGap)+skylight*reflection*elevation;
+        ${dusk?`
+          // Long reflections of neighbouring towers. The room lights
+          // stay discrete. Clear panes pick up the dusk sky between them.
+          float gap=smoothstep(.24,.94,.5+.5*sin(12.*R.x+9.*R.z));
+          float rim=pow(.5+.5*cos(21.*R.x-12.*R.z),6.);
+          vec3 hue=${key==='neon'?'mix(vec3(.18,.43,.92),vec3(.96,.27,.79),gap)':'mix(vec3(.15,.29,.67),vec3(1.,.52,.29),gap)'};
+          float band=smoothstep(.0,.21,vMapUv.y)*(1.-smoothstep(.21,.97,vMapUv.y));
+          float lights=smoothstep(.17,.64,max(outgoingLight.r,outgoingLight.g));
+          outgoingLight*=.63+.21*gap+lights*.97;
+          outgoingLight+=hue*(.024*gap+.108*rim)*band;
+          float air=smoothstep(30.,215.,length(glassEye))*(1.-smoothstep(.04,.84,vMapUv.y));
+          outgoingLight+=vec3(.062,.048,.139)*air;
+        `:''}
         #include <opaque_fragment>
       `);
   };
@@ -93,10 +120,11 @@ export function venueBatches(scene,key,low){
   const wall=panels(key);
   const metal=new T.MeshStandardMaterial({metalness:.54,roughness:.37,side:T.DoubleSide});
   const wallNames=new Set(['grandstand structure','venue architecture','service buildings','skybridge','pit garage']);
-  const metalNames=new Set(['folded portal','portal cladding','steel uprights','cantilever beams','deck braces','observation decks','launch fairings','radomes']);
+  const metalNames=new Set(['folded portal','portal cladding','steel uprights','cantilever beams','deck braces','observation decks','radomes',
+    'split ribs','terrace roof','terrace braces','gallery struts']);
   const windows=new Set(['glass towers','pit glazing','concourse glass','street galleries']);
   function batch(name,geometry,options={}){
-    if(windows.has(name))glazing(options.material,key);
+    if(windows.has(name))glazing(options.material,key,name==='glass towers');
     if(wallNames.has(name))options.material=wall;
     if(metalNames.has(name))options.material=metal;
     if(name==='vaulted hangars'){

@@ -3,7 +3,7 @@ import {canvasTexture} from '../../shared/textures.js';
 
 // Section through the portal, in metres. Sweep each folded steel member
 // along the profile rather than placing a sign between two vertical poles.
-function rail(path,thickness,depth){
+export function rail(path,thickness,depth){
   const positions=[],indices=[];
   path.forEach(([x,y],i)=>{
     const [a,b]=path[Math.max(0,i-1)],[c,d]=path[Math.min(i+1,path.length-1)];
@@ -28,6 +28,16 @@ function fascia(key,label,accent){
     const gradient=c.createLinearGradient(0,0,0,h);
     gradient.addColorStop(0,'#344568');gradient.addColorStop(.6,'#101934');gradient.addColorStop(1,'#172850');
     c.fillStyle=gradient;c.fillRect(0,0,w,h);
+    if(key==='orbit'){
+      c.fillStyle='#f9f6ea';c.textAlign='center';
+      c.font='italic 1000 99px sans-serif';c.fillText(label.toUpperCase(),562,110,608);
+      c.strokeStyle=c.fillStyle;c.lineWidth=6;
+      c.beginPath();c.ellipse(176,70,43,43,0,0,Math.PI*2);c.stroke();
+      c.beginPath();c.ellipse(176,70,79,14,-.54,0,2*Math.PI);c.stroke();
+      c.fillStyle='#ff3943';
+      for(let i=0;i<3;i++)for(let j=0;j<4;j++)if((i+j)%2)c.fillRect(886+33*i,6+33*j,33,33);
+      return;
+    }
     c.save();c.transform(1,0,-.43,1,32,0);
     c.fillStyle=key==='cape'?'#1344b6':'#da1032';c.fillRect(129,9,401,126);
     for(let j=0;j<3;j++){
@@ -39,8 +49,43 @@ function fascia(key,label,accent){
     c.fillStyle='#ffffff';c.textAlign='center';
     c.font='italic 1000 78px sans-serif';c.fillText('SILLY RACE',330,99,365);
     c.font='italic 1000 44px sans-serif';c.fillText(label.toUpperCase(),710,65,298);
-    c.font='bold 26px sans-serif';c.fillText(key==='orbit'?'SPACEPORT CIRCUIT':'CHAMPIONSHIP',710,104,273);
+    c.font='bold 26px sans-serif';c.fillText('CHAMPIONSHIP',710,104,273);
   });
+}
+
+// The Cape split spans the first right hander. The two steel ribs have
+// the same section as the start structure but carry no start signals.
+export function coastalSplit({track,place,batch,hw},block,light){
+  const i=track.sToIdx(405),a=track.yaw[i],w=hw+3.4;
+  const pt=(x,y,z=0)=>place(i,x,y).addScaledVector(track.tan[i],-z);
+  const half=[[-w,-1.2],[-w,1.45],[-w+.45,2.68],[-w+2.74,5.94],[-w+3.62,6.66],[-w+5.2,7.04],[0,7.27]];
+  const profile=half.concat(half.slice(0,-1).reverse().map(([x,y])=>[-x,y]));
+  const frame=batch('split ribs',rail(profile,.91,.48),{shadow:true});
+  const core=batch('split soffit',rail(profile,.74,1.61));
+  const edge=batch('split lighting',rail(profile,.083,.08),{material:new T.MeshBasicMaterial()});
+  for(const z of [-1,1])frame(pt(0,0,z),1,1,1,a,0xc5dcf6);
+  core(pt(0,-.06),1,1,1,a,0x1c3f63);
+  edge(pt(0,-.32,1.27),1,1,1,a,0x42f5ff);
+  for(const side of [-1,1]){
+    block(pt(side*w,.68),1.6,2.54,3,a,0x637c97);
+    for(const z of [-.54,.54])light(pt(side*3.5,6.64,z),2.24,.09,.24,a,0x74f7ff);
+  }
+  block(pt(0,7.32),12.65,1.94,2.69,a,0x122846);
+  const map=canvasTexture(1024,160,(c,w,h)=>{
+    const g=c.createLinearGradient(0,0,w,0);
+    g.addColorStop(0,'#0647b3');g.addColorStop(.66,'#05256b');g.addColorStop(1,'#061439');
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+    c.textAlign='center';c.fillStyle='#fff';
+    c.font='italic 1000 98px sans-serif';c.fillText('SILLY RACE',508,96,710);
+    c.font='italic 800 31px sans-serif';c.fillText('E X T R E M E    C I R C U I T',501,139,694);
+    c.transform(1,0,-.64,1,0,0);
+    for(let j=0;j<3;j++){
+      c.fillStyle=j?'#75e3ff':'white';c.fillRect(118+j*37,29,21,98);
+      c.fillStyle=j?'#ffce22':'#fe9328';c.fillRect(905+j*37,29,21,98);
+    }
+  });
+  const panel=batch('cape split',new T.PlaneGeometry(),{material:new T.MeshBasicMaterial({map})});
+  panel(pt(0,7.32,1.36),12.44,1.81,1,a);
 }
 
 export function portal(ctx,block,light,face,accent){
@@ -96,12 +141,21 @@ export function portal(ctx,block,light,face,accent){
         box(side*w*1.76,3.85,0,1.35,9.1,4.43,steel);
         led(side*w*1.76,4.53,2.27,.17,5.95,.15,0xffedc9);
       }
-      box(0,9.07,0,w*3.75,2.7,4.8,0x446289);
-      for(let k=-16;k<=16;k++){
-        box(k*1.18,9.23,0,.095,2.48,4.98,0xb7c9df);
-        led(k*1.18,10.15,0,.71,.096,4.91,0xffedcc);
+      // Unify the viewing gallery and the timing board. Set people
+      // back behind the handrail, with clear space above the start.
+      const span=w*1.84;
+      box(0,8.13,0,span*2,.31,5.1,dark);
+      box(0,9.43,-.74,span*2,2.46,2.2,0x5882aa);
+      for(let k=-8;k<=8;k++){
+        const x=k*span/8;
+        box(x,9.43,0,.13,2.46,4.96,steel);
+        if(k===8)continue;
+        led(x+span/16,10.37,0,span*.079,.11,4.93,0xffedcc);
+        if(k%5!==0)ctx.spectators(at(x+span/16,9.01,1.67),span*.122,1.57,1,a,0x9eb4ca);
       }
-      box(0,10.54,0,w*3.89,.33,5.45,steel);
+      box(0,8.98,2.51,span*2,.078,.08,0xc2d4e8);
+      led(0,8.32,2.54,span*2,.075,.06,0x88caff);
+      box(0,10.81,0,w*3.89,.33,5.45,steel);
     }
   }
   box(signalX,y,0,3.64,.83,.67,0x0c1322);

@@ -11,6 +11,12 @@ mkdir -p "$output"
   git ls-files -z --cached --others --exclude-standard -- src/ assets/audio/ 'assets/mesa/*.webp' 'assets/alpine/*.webp' 'assets/lakeside/*.webp' assets/mclaren/glove.webp 'assets/mazda/*.webp'
 } |
   while IFS= read -r -d '' file; do
+    # The index still lists unstaged deletions. Package the working
+    # source tree, including new modules, without reviving removed ones.
+    if [[ "$file" == src/* && ! -e "$file" ]]; then
+      printf 'Omitting deleted source file %s\n' "$file" >&2
+      continue
+    fi
     mkdir -p "$output/$(dirname "$file")"
     cp "$file" "$output/$file"
   done

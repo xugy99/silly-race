@@ -11,13 +11,15 @@ def main():
     entry=ap.add_mutually_exclusive_group()
     entry.add_argument('--launcher',action='store_true',help='Exercise Tools/run-mac.sh with the same offscreen flags and guards')
     entry.add_argument('--packaged',action='store_true',help='Exercise the standalone Shipping Mac executable offscreen')
-    ap.add_argument('directory',type=Path);ap.add_argument('--check',choices=('road-finishes','road-gallery','stills','car','tour','drive','items','film','race','camera','garage-switch','garage-portraits','garage-heroes','tracks-preview','scenic-gallery','travel','controls','setup','pause-graphics'),default='stills');ap.add_argument('--track',default='lake');ap.add_argument('--car',default='mclaren')
+    ap.add_argument('directory',type=Path);ap.add_argument('--check',choices=('road-finishes','road-gallery','stills','car','tour','drive','items','film','race','camera','garage-switch','garage-portraits','garage-heroes','tracks-preview','scenic-gallery','travel','controls','cockpit-grip','setup','pause-graphics'),default='stills');ap.add_argument('--track',default='lake');ap.add_argument('--car',default='mclaren')
     ap.add_argument('--at',default='0.0015,0.333,0.764',help='Stills: lap fractions, each seen from the cockpit and from behind');ap.add_argument('--quality',choices=('balanced','maximum','cinematic'),default='maximum');ap.add_argument('--timeout',type=int,default=900);ap.add_argument('--exec',default='',help='Extra console commands, split by commas, such as "ShowFlag.SkyLighting 0"');ap.add_argument('--max-fps',type=int,help='Default 30, and no real limit for a drive, which measures speed')
     ap.add_argument('--size',default='1600x900',help='Viewport WIDTHxHEIGHT');ap.add_argument('--option',action='append',default=[],help='Any game option, e.g. mode=Pro or time=Dusk; OctaneHeroRoadOnly with garage-heroes captures only Mazda6, Polo2009 and Golf (existing catalog-index filenames)');args=ap.parse_args();width,height=map(int,args.size.split('x'))
     out=args.directory.resolve();out.mkdir(parents=True,exist_ok=True)
     if any(out.glob('*.png')):raise SystemExit('Use a fresh capture directory')
     if not args.packaged and not (ROOT/f'Content/Maps/{args.track.capitalize()}.umap').is_file():raise SystemExit(f'Import the course first: Tools/ue.py track {args.track}')
-    expected={'road-finishes':0,'road-gallery':27,'stills':3*len(args.at.split(',')),'car':7,'tour':7,'drive':6,'items':17,'film':9,'race':7,'camera':9,'garage-switch':14,'garage-portraits':14,'garage-heroes':14,'tracks-preview':9,'scenic-gallery':9,'travel':1,'controls':6,'setup':14,'pause-graphics':8}[args.check]
+    expected={'road-finishes':0,'road-gallery':27,'stills':3*len(args.at.split(',')),'car':7,'tour':7,'drive':6,'items':17,'film':9,'race':7,'camera':9,'garage-switch':14,'garage-portraits':14,'garage-heroes':14,'tracks-preview':9,'scenic-gallery':9,'travel':1,'controls':6,'cockpit-grip':6,'setup':14,'pause-graphics':8}[args.check]
+    if args.check=='cockpit-grip' and 'OctaneGripAll' in args.option:expected=78
+    if args.check=='drive' and 'OctaneGripDrive' in args.option:expected=2
     if args.check=="garage-switch" and "OctaneGarageNoShots" in args.option:expected=0
     if args.check=="garage-heroes" and "OctaneHeroRoadOnly" in args.option:expected=3
     if args.check=="setup" and "OctaneHeroRoadOnly" in args.option:expected=9 if "OctaneIncludeRally" in args.option else 6

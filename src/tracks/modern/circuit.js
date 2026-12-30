@@ -11,7 +11,7 @@ import {alpineRoadHeight,alpineShoulderProfile} from '../road-profile.mjs';
 function pavement({snow,gravel,key,urban,LOWFX}){
   const n=LOWFX?512:1024,r=seeded(812);
   return canvasTexture(n,n,(c,w,h)=>{
-    const base=snow?'#bccfee':gravel?key==='mesa'?'#bc7656':key==='forest'?'#b39077':'#cca084':key==='neon'?'#39375a':urban?'#3f4561':'#333c58';
+    const base=snow?'#bccfee':gravel?key==='mesa'?'#bc7656':key==='forest'?'#b39077':'#cca084':key==='neon'?'#36374f':urban?'#404760':'#394461';
     c.fillStyle=base;c.fillRect(0,0,w,h);
     for(let i=0;i<n*75;i++){
       c.fillStyle=gravel?(i%3?'#110f231e':'#fff8db30'):(i%3?'#0915322d':'#afc9ff24');
@@ -53,11 +53,23 @@ function pavement({snow,gravel,key,urban,LOWFX}){
       c.fillStyle=snow?'#edf8ff85':j%3?'#39243668':'#ffe1a7a8';
       c.fillRect(x,r()*h,1+r()*4,snow?3+r()*24:1+r()*4);
     }
-    if(urban){
-      for(const x of [.08,.92]){
-        const glow=c.createLinearGradient(w*(x-.09),0,w*(x+.09),0);
-        glow.addColorStop(0,'transparent');glow.addColorStop(.5,key==='neon'?'#e278ff42':'#95acff28');
-        glow.addColorStop(1,'transparent');c.fillStyle=glow;c.fillRect((x-.09)*w,0,w*.18,h);
+    // Gravel piles up along both margins, especially outside the swept
+    // wheel paths. A shallow shadow and a lit face read at racing speed.
+    if(gravel&&!snow)for(let i=0;i<n*2;i++){
+      const edge=r()**3*.23;
+      const x=(i%2?edge:1-edge)*w,y=r()*h;
+      const size=(.9+3.4*r()**3)*(n/1024);
+      const a=3.14*r();
+      c.fillStyle='#382630a1';
+      c.beginPath();c.ellipse(x,y,size*1.3,size*.88,a,0,Math.PI*2);c.fill();
+      c.fillStyle=i%4?'#ebc6a3b9':'#fff3cdca';
+      c.beginPath();c.ellipse(x+size*.18,y-size*.61,size,size*.57,a,0,Math.PI*2);c.fill();
+    }
+    if(key==='blossom'){
+      for(let i=0;i<370;i++){
+        const u=r()**2*.18;
+        c.fillStyle=i%4?'#fff0e1bd':'#bf456186';
+        c.beginPath();c.ellipse(w*(i%2?u:1-u),r()*h,1.46,3.18,r()*Math.PI,0,Math.PI*2);c.fill();
       }
     }
   },1,1);
@@ -155,7 +167,7 @@ export function circuit(ctx){
       }
       runoff.geometry.computeVertexNormals();
     }
-    if(ground)groundDetail(runoff,ground,ctx);
+    if(ground)groundDetail(runoff,ground,ctx,!snow);
     if(key!=='forest')ribbon(scene,track,2,(i,u)=>[side*(hw+u*(gravel&&!snow?.48:.76)),
       (snow?.056:.016)+.024*Math.sin(Math.PI*u),u],stripes);
     // Leave the pit apron open in the live setup world.
@@ -208,8 +220,8 @@ export function circuit(ctx){
   // The outside of a left bend is on the driver's right.
   const arrows=[-1,1].map(direction=>{
     const map=canvasTexture(256,112,(c,w,h)=>{
-      c.fillStyle='#0b4097';c.fillRect(0,0,w,h);
-      c.fillStyle='#ffcc0e';c.translate(128,56);c.scale(direction,1);
+      c.fillStyle=gravel?'#142e4b':urban?'#142044':'#163d80';c.fillRect(0,0,w,h);
+      c.fillStyle=urban?'#dff9ff':gravel?'#ffbd36':'#ffce33';c.translate(128,56);c.scale(direction,1);
       for(const x of [-68,17]){
         c.beginPath();c.moveTo(x,-42);c.lineTo(x+39,-42);c.lineTo(x+75,0);
         c.lineTo(x+39,42);c.lineTo(x,42);c.lineTo(x+36,0);c.fill();
@@ -217,10 +229,10 @@ export function circuit(ctx){
     });
     return batch('turn markers',new T.PlaneGeometry(),{material:new T.MeshBasicMaterial({map}),range:240});
   });
-  for(let i=0;i<track.N;i+=4){
+  for(let i=0;i<track.N;i+=gravel?6:4){
     const bend=track.kSmooth[i],side=Math.sign(bend);
     if(Math.abs(bend)<.005)continue;
-    arrows[side>0?0:1](place(i,side*(hw+1.43),1.55),2.64,1.16,1,track.yaw[i]-side*.29);
+    arrows[side>0?0:1](place(i,side*(hw+1.43),1.41),gravel?1.84:2.12,gravel?.81:.93,1,track.yaw[i]-side*.29);
   }
   return groundLight;
 }

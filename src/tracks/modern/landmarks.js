@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {trackingArray} from './spaceport.js';
 import {canvasTexture} from '../../shared/textures.js';
 
 const ink=0x18273e,steel=0x72869b,alloy=0xdde6f3,glass=0x234d73,red=0xdd2132;
@@ -15,7 +16,7 @@ export function landmarks(ctx){
   };
   if(key==='orbit'){
     const shell=batch('vaulted hangars',new T.CylinderGeometry(1,1,1,24,1,false,-Math.PI/2,Math.PI).rotateX(-Math.PI/2));
-    const dish=batch('telemetry dishes',new T.SphereGeometry(1,24,8,0,2*Math.PI,Math.PI*.62,Math.PI*.38).scale(1,.54,1).rotateZ(.63));
+    const dish=trackingArray(batch);
     const map=canvasTexture(512,128,(c,w,h)=>{
       c.fillStyle='#234268';c.fillRect(0,0,w,h);
       c.font='bold 50px sans-serif';c.fillStyle='white';c.fillText('LAUNCH COMPLEX',20,81,465);
@@ -38,10 +39,28 @@ export function landmarks(ctx){
     });
     const door=batch('assembly doors',new T.PlaneGeometry(),{material:new T.MeshBasicMaterial({map:doorSkin})});
     for(const [s,side] of [[207,1],[353,-1],[562,-1],[680,-1],[578,1],[843,-1],[1250,-1],[1570,-1],[1870,-1],[2340,-1],[3010,-1],[3380,1]]){
-      const {a,p}=at(s,side,51),origin=p(0,0);
+      const {a,p}=at(s,side,s===562?68:s===207?58:51),origin=p(0,0);
       if(!track.farFromTrack(origin.x,origin.z,hw+43))continue;
       // Mission control alternates with the assembly bays.
       if([353,680,1250,1870,3010].includes(s)){
+        // The observation gallery looks over the return straight. Set
+        // its upper storey back from the exposed truss on the apron.
+        if(s===1870||s===1250){
+          box(p(0,4),46,10,36,a,0x344459);
+          box(p(0,8),49,2,38,a,steel);
+          box(p(-5,12),31,8,30,a,glass);
+          box(p(-5,16),33,1,31,a,alloy);
+          for(let j=-3;j<=3;j++){
+            box(p(-5+j*4.67,12),.46,7.82,30.55,a,steel);
+            glow(p(-5+j*4.67,14.91,-15.36),3.49,.28,.23,a,0xffe6aa);
+            box(p(0,5,j*5.7),47,8,.48,a,steel);
+          }
+          for(const y of [3,7])box(p(0,y),47.1,1.53,36.23,a,0x132440);
+          box(p(5,18,4),8,5,17,a,steel);
+          post(p(5,23,4),.37,10,.37,a,ink);
+          dish(p(5,26,4),8,8,8,a+.64);
+          continue;
+        }
         box(p(0,11),42,24,36,a,0x687f99);
         for(let j=0;j<5;j++){
           box(p(0,3+j*4),42.4,2.9,36.5,a,glass);
@@ -50,18 +69,27 @@ export function landmarks(ctx){
         }
         for(let k=-5;k<=5;k++)box(p(k*3.7,11,-18.41),.31,23,.41,a,alloy);
         post(p(7,26,3),.35,17,.35,a,steel);
-        dish(p(-7,25,0),9,9,9,a,alloy);
+        post(p(-7,27),1.45,8,1.45,a,steel);
+        dish(p(-7,31),9,9,9,a-.39);
         continue;
       }
       box(p(0,6),54,14,43,a,alloy);
-      shell(p(0,13),27,10,43,a,alloy);
+      shell(p(0,13),27,10,43,a,0x8095ae);
+      // Recess the bay into the structural hoop. Keep the end ribs
+      // and the narrow skylight legible above the door at speed.
+      for(let j=-11;j<=11;j++){
+        const h=9.63*Math.sqrt(1-(j/11.7)**2);
+        box(p(j*2.25,13+h*.5,-21.65),2.17,h,.23,a,j%3?0x415674:steel);
+      }
+      box(p(0,13.54,-21.83),47,1.32,.28,a,glass);
+      box(p(0,13.03,-22.04),48,.26,.39,a,0xd65430);
       for(let rib=-20;rib<=20;rib+=5)shell(p(0,13,rib),27.26,10.32,.4,a,steel);
       box(p(0,6,-21.57),44,14,.21,a,ink);
       door(p(0,6,-21.73),39,12,1,a);
       box(p(0,13,-22.5),45,.43,3.2,a,steel);
       for(const dx of [-21,21])glow(p(dx,8,-21.86),.24,8,.15,a,0xff7f39);
       for(let k=-18;k<=18;k+=3)box(p(k,6,-21.85),.15,13,.27,a,frameColor(k));
-      sign(p(0,16,-21.79),22,5.5,1,a);
+      sign(p(0,16.86,-22.03),17,4.25,1,a);
       for(const y of [3,9,12])box(p(0,y),54.3,1.13,43.2,a,y===9?red:glass);
       for(let j=-20;j<=20;j+=5){
         box(p(-side*27.3,6,j),.41,14,.53,a,steel);
@@ -71,8 +99,8 @@ export function landmarks(ctx){
         box(p(-side*27.2,6,j*7),.31,5.4,5.94,a,glass);
         glow(p(-side*27.41,7.87,j*7),.1,.14,5.9,a,0xa3e5ff);
       }
-      post(p(-side*16,23,9),1.2,12,1.2,a,steel);
-      dish(p(-side*16,30,9),6,6,6,a,alloy);
+      post(p(-side*16,24,9),1.2,12,1.2,a,steel);
+      dish(p(-side*16,30,9),6,6,6,a-.52*side);
       box(p(-side*32,-.26),12,.44,62,a,0x434f62);
       for(let dz=-28;dz<=28;dz+=4)box(p(-side*32,-.023,dz),.19,.02,2,a,0xffcf3c);
     }
@@ -98,12 +126,14 @@ export function landmarks(ctx){
       const {a,p}=at(s,1,10),o=p(0,0);
       if(!track.farFromTrack(o.x,o.z,hw+7))continue;
       box(p(0,2.5),6,8,7,a,0x354865);
-      box(p(0,8),7,3.2,8,a,0x4c779d);
+      box(p(0,6.3),8.34,.43,9.1,a,ink);
+      box(p(0,8),7,3.2,8,a,0x264564);
+      box(p(0,9.74),8.96,.28,9.66,a,ink);
       for(const side of [-1,1]){
         for(const z of [-3.9,0,3.9])box(p(side*3.5,8,z),.21,3.5,.24,a,steel);
         glow(p(side*3.5,9.6),.26,.14,8,a,0xfff4d5);
       }
-      box(p(0,10),8.2,.67,9,a,0xe5f5ff);
+      box(p(0,10.17),8.89,.59,9.6,a,0xe5f5ff);
       post(p(2,11.5),.09,6,.09,a,steel);
     }
     const slope=batch('timber lodge roof',new T.BoxGeometry(1,.075,1).rotateZ(.46),{shadow:true});
@@ -117,7 +147,18 @@ export function landmarks(ctx){
       box(p(0,5.64),13.31,.46,11.45,a,0x462e26);
       box(p(0,2.78),13.73,.35,11.55,a,0x492f25);
       for(const j of [-1,1]){
-        slope(p(j*3.6,7.45),8.38,8.38,14,a+(j===1?Math.PI:0),snow?0xf1f7ff:0x293d52);
+        // Recess the timber gable under the verge. The rake casts into
+        // the clerestory so the glazing reads from the bend.
+        for(let k=-5;k<=5;k++){
+          const h=2.36-.436*Math.abs(k);
+          box(p(k,6.36+h*.5,j*5.4),1.01,h,.25,a,Math.abs(k)<3?glass:0x975437);
+          if(Math.abs(k)<3)box(p(k,6.36+h*.5,j*5.57),.09,h,.15,a,0xc78147);
+        }
+        box(p(0,6.21,j*5.72),12.2,.29,.45,a,0xc58046);
+        box(p(0,6.52,j*5.69),6.08,.12,.2,a,0xffca76);
+        const roofYaw=a+(j===1?Math.PI:0);
+        slope(p(j*3.6,7.06),8.19,8.19,13.8,roofYaw,0x98522d);
+        slope(p(j*3.6,7.45),8.38,8.38,14,roofYaw,snow?0xf1f7ff:0x293d52);
         for(const n of [-1,1]){
           box(p(j*6.34,3,n*5.48),.41,6.62,.46,a,0x482e2a);
           box(p(j*6.72,1.37,n*3.92),.26,2.77,.26,a,0x452921);

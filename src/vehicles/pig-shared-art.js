@@ -1,7 +1,8 @@
-import {bindModernGrip} from './modern-cockpit.js';
 import {cartoon,modern} from '../edition.mjs';
 import * as T from 'three';
 import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
+import {racingYokeAngle} from './steering-grip.mjs';
+import {fitPigSteeringGrip} from './pig-steering-grip.js';
 import {rpmFor} from './instruments.js';
 import {loadModel} from './vehicle-finish.js';
 
@@ -23,6 +24,16 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
   const parts=Object.fromEntries([...nodes,'Cockpit'].map(n=>[n,model.getObjectByName('Export_'+n)]));
   if(nodes.some(n=>!parts[n]))throw Error('Shared pig GLB missing a rig part');
   const hide=new Set((rig.hidden_in_cockpit||[]).map(n=>n.replace('M_'+car.kind+'_','')));
+  // A few original meshes contain pilot face or outer panels outside the
+  // export's cockpit visibility list. They obscure the real hand contact.
+  // Hide only in first person, never in chase or garage.
+  if(car.kind==='abyss')for(const name of ['XiaoyuNose','XiaoyuMuzzle','V30XiaoyuEyeMask','V30XiaoyuRedChevron','HelmetVisor'])hide.add(name);
+  if(car.kind==='ember'){hide.add('V19OrangeLivery');if(modern)hide.add('V31HelmetPearl');}
+  // This helmet decal is 8–10 cm in front of the Modern eye. At lock
+  // it covers the lower hand even with the main helmet shell hidden.
+  if(modern&&car.kind==='manta')hide.add('S5NoseCarbonDark');
+  if(modern&&car.kind==='rose')hide.add('V31YunyunHelmetPearl');
+  if(car.kind==='star')hide.add('V22StarTurquoise');
   const usedSpinners=new Set();
   const brakes=[],mirrors=[];
   car.interior=[];car.driverParts=[];
@@ -53,6 +64,32 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
     });
   };
   prepare(parts.Body,true);
+  // The small cabin pieces share paint with exterior panels. The orange
+  // helmet strip sits above the nose vanes and covers the lower glove.
+  // Use the existing view switch for those triangles only. Keep both
+  // sets of indices and their original material in exterior views.
+  const emberTrim=modern&&car.kind==='ember';
+  if(car.kind==='star'||emberTrim){
+    const paint=emberTrim?'V30EmberVaneOrange':'AccentPaint';
+    const trim=[];parts.Body.traverse(m=>{if(m.isMesh&&m.material.name===paint)trim.push(m);});
+    for(const m of trim){
+      const g=m.geometry,p=g.attributes.position,idx=g.index,keep=[],inside=[];
+      for(let i=0;i<(idx?.count??p.count);i+=3){
+        const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
+        const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,y=(p.getY(a)+p.getY(b)+p.getY(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
+        const cabin=emberTrim?x<.1&&y>.67&&Math.abs(z)<.04:
+          x>-.32&&x<.38&&y>.48&&y<.94&&Math.abs(z)<.40;
+        (cabin?inside:keep).push(a,b,c);
+      }
+      if(inside.length){
+        const hidden=m.clone();
+        hidden.name=emberTrim?'Ember helmet strip':'Star cockpit-only trim obstruction';
+        hidden.geometry=g.clone();hidden.geometry.setIndex(inside);
+        m.geometry=g.clone();m.geometry.setIndex(keep);
+        m.parent.add(hidden);car.driverParts.push(hidden);
+      }
+    }
+  }
   car.chassis.add(parts.Body);
   for(const w of rig.wheels){
     const id=w.mesh.split('/').at(-1);
@@ -71,9 +108,10 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
   const spin=new T.Group();tilt.add(spin);prepare(parts.SteeringWheel);spin.add(parts.SteeringWheel);
   car.chassis.add(tilt);
   if(cockpit){tilt.visible=false;car.interior.push(tilt);}
-  car.turnWheel=angle=>{spin.rotation.z=angle;};
-  car.resetHands=()=>{spin.rotation.z=0;};
-  if(modern)bindModernGrip(car,parts,tilt,spin);
+  const grip=preview?null:fitPigSteeringGrip(car,cockpit||parts.Body,tilt,spin,rig,Boolean(cockpit));
+  car.turnWheel=angle=>{const turn=racingYokeAngle(angle);spin.rotation.z=turn;grip?.(turn);};
+  car.resetHands=()=>car.turnWheel(0);
+  car.turnWheel(0);
   if(rig.eye_at){const eye=uePoint(rig.eye_at);car.v.cock=[eye.y,-eye.z];car.v.eyeX=eye.x;}
   const displays=[];
   for(const r of rig.readouts||[]){

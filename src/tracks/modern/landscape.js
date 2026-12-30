@@ -27,6 +27,8 @@ export function landscape(ctx){
     },43,95);
     const water=new T.Mesh(new T.PlaneGeometry(3800,3800),new T.MeshStandardMaterial({
       map:ripples,roughness:.29,metalness:.08,envMapIntensity:.43,emissive:0x03183c}));
+    const coast=key==='cape';
+    water.material.customProgramCacheKey=()=>coast?'coastal swell':'lake ripples';
     // Break the long sky reflection into wind streaks using world-space waves.
     ctx.field.attach(water.material,shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -42,14 +44,27 @@ export function landscape(ctx){
           glint=pow(max(0.,dot(normal,normalize(sun+eye))),11.);
         #endif
         float distanceTint=smoothstep(26.,210.,length(vViewPosition));
-        outgoingLight*=.68+.29*wave+.23*glint;
-        outgoingLight+=vec3(.0,.26,.22)*(1.-distanceTint);
+        ${coast?`
+        // Long patches of wind change the colour between the crest
+        // and the sheltered side of the breakwater. Specular streaks
+        // follow the reflected sun, foam stays anchored to the rocks.
+        float gust=.5+.5*sin(q.y*.22+sin(q.x*.11)*2.+.67*wave);
+        float comb=smoothstep(.17,.77,abs(wave))*gust;
+        float shine=smoothstep(.39,.97,wave+.23*gust)*glint;
+        outgoingLight*=vec3(.68,.59,.75)*(.91+.29*wave);
+        outgoingLight+=vec3(.0,.123,.094)*gust*(1.-distanceTint);
+        outgoingLight+=vec3(.027,.115,.16)*comb+vec3(.87,.92,1.)*(shine*2.9+foam*(.32+.47*comb));
+        `:`
+        float ripples=smoothstep(.42,.96,wave+.15*sin(q.y*.51+q.x*.06));
+        outgoingLight*=vec3(.85,.59,.87)*(.8+.35*wave+.23*glint);
+        outgoingLight+=vec3(.0,.093,.169)*(1.-distanceTint)+vec3(.29,.43,.51)*ripples*(.4+glint);
         outgoingLight+=vec3(.13,.26,.38)*distanceTint*glint;
         outgoingLight+=vec3(.68,.91,1.)*(smoothstep(.79,1.24,wave)*(.46+glint)+foam*(.6+wave*.5));
+        `}
         #include <opaque_fragment>
       `);
     });
-    water.rotation.x=-Math.PI/2;water.position.set(mid.x,-.83,mid.y);water.name='bay';scene.add(water);
+    water.rotation.x=-Math.PI/2;water.position.set(mid.x,coast?-.42:-.83,mid.y);water.name='bay';scene.add(water);
   }
   return (camera,time)=>{
     dome.position.copy(camera.position);
@@ -76,6 +91,12 @@ function ledgeLeaves(){
   });
 }
 
+// Route sample to height in metres and lean relative to the road.
+const capeShore={
+  left:{73:[10.2,.81],81:[8.8,-.52],83:[5.8,1.83],318:[10.7,3.67],320:[6.4,2.03]},
+  right:{75:[10.25,.48],77:[5.94,1.41],88:[7.3,2.46]}
+};
+
 export function trees(ctx){
   const {key,track,batch,hw,place,wet,random,urban,snow,LOWFX}=ctx;
   if(key==='neon')return;
@@ -95,44 +116,84 @@ export function trees(ctx){
     const wave=Math.sin(.087*s+side*3.8)+.61*Math.cos(s*.22);
     if(wave<(orbit?.86:coast?.13:palm?(s<490?-.71:.04):-.35))return;
     for(let n=0;n<(LOWFX?1:palm&&!coast?4:2);n++){
-      const h=(coast?1.73:orbit?1.47:palm?2.18:1.84)*(.73+cover()*.6);
+      const h=(coast?1.73:orbit?1.09:palm?1.79:1.58)*(.69+cover()*.64);
+      const spread=palm&&!coast?.57+.31*wave:1;
       const p=place(i,side*(hw+3.44+cover()*(coast?1.2:3.8)),coast?-.36:-.21);
       p.addScaledVector(track.tan[i],(.5-cover())*track.ds);
       if(!track.farFromTrack(p.x,p.z,hw+h*1.48+.3))continue;
       const hue=cover()*tau;
-      const sunny=cover()<.59;
-      hedge(p,h*1.06,h,h,hue,key==='blossom'&&sunny?0xadc29a:sunny?0xd8e6ad:0x719675);
+      const sunny=cover()<.31+.17*wave;
+      hedge(p,h*1.06,h*spread,h,hue,key==='blossom'&&sunny?0xadc29a:sunny?0xc1ca94:0x709179);
     }
   }
   // A near crown frames the opening without hiding the signal. The
   // first grandstand starts farther down the straight.
   if(!ctx.livePreview&&(key==='lake'||key==='blossom'||key==='forest'||snow)){
     const i=track.sToIdx(fir?48:56);
-    plant(place(i,-hw-(fir?9.75:8.7),-.41),fir?19:11.4,track.yaw[i]+1.95,1);
+    plant(place(i,-hw-(fir?9.75:key==='blossom'?12:8.7),-.41),fir?19:11.4,track.yaw[i]+1.95,1);
+  }
+  if(key==='blossom'||key==='lake'){
+    const groups=key==='blossom'?
+      [[67,-1],[302,-1],[333,-1],[349,1],[621,-1],[1013,1],[1541,1],[1578,1],[1648,-1],[2164,-1]]:
+      [[64,-1],[402,-1],[433,-1],[506,-1],[1239,1],[1269,1],[1471,1]];
+    for(const [s,side] of groups){
+      if(ctx.livePreview&&s<180)continue;
+      const i=track.sToIdx(s);
+      if(wet(i,side))continue;
+      const root=place(i,side*(hw+4.68));
+      if(!track.farFromTrack(root.x,root.z,hw+3))continue;
+      const y=ctx.floor(root.x,root.z);
+      if(!Number.isFinite(y)||y<root.y-1.68)continue;
+      root.y=y-.12;
+      grow(root,(s===333?8.45:10.35)+Math.cos(s)*.89,track.yaw[i]+(side>0?Math.PI:0)+.31*Math.cos(i),i,true);
+    }
   }
   const stones=batch('rock cut',new T.IcosahedronGeometry(1,1),{range:203,shadow:true,
     material:new T.MeshLambertMaterial({map:texture(snow?'alpine/slate.webp':mesa?'mesa/stone.webp':'lakeside/granite.webp')})});
+  if(palm){
+    // Low wave-cut rocks, partly submerged. Follow the edge of the
+    // causeway so the exposed bank is broken at both water crossings.
+    for(const [start,side] of [[76,1],[319,-1]]){
+      for(let j=0;j<27;j++){
+        const i=start+j,p=place(i,side*(hw+8.75+1.1*Math.sin(j*.86)));
+        // Leave gaps in the breakwater so the sea runs up to the
+        // shore below the barrier instead of forming a second wall.
+        if(Math.cos(j*.76+start)<-.41)continue;
+        p.y=-1.94+.28*Math.sin(j*1.22);
+        const size=1+.29*Math.sin(j*5.74)+.17*Math.cos(j*4.31);
+        stones(p,2.84*size,2.23*size,3.86,track.yaw[i]+Math.sin(i)*.48,0xd7cbbd);
+      }
+    }
+  }
   for(const side of [-1,1])for(let i=0;i<track.N;i++){
     const s=track.cum[i];
     if(side<0&&s<178&&(!palm||ctx.livePreview||s>84)||ctx.livePreview&&side>0&&s>70&&s<157)continue;
     const coast=wet(i,side);
     groundCover(i,side,coast);
     if(orbit)continue;
-    if(key==='city'&&side>0&&s>52&&s<179&&i%5===2){
+    if(key==='city'&&side>0&&s>52&&s<179&&[13,15,22,29,31].includes(i)){
       const root=place(i,hw+9.8,-.43);
       if(track.farFromTrack(root.x,root.z,hw+8))plant(root,7.8+.88*Math.sin(i),i*2.4,i);
     }
-    if(palm&&side<0&&[71,80,88].includes(i)){
-      grow(place(i,-hw-4.9,-.47),i===71?10.2:8.9,track.yaw[i]+.53,i);
+    // Leave two clear sightlines, to the gallery above the first
+    // turn and out to sea before the waterfall on the return leg.
+    if(palm&&((i>=66&&i<=91)||(side<0&&i>=310&&i<=331))){
+      const group=side<0?capeShore.left:capeShore.right;
+      const tree=group[i];
+      if(tree){
+        const [height,lean]=tree;
+        grow(place(i,side*(hw+4.8+.81*Math.cos(i*2)),-.5),height,track.yaw[i]+lean,i);
+      }
+      continue;
     }
     if(coast){
       // Palms on the narrow verge, with the bay still visible below.
       if(palm&&!(ctx.livePreview&&s<160)){
         const exposed=s<630;
-        const group=exposed?[14,17,25,36,38,55,72,74,78,92,105].includes(i):i%11===5;
+        const group=exposed?[14,17,25,36,38,55,92,105].includes(i):Math.sin(i*.79+side*1.25)+Math.cos(i*.22)>1.48;
         if(group){
           const p=place(i,side*(hw+4.65),-.52);
-          const h=exposed&&[14,72].includes(i)?9.8:6.1+1.7*(1+Math.sin(i*28.13));
+          const h=exposed&&i===14?9.8:6.1+1.7*(1+Math.sin(i*28.13));
           if(track.farFromTrack(p.x,p.z,hw+3.6))grow(p,h,track.yaw[i]+(h<8?(side>0?1.06:2.2):(side>0?3.4:.28)+Math.sin(i)*.68),i);
         }
       }
@@ -158,11 +219,14 @@ export function trees(ctx){
       const yaw=random()*tau,h=(mesa?6:palm?12:snow?10:fir?16:10)*(.58+random()*.81+row*.21);
       // Include the horizontal reach of low limbs and the gap between
       // samples on the inside of the corner. Keep tall trees in the grove.
-      const reach=(fir?.47:palm?.65:mesa?.21:.92)*h+.46;
+      const reach=(fir?.47:palm?.65:mesa?.21:key==='blossom'?1.12:.92)*h+.46;
       if(!fir&&!palm&&!mesa&&d<hw+reach)p.addScaledVector(track.right[i],side*(hw+reach-d+.15));
       if(!track.farFromTrack(p.x,p.z,hw+Math.max(3,reach)))continue;
       if(fir&&ctx.lodges.some(o=>(o.x-p.x)**2+(o.z-p.z)**2<(9.7+h*.19)**2))continue;
-      plant(p,palm?h*.78:h,yaw,i+row);
+      // Leave long views across the orchard at the low points
+      // between groups. Keep the bank clear below the high branches.
+      if(key==='blossom'&&grove<-.39)continue;
+      plant(p,palm?h*.78:key==='blossom'?h*(.84+.15*grove):h,yaw,i+row);
       if(!urban&&row===0&&random()<(palm?.25:.6)){
         const q=p.clone();q.y+=.55;
         stones(q,1+random()*2.1,.5+random()*2.5,1.7,yaw,

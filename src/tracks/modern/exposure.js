@@ -10,11 +10,12 @@ vec3 CustomToneMapping(vec3 color) {
   // and compress the top of the range smoothly, before sRGB encoding.
   float neutral=min(color.r,min(color.g,color.b));
   vec3 c=max(vec3(0.),color-min(.009,.18*neutral));
-  c+=.23*(color-neutral);
+  c*=.87+.20*smoothstep(.0,.24,max(c.r,max(c.g,c.b)));
+  c+=.19*(color-neutral);
   float peak=max(c.r,max(c.g,c.b));
   if(peak<.68)return c;
   float rolloff=.32/(.32+peak-.68);
-  return mix(vec3(1.),c*((1.-.32*rolloff)/peak),.84+.16*rolloff);
+  return mix(vec3(1.),c*((1.-.32*rolloff)/peak),.95+.05*rolloff);
 }
 `;
 

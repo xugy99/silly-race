@@ -24,7 +24,7 @@ const palettes={
   mesa:[0x4668b5,0xffcc99,0xc8824d,0xffcd97],
   alpine:[0x287fe7,0xe0efff,0xe4edfc,0xfff5ef],
   city:[0x214da0,0xffc9bb,0x354151,0xffceb2],
-  neon:[0x202682,0xb193dc,0x1c2546,0xe0bbff],
+  neon:[0x333f99,0xd7aff2,0x1c2546,0xe0bbff],
   orbit:[0x2f8ceb,0xd6ebff,0x778398,0xfff6e6]
 };
 
@@ -54,9 +54,9 @@ export function createCourseWorld(options){
       p.x>807&&side*track.right[i].x>0;
   }
   const ctx={...options,key,course,hw,blue,haze,urban,box,span,mid,wet,place,batch,
-    snow:!!course.snow,gravel:!!course.gravel,theme:{ground,water},random,signals:[],lodges:[],boards:[]};
-  scene.fog=new T.FogExp2(urban?key==='city'?0x8498cf:0x8576c4:key==='mesa'?0xe3a297:0x87b9e7,
-    urban?.00154:key==='alpine'?.0006:key==='mesa'?.00104:key==='orbit'?.00131:.00098);
+    snow:!!course.snow,gravel:!!course.gravel,theme:{ground,water},random,streetLights:[],signals:[],lodges:[],boards:[]};
+  scene.fog=new T.FogExp2(urban?key==='city'?0x8498cf:0x938dd9:key==='mesa'?0xe3a297:0x87b9e7,
+    urban?key==='neon'?.00186:.0017:key==='alpine'?.0006:key==='mesa'?.00104:key==='orbit'?.00131:.00098);
   ctx.field=groundField(ctx);
   lightSet(ctx,light);
   const terrainGrid=terrain(ctx);
@@ -97,7 +97,7 @@ export function createCourseWorld(options){
     start(car){car.setCabinLight?.(options.conditions);},
     frame(subject,player,time,camera){
       follow(subject.pos,options.livePreview?null:ahead.copy(track.tan[subject.idx]).multiplyScalar(.44));
-      groundLight(player??subject);
+      groundLight(player??subject,subject);
       animate(camera,time);
       drift?.(time);
       cull(subject.pos);

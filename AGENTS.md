@@ -14,7 +14,7 @@
   requested branch, preserve unrelated work, and do not commit, push, deploy,
   or change repository visibility unless explicitly requested.
 - Use the [documentation index](docs/README.md) for player help, launch options,
-  tests and asset credits. Keep the root README focused on starting both editions and actual gameplay screenshots.
+  tests and asset credits. Keep the root README focused on starting the available editions and actual gameplay screenshots.
 
 ## Browser editions
 
@@ -34,7 +34,7 @@ Keep native code out of this browser routing change.
 
 ## Modern Web edition
 
-On `web/modern-extreme-racing`, read the [Extreme Circuit art guide](docs/design/modern-extreme-racing.md)
+For Modern-specific changes, read the [Extreme Circuit art guide](docs/design/modern-extreme-racing.md)
 before visual work. Keep the six `modernCars` as full authored GLBs for the
 garage, player and AI. Keep their original materials, glass, driver and wheel
 rigs. The Modern presentation is Web only. Keep UE and the other two editions
@@ -88,6 +88,17 @@ material, track furniture, effects and interface work. Read it before changing
 Web visuals; compare actual gameplay screenshots to A and apply its review
 checklist. It supersedes the UE visual parity rule for the cartoon Web branch
 only; preserve shared input/asset contracts.
+
+## Cross-platform cockpit contract
+
+- Keep visual steering angle authoritative. A driver shoulder is anchored to
+  the seat, the wrist must follow the actual handle/rim, and a road wheel
+  with multi-turn lock must use alternating regrips (not rotate the arms
+  rigidly or cap their angle separately from the wheel). Validate neutral,
+  left/right full lock, moving turns and release; preserve handbrake/paddles.
+- Keep original authored GLBs and derive driver articulations at runtime or
+  native import. Never permanently change the exterior for a cockpit fix.
+  Run the Web and native cockpit regression gates before publishing.
 
 ## Cross-platform interface contract
 

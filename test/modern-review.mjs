@@ -37,6 +37,8 @@ function report(directory,rows){
     ${compare('garage-comet')}
     ${pair('Setup','garage-comet','modern-menu')}
     ${modernCars.map(id=>compare('cockpit-straight-'+id)+compare('cockpit-'+id)).join('')}
+    ${rows.flatMap(r=>r.cockpit||[]).map(({file,metres,kmh})=>
+      compare(file)+pair('Cape Zephyr · cockpit · '+metres+' m · '+kmh+' km/h',file,references.cape)).join('')}
     ${rows.map(({track,modern,cartoon,views})=>compare('modern-'+track)+
       pair(COURSES[track].name+' · start','modern-'+track,references[track])+
       views.map(({file,metres,kmh})=>compare(file)+pair(COURSES[track].name+' · '+metres+' m · '+kmh+' km/h',file,references[track])).join('')+
@@ -45,8 +47,53 @@ function report(directory,rows){
   writeFileSync(join(directory,'performance.json'),JSON.stringify(rows,null,2));
 }
 
+// Start on the six-car, one-lap setup. Exercise the actual change handlers,
+// then restore the original event before the matched driving captures.
+export async function reviewEventControls({ev,key,pad,shot}){
+  const active=()=>ev('document.activeElement.id');
+  const laps=()=>ev('[__game.settings.laps,document.getElementById("raceLength").textContent]');
+  await key('ArrowDown');await key('ArrowDown');
+  assert.equal(await active(),'lapCount');
+  await key('ArrowRight');
+  assert.deepEqual(await laps(),[2,'5.47 km']);
+  assert.equal(await active(),'lapCount');
+  await key('ArrowLeft');await key('Escape');
+  assert.deepEqual(await laps(),[1,'2.74 km']);
+  assert.equal(await ev("menu.dataset.page"),'setup');
+  await pad(13);await pad(13);await pad(13);
+  assert.equal(await active(),'gridCount');
+  await pad(15);
+  assert.equal(await ev('__game.settings.gridSize'),1);
+  assert.equal(await ev('opponents.getClientRects().length'),0);
+  await pad(14);await pad(12);await pad(15);
+  assert.equal(await ev('__game.settings.gridSize'),6);
+  assert.deepEqual(await laps(),[2,'5.47 km']);
+  await shot('event-pad');
+  await pad(14);await pad(1);
+  assert.deepEqual(await laps(),[1,'2.74 km']);
+  assert.equal(await ev("menu.dataset.page"),'setup');
+}
+
 export async function review({ev,wait,navigate,send,shot,shotDir,stateProbe,check}){
   const rows=[];
+  // A 250 ms poll can miss a bend by more than one car length.
+  // Switch to the game frame clock for the last 30 m. Keep driving
+  // through capture and report the distance at the request.
+  const stationReached=async target=>{
+    await wait(`__game.mode==='racing' && __game.player.s>=${target-30}`,300);
+    const view=await ev(`new Promise((resolve,reject)=>{
+      const limit=setTimeout(()=>reject(Error('Station timed out at ${target} m')),30000);
+      const read=()=>{
+        if(__game.mode==='racing' && __game.player.s>=${target} && __game.speed>15){
+          clearTimeout(limit);
+          resolve({metres:Math.round(__game.player.s),kmh:Math.round(__game.speed*3.6),time:__game.time});
+        }else requestAnimationFrame(read);
+      };
+      read();
+    })`);
+    assert.ok(view&&view.metres>=target&&view.metres<target+8,'Missed station '+target+' m at '+view?.metres);
+    return view;
+  };
   const sample=()=>ev(`new Promise(done=>{
     let start=performance.now(),frames=0,calls=0,triangles=0;
     let hidden=document.hidden,previous=start,longest=0;
@@ -94,9 +141,10 @@ export async function review({ev,wait,navigate,send,shot,shotDir,stateProbe,chec
   await pad(4);await wait(ready+" && __game.course==='lake'");
   await key('Escape');await wait("menu.dataset.page==='title'");await shot('title');
   await pad(0);await wait("menu.dataset.page==='setup'");
+  await reviewEventControls({ev,key,pad,shot});
   await pad(3);await wait("menu.dataset.page==='options'");await shot('settings');
   await click('#nativeGraphicsPage');await wait("menu.dataset.page==='graphics'");await shot('graphics');
-  await pad(1);await pad(1);
+  await click('.graphicsDone');await wait("menu.dataset.page==='setup'");
   await click('#onlineTab');await wait("onlinePanel.getClientRects().length");await shot('online-connect');
   assert.deepEqual(await ev('Array.from(netCar.options,o=>o.value)'),modernCars);
   await pad(1);check();
@@ -128,9 +176,8 @@ export async function review({ev,wait,navigate,send,shot,shotDir,stateProbe,chec
       if(edition==='modern'){
         for(const [index,target] of stations[track].entries()){
           console.log('Driving to',track,target,'m');
-          await wait(`__game.mode==='racing' && __game.player.s>=${target} && __game.speed>15`,300);
+          const view=await stationReached(target);
           const file='modern-'+track+(index?'-sector':'-bend');
-          const view=await ev('({metres:Math.round(__game.player.s),kmh:Math.round(__game.speed*3.6),time:__game.time})');
           await shot(file);
           row.views.push({file,...view});
           console.log('Captured',file,view);
@@ -152,16 +199,75 @@ export async function review({ev,wait,navigate,send,shot,shotDir,stateProbe,chec
     await load('modern','lake',id,1);
     await pad(9);await wait("__game.mode==='racing'");
     await key('KeyC');await key('KeyC');await wait("__game.camInfo().view==='cockpit'");
+    // A valid grip can still be obscured by trim close to the eye.
+    // Check that only first person excludes these pieces.
+    const trim={manta:'S5NoseCarbonDark',rose:'V31YunyunHelmetPearl',ember:'Ember helmet strip',star:'Star cockpit-only trim obstruction'}[id];
+    const checkTrim=async exterior=>{
+      if(!trim)return;
+      const state=await ev(`(()=>{
+        const pieces=[];
+        __game.vehicleGroup.traverse(m=>{
+          if(m.isMesh&&[m.name,m.material.name].includes(${JSON.stringify(trim)}))pieces.push(m.visible);
+        });
+        return pieces;
+      })()`);
+      assert.ok(state.length&&state.every(v=>v===exterior),id+' '+trim+' expected exterior '+exterior+' got '+JSON.stringify(state));
+    };
+    await wait('__game.authoredRig.cockpit && !__game.authoredRig.exterior');
+    await checkTrim(false);
+    // Check the skin in the moving browser as well as the offline GLB.
+    // Read the actual wheel and both hands in the same animation frame.
+    const pose=async()=>{
+      const {grip,wheel}=await ev('({grip:__game.vehicleGroup.userData.steeringGrip,wheel:__game.authoredRig.steering})');
+      assert.equal(grip.kind,'yoke');
+      assert.ok(grip.skinnedMeshes>0&&grip.hands.length===2);
+      assert.equal(grip.wheelAngle,wheel);
+      assert.ok(grip.hands.every(h=>h.angle===wheel&&h.rimError<.006&&h.release===0));
+      return grip;
+    };
+    const neutral=await pose();
+    assert.ok(Math.abs(neutral.wheelAngle)<.1);
+    const anchor=neutral.hands.map(h=>h.shoulder);
+    let previous=0;
+    for(const [axis,label] of [[-1,'left'],[1,'right'],[0,'release']]){
+      await ev('virtualPad.axes[0]='+axis);
+      await wait(axis?'__game.authoredRig.steering*('+axis+') < -1.5':
+        'Math.abs(__game.authoredRig.steering)<.04',12);
+      const grip=await pose();
+      assert.ok(Math.abs(grip.wheelAngle)<=1.65+1e-6);
+      if(axis&&previous)assert.ok(previous*grip.wheelAngle<0);
+      previous=grip.wheelAngle;
+      assert.deepEqual(grip.hands.map(h=>h.shoulder),anchor);
+      await shot('cockpit-'+label+'-'+id);
+    }
     await ev('virtualPad.buttons[7]={pressed:true,value:1}');
     await wait('__game.time>4 && __game.speed>24 && __game.player.s>98');
     await shot('cockpit-straight-'+id);
     await ev('virtualPad.axes[0]=.64');await wait('Math.abs(__game.authoredRig.steering)>.04');
+    assert.deepEqual((await pose()).hands.map(h=>h.shoulder),anchor);
     await shot('cockpit-'+id);
     const rig=await ev('__game.authoredRig');
     assert.equal(rig.lod,'full');assert.equal(rig.wheels,id==='star'?6:4);
     assert.equal(rig.cockpit,true);assert.equal(rig.exterior,false);
     await pad(3);await wait("__game.camInfo().view==='chase' && __game.authoredRig.exterior");
+    await checkTrim(true);
     await shot('rear-'+id);check();
+  }
+  // Drive the same two coastal turns at eye level. A sightline that is
+  // clear in chase can still be blocked by a rail or a crown from here.
+  await load('modern','cape');
+  await click('#startbtn');await wait("__game.mode==='racing'");
+  await ev('__game.setCamera("cockpit");__game.autopilot(true)');
+  await wait("__game.camInfo().view==='cockpit' && __game.ai.length===5 && __game.ai.every(a=>a.lod==='full')");
+  const cape=rows.find(row=>row.track==='cape');
+  cape.cockpit=[];
+  for(const [index,target] of stations.cape.entries()){
+    const view=await stationReached(target);
+    const file='modern-cape-cockpit-'+(index?'sector':'bend');
+    assert.equal(await ev("__game.camInfo().view==='cockpit' && __game.authoredRig.cockpit && !__game.authoredRig.exterior"),true);
+    await shot(file);check();
+    cape.cockpit.push({file,...view});
+    console.log('Captured',file,view);
   }
   report(shotDir,rows);
 }

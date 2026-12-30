@@ -19,6 +19,7 @@ const {COURSES}=await import('../src/tracks/courses.mjs');
 const {buildTrackData}=await import('../src/tracks/track-data.js');
 const {createRaceConfig,configureCourse}=await import('../src/race/config.js');
 const presentation=await editions.modern.load();
+const {reflectionSky}=await import('../src/tracks/modern/daylight.js');
 const {exposeCircuit}=await import('../src/tracks/modern/exposure.js');
 const {makeCar}=await import('../src/vehicles/car-factory.js');
 const {fitPigShared}=await import('../src/vehicles/pig-shared-art.js');
@@ -50,6 +51,28 @@ test('Modern display curve requires an HDR speed pass with multisample support',
   assert.equal(T.ShaderChunk.tonemapping_pars_fragment,once);
 });
 
+test('Modern pit lights face the paddock and leave the race sky alone',()=>{
+  const side=new T.Vector3(1,0,0),sun=new T.Vector3(-1,1,0).normalize();
+  for(const low of [true,false]){
+    const race=reflectionSky('lake',sun,low);
+    const preview=reflectionSky('lake',sun,low,side);
+    const {width,height}=race.image;
+    let highlights=0;
+    for(let i=0;i<width;i++){
+      const facing=Math.cos(((i+.5)/width-.5)*Math.PI*2);
+      for(let j=0;j<height;j++){
+        const k=(j*width+i)*4+1;
+        const a=T.DataUtils.fromHalfFloat(race.image.data[k]);
+        const b=T.DataUtils.fromHalfFloat(preview.image.data[k]);
+        if(facing<0||j<height/2)assert.equal(a,b);
+        if(b>a+1)highlights++;
+      }
+    }
+    assert.ok(highlights>0);
+    race.dispose();preview.dispose();
+  }
+});
+
 for(const [courseKey,course] of Object.entries(COURSES)){
   test('Modern builds a finite linear sky and sun for '+courseKey,async()=>{
     const CFG=createRaceConfig();
@@ -72,6 +95,18 @@ for(const [courseKey,course] of Object.entries(COURSES)){
       }
       // Positive half floats sort in bit order. Reject negatives, infinity and NaN.
       assert.ok(peak>0x3c00&&peak<0x7c00);
+      if(courseKey==='cape'){
+        // The full-resolution sky and the Low FX sky need a dark
+        // horizon below the bright overhead gaps. Read linear radiance.
+        function ring(y){
+          const row=Math.floor((Math.asin(y)/Math.PI+.5)*height);
+          let sum=0;
+          for(let i=0;i<width;i++)sum+=T.DataUtils.fromHalfFloat(data[4*(row*width+i)+1]);
+          return sum/width;
+        }
+        assert.ok(ring(.07)<ring(.64)*.22);
+        assert.ok(ring(-.4)<ring(.64)*.17);
+      }
       map.dispose();
     }
   });
@@ -201,6 +236,17 @@ for(const id of modernCars)test('full rig, steering and camera visibility for '+
     driving.setCamera(view);driving.updateCamera(.016,v,false);
     assert.equal(state.camMode,view);
     assert.ok(car.driverParts.every(part=>part.visible===(view!=='cockpit')));
+    if(id==='ember'){
+      const body=car.group.getObjectByName('Export_Body');
+      const panel=body.children.find(m=>m.material.name==='V19OrangeLivery');
+      assert.equal(panel.visible,view!=='cockpit');
+      assert.ok(body.children.find(m=>m.material.name==='ShellPaint').visible);
+      const strip=body.getObjectByName('Ember helmet strip');
+      const vane=body.children.find(m=>m!==strip&&m.material.name==='V30EmberVaneOrange');
+      assert.equal(strip.visible,view!=='cockpit');
+      assert.ok(vane.visible&&vane.material===strip.material);
+      assert.ok(strip.geometry.index.count>0&&strip.geometry.index.count<vane.geometry.index.count);
+    }
     assert.ok(car.interior.every(part=>part.visible===(view==='cockpit')));
     assert.ok(camera.position.toArray().every(Number.isFinite));
     if(view==='cockpit'){
@@ -208,25 +254,59 @@ for(const id of modernCars)test('full rig, steering and camera visibility for '+
       const root=car.group.getObjectByName('Export_Cockpit')??car.group.getObjectByName('Export_Body');
       const glove=root.children.find(m=>m.material.name==='GloveLeather');
       const sleeve=root.children.find(m=>m.material.name==='SuitMain');
-      const local=m=>wheel.matrixWorld.clone().invert().multiply(m.matrixWorld);
-      const bind=[glove,sleeve].map(m=>m.position.clone());
+      assert.ok(glove.isSkinnedMesh&&sleeve.isSkinnedMesh);
       car.group.updateMatrixWorld(true);
-      const grip=[glove,sleeve].map(local);
-      for(const angle of [0,.94,-.94]){
+      // A clear wheel display alone missed trim in front of the lower
+      // hand. Probe the first 33 cm of the view where the visor and helmet
+      // meet. The canopy is transparent and stays in the original GLB.
+      if(['manta','rose','ember'].includes(id)){
+        const body=car.group.getObjectByName('Export_Body'),opaque=[];
+        body.traverseVisible(m=>{if(m.isMesh&&!m.material.transparent)opaque.push(m);});
+        const ray=new T.Raycaster();
+        ray.near=camera.near;
+        ray.far=.33;
+        for(const [x,y] of [[640,551],[574,599],[616,621],[609,649],[617,673]]){
+          ray.setFromCamera(new T.Vector2(x/640-1,1-y/360),camera);
+          const first=ray.intersectObjects(opaque,false)[0];
+          assert.ok(!first,id+' trim in front of lower glove '+first?.object.material.name);
+        }
+      }
+      const pose=car.group.userData.steeringGrip;
+      assert.ok(pose.skinnedMeshes>0);
+      const shoulders=pose.hands.map(h=>h.shoulder.slice());
+      for(const angle of [0,.94,-.94,1.65,-1.65,2,-2]){
         car.turnWheel(angle);
         car.group.updateMatrixWorld(true);
-        for(const [i,m] of [glove,sleeve].entries()){
-          local(m).elements.forEach((x,j)=>assert.ok(Math.abs(x-grip[i].elements[j])<1e-5));
-        }
+        assert.equal(pose.wheelAngle,Math.max(-1.65,Math.min(1.65,angle)));
+        assert.equal(wheel.parent.rotation.z,pose.wheelAngle);
+        assert.deepEqual(pose.hands.map(h=>h.shoulder),shoulders);
+        assert.ok(pose.hands.every(h=>h.release===0&&h.rimError<.006));
         const screens=wheel.children.filter(m=>/Readout|Screen/.test(m.material.name));
         const target=new T.Box3().setFromObject(screens[0]).getCenter(new T.Vector3());
         const meshes=[];
         car.group.traverseVisible(m=>{if(m.isMesh&&!m.material.transparent)meshes.push(m);});
         const hit=new T.Raycaster(camera.position,target.sub(camera.position).normalize(),camera.near).intersectObjects(meshes,false)[0];
         assert.ok(hit&&hit.object.parent===wheel,id+' wheel blocked by '+hit?.object.material.name);
+        if(id==='ember'&&Math.abs(angle)<=.94){
+          // Test the actual deformed glove centres, not the bind pose.
+          const exposed=[false,false],v=new T.Vector3();
+          const points=glove.geometry.attributes.position;
+          const occluders=new Set();
+          for(let i=0;i<points.count;i+=3){
+            v.fromBufferAttribute(points,i);
+            const side=Number(v.z>0);
+            if(exposed[side])continue;
+            glove.applyBoneTransform(i,v).applyMatrix4(glove.matrixWorld);
+            const ray=new T.Raycaster(camera.position,v.clone().sub(camera.position).normalize(),camera.near);
+            const first=ray.intersectObjects(meshes,false)[0]?.object;
+            if(first===glove)exposed[side]=true;
+            else if(first)occluders.add(first.material.name);
+            if(exposed.every(Boolean))break;
+          }
+          assert.ok(exposed.every(Boolean),'Glove occluded: '+[...occluders].join(', '));
+
+        }
       }
-      car.setDriverView('chase');
-      for(const [i,m] of [glove,sleeve].entries())assert.ok(m.position.distanceTo(bind[i])<1e-6);
       car.resetHands();
       continue;
     }

@@ -94,7 +94,7 @@ export function gravelMarks(scene,track,mesa,asphalt=false,snow=false,rain=false
     clouds.mesh.material.onBeforeCompile=shader=>{
       setup(shader);
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-        'diffuseColor.a*=smoothstep(1.65,4.15,1.0/gl_FragCoord.w);\n#include <opaque_fragment>');
+        'diffuseColor.a*=smoothstep(2.46,5.95,1.0/gl_FragCoord.w);\n#include <opaque_fragment>');
     };
   }
   clouds.mesh.layers.set(1);
@@ -175,7 +175,8 @@ export function gravelMarks(scene,track,mesa,asphalt=false,snow=false,rain=false
       const x=(random()>.5?1:-1)*wheelX,z=wheelRZ+.19;
       const floor=p.pos.y-z*track.tan[p.idx].y;
       dust.push({x:p.pos.x+cos*x+sin*z,z:p.pos.z-sin*x+cos*z,y:floor+.17,floor,
-        dx:(random()-.5)*2,dz:(random()-.5)*2,dy:(.76+random()*.92)*(nearFade?.64:1),age:0,
+        dx:(random()-.5)*2+(nearFade?cos*x*2:0),dz:(random()-.5)*2-(nearFade?sin*x*2:0),
+        dy:(.76+random()*.92)*(nearFade?.49:1),age:0,
         life:(.68+random()*.48)*(nearFade?.77:1),angle:random()*6.28,radius:(.31+random()*.17)*(nearFade?.71:1),
         shade:.8+random()*.44,force:.05});
     }
@@ -303,7 +304,7 @@ export function gravelMarks(scene,track,mesa,asphalt=false,snow=false,rain=false
       right.set(1,0,0).applyQuaternion(camera.quaternion);
       up.set(0,1,0).applyQuaternion(camera.quaternion);
       dust.forEach((a,i)=>{
-        const t=a.age/a.life,r=a.radius+(a.kind ? .82 : 1.52)*Math.sqrt(t);
+        const t=a.age/a.life,r=a.radius+(a.kind ? .82 : nearFade ? 1.09 : 1.52)*Math.sqrt(t);
         const angle=a.angle+t*Math.sin(a.angle)*1.9;
         const c=Math.cos(angle)*r,s=Math.sin(angle)*r;
         const alpha=(1-t)**2*(a.kind ? (a.kind==='spray' ? a.force*.28 : .055+.13*a.force) : rain ? a.force*.81 : .17+.22*a.force);

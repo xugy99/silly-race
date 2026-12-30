@@ -110,7 +110,7 @@ function foliage(map,palm=false,cluster=false){
         vec3 sun=directionalLights[0].direction;
         float back=max(0.,-dot(normal,sun));
         float rim=max(0.,dot(sun,-normalize(vViewPosition)));
-        outgoingLight+=diffuseColor.rgb*vec3(1.14,1.,.62)*back*(.42+.71*rim*rim);
+        outgoingLight+=diffuseColor.rgb*vec3(1.14,1.,.62)*back*(.16+.55*rim*rim);
       #endif
       #include <opaque_fragment>
     `);
@@ -137,7 +137,7 @@ function palmTree(seed){
     const age=j/18,a=j*2.4+r()*.49;
     const reach=(.19+.39*Math.sin(.14+age*2.49))*spread*(.76+r()*.32);
     const tip=.31+lift-.63*age+.19*(r()-.5),arch=.47+.34*r();
-    const tint=new T.Color().lerpColors(new T.Color(0xc8ce5b),new T.Color(0x455d32),age);
+    const tint=new T.Color().lerpColors(new T.Color(0x9dab5c),new T.Color(0x314934),age);
     const twist=r()-.5;
     for(let i=0;i<=9;i++){
       const t=i/9,angle=a+twist*t*.54;
@@ -167,7 +167,7 @@ export function palms({batch,LOWFX}){
   });
   return (p,h,yaw,index)=>{
     const [trunk,crown]=shapes[index%shapes.length];
-    const width=h*(.86+.18*Math.sin(index*71));
+    const width=h*(.88+.22*Math.sin(index*71));
     trunk(p,width,h,width,yaw);
     crown(p,width,h,width,yaw,new T.Color(0xffffff).multiplyScalar(.9+.16*Math.cos(index*34)));
   };
@@ -266,8 +266,8 @@ function spreadingTree(seed,pink,spreading){
   for(let i=0;i<8;i++){
     const a=i*2.4+r()*.54,top=i/7;
     const root=trunk[i<2?2:i<6?3:4];
-    const reach=(.4-.28*top)*(.87+r()*.37);
-    const y=.39+top*(pink?.251:.31)+r()*.112;
+    const reach=(.4-.28*top)*(.87+r()*.37)*(pink?1.14+.26*Math.cos(a):1);
+    const y=.39+top*(pink?.29:.31)+r()*.112+(pink?.06*Math.sin(a):0);
     const elbow=radial(a-.25,reach*.54,root.y+(y-root.y)*.4);
     const fork=radial(a,reach,y);
     wood.limb([root,elbow,fork],[.024-top*.011,.014,.005],5,0x644333);
@@ -276,10 +276,38 @@ function spreadingTree(seed,pink,spreading){
       const base=fork.clone().lerp(elbow,Math.abs(d)*.54);
       const light=.49+.59*top+r()*.36;
       const length=.22+r()*.163,width=.215+r()*.078;
-      const rise=(pink?.175:.21)+r()*.26-.067*Math.abs(d),bow=.14+r()*.25;
+      const rise=pink?.052+r()*.23-.138*Math.abs(d):.21+r()*.26-.067*Math.abs(d);
+      const bow=.14+r()*.25;
       spray(leaves,base,heading,length,width,spreading?rise*.65:rise,
         spreading?bow+.19:bow,new T.Color().setScalar(light),2,spreading);
       if(!d)spray(leaves,fork,a+.51,.3,.21,.06,.19,new T.Color().setScalar(light*.83),2,spreading);
+    }
+  }
+  return [wood.finish(),leaves.finish()];
+}
+
+// Old trees at the outside of a turn grow towards the open sky. Keep
+// the first fork above the catch fence, with a bare trunk on the bank.
+// Coordinates run from the root towards the road along local +X.
+function openCrown(pink){
+  const wood=new Plant(),leaves=new Plant(),r=seeded(981);
+  const fork=new V(.14,.52,.04);
+  wood.limb([new V(0,-.18,0),new V(-.03,.14,0),new V(.018,.38,.05),fork],
+    [.072,.047,.038,.036],8,0x584033);
+  for(const [x,y,z] of [[.91,.73,.14],[.52,.84,-.35],[.36,.95,.32],[-.34,.78,-.21]]){
+    const end=new V(x,y,z),crook=end.clone().lerp(fork,.55);
+    crook.y+=.058;
+    wood.limb([fork,crook,end],[.031,.022,.009],6,0x5a413c);
+    for(let i=0;i<6;i++){
+      const base=crook.clone().lerp(end,i/5),a=i*2.4+r()*.31;
+      const tip=base.clone().add(radial(a,.19+r()*.15,.05+r()*.15));
+      const elbow=base.clone().lerp(tip,.61);
+      elbow.y-=.033;
+      wood.limb([base,elbow,tip],[.012,.007,.003],4,0x5c4542);
+      for(const angle of [a-1,a+.57,a+2.3]){
+        spray(leaves,tip,angle,.18+r()*.12,.14+r()*.064,.13-.17*r(),.31,
+          new T.Color().setScalar((.51+r()*.59)*(pink?1:.9)),2,true);
+      }
     }
   }
   return [wood.finish(),leaves.finish()];
@@ -291,18 +319,20 @@ function firTree(seed,snow){
     [.026,.014,.009,.001],6,snow?0x596075:0x514333);
   // Stagger branch whorls up the trunk. Snow loads the tips, leaving
   // a cool open space under each layer and a short leader at the top.
-  const tiers=snow?10:9;
+  const tiers=snow?10:11+seed%2;
   for(let row=0;row<tiers;row++)for(let i=0;i<5;i++){
     const t=row/(tiers-1),a=i*tau/5+row*2.41+r()*.34;
     // Attach each whorl to the tapered stem. Jitter only within its
     // section so the last needles stay below the tip of the leader.
-    const y=.21+t*.766+r()*(.044-.029*t);
+    const y=.21+t*.752+r()*(.094-.068*t);
     const x=y<.57?.004-.012*(y-.15)/.42:-.008*(1-y)/.43;
     const base=new V(x,y,0);
-    const size=(.286-.22*t)*(.79+r()*.34);
+    const size=(.264-.235*t)*(.65+r()*.6)*(snow?1:.91+.12*Math.sin(row*2+seed));
     const tint=new T.Color().setScalar((.68+t*.64)*(.72+r()*.54)*(snow?1:1.4));
-    const droop=(snow?-.58:-.39)*size+r()*.039*(1-t);
-    spray(leaves,base,a,size,size*.94,droop,.16*(1-t),tint,t>.47?1:2);
+    const droop=-(.19+r()*(snow?.61:.49))*size+.064*t;
+    // Small upturned leaders and uneven, pendulous limbs below.
+    // Lower tips fold up again beyond the weight of the needles.
+    spray(leaves,base,a,size,size*(.56+r()*.34),droop,-.15*(1-t),tint,t>.56?1:2);
   }
   return [wood.finish(),leaves.finish()];
 }
@@ -310,18 +340,22 @@ function firTree(seed,snow){
 export function forestTrees({batch,key,snow,LOWFX}){
   const needle=snow||key==='forest',pink=key==='blossom';
   const stem=bark(false),leaf=foliage(twigMap({needle,pink,snow}),false,pink||key==='lake');
-  const shapes=Array.from({length:LOWFX?1:2},(_,j)=>{
-    const [wood,crown]=needle?firTree(28+j,snow):spreadingTree(37+j,pink,pink||key==='lake');
+  const overhang=pink||key==='lake';
+  const count=LOWFX?1:2;
+  const shapes=Array.from({length:count+Number(overhang)},(_,j)=>{
+    const [wood,crown]=j===count?openCrown(pink):
+      needle?firTree(28+j,snow):spreadingTree(37+j,pink,overhang);
     const range=needle?140:178;
     return [
       batch('trunks',wood,{range,shadow:true,material:stem}),
       batch('branches',crown,{range,shadow:true,material:leaf})
     ];
   });
-  return (p,h,yaw,index)=>{
-    const [trunk,crown]=shapes[index%shapes.length],w=h*(.87+.14*Math.cos(index*32));
+  return (p,h,yaw,index,arching=false)=>{
+    const [trunk,crown]=shapes[arching?count:index%count];
+    const w=arching?h*(1.05+.14*Math.sin(index*2.8)):h*(.87+.14*Math.cos(index*32))*(pink?.83+.2*Math.cos(index*1.32):1);
     const shade=key==='lake'?(index%3===0?0x8aacaa:0xbad1bf):0xffffff;
-    const tint=new T.Color(key==='city'?0x749791:pink?0xfff0fd:shade);
+    const tint=new T.Color(key==='city'?0x749791:pink?[0xffe6da,0xfffaf3,0xe3bbcf,0xfbd1d6][index%4]:shade);
     tint.multiplyScalar((pink?1.09:1.13)+.21*Math.sin(index*3.71));
     trunk(p,w,h,w,yaw);
     crown(p,w,h,w,yaw,tint);
