@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {canvasTexture} from '../shared/textures.js';
+import {createRoadSteeringGrip} from './steering-grip.mjs';
 import {rpmFor} from './instruments.js';
 
 const sweep=1.5*Math.PI;
@@ -367,6 +368,7 @@ export function mazdaCockpit(car,pbr){
     mesh(brake,new T.TubeGeometry(seam,16,.0007,6),anthracite,0,0,0);
   }
   const hands=driverHands({dash,vehicle,brake,group,pad,mesh,rubber,leather,anthracite,gloveCover,fabric});
+  car.group.userData.steeringGrip=hands.stats;
   car.resetHands=hands.reset;
   car.turnWheel=(angle,shift,held,dt=0,drive={gear:0})=>{
     wheel.rotation.z=angle;
@@ -498,6 +500,8 @@ function fitGrip(hand,side,fingers){
 function driverHands({dash,vehicle,brake,group,pad,mesh,rubber,leather,anthracite,gloveCover,fabric}){
   const up=new T.Vector3(0,1,0),normal=new T.Vector3(0,0,1),axis=new T.Vector3(1,0,0);
   const wheelCenter=new T.Vector3(vehicle.seatX,...vehicle.wheelC);
+  const stats={kind:"road",wheelAngle:0,hands:[]};
+  const steeringGrip=createRoadSteeringGrip();
   const arms=[-1,1].map(side=>{
     const hand=group(dash,0,0,0);
     hand.name=side<0?'Mazda6 left grip':'Mazda6 right grip';
@@ -539,11 +543,14 @@ function driverHands({dash,vehicle,brake,group,pad,mesh,rubber,leather,anthracit
     const wrist=new T.Vector3(),direction=new T.Vector3();
     const end=new T.Quaternion(),rotation=new T.Euler();
     const lift=new T.Vector3(),approach=new T.Vector3();
-    function pose(angle,target,reach,parking){
-      const turn=1.06*Math.tanh(angle/1.06);
+    function pose(angle,target,reach,parking,otherHandBusy=false){
+      const steering=steeringGrip.pose(angle,side,otherHandBusy);
+      const turn=steering.angle;
       hand.position.set(side*.173,0,0).applyAxisAngle(normal,turn)
         .applyAxisAngle(axis,-.42).add(wheelCenter);
       hand.rotation.set(-.42,0,turn);
+      const rimTarget=hand.position.clone();
+      if(reach===0)hand.position.add(new T.Vector3(0,0,.045*steering.release).applyQuaternion(hand.quaternion));
       if(reach>0){
         const across=T.MathUtils.smoothstep(reach,.36,.74);
         end.setFromEuler(rotation.set(parking?brake.rotation.x-Math.PI/2:-.98,0,parking?0:.4));
@@ -552,7 +559,8 @@ function driverHands({dash,vehicle,brake,group,pad,mesh,rubber,leather,anthracit
         hand.position.add(lift).lerp(approach.add(target),across);
         hand.quaternion.slerp(end,across);
       }
-      fit(reach,parking);
+      fit(reach||steering.release*.18,parking&&reach>0);
+      stats.hands[side<0?0:1]={side,angle:turn,release:reach||steering.release,rimError:hand.position.distanceTo(rimTarget),reach};
       wrist.set(side*.014,-.042,.048).applyQuaternion(hand.quaternion).add(hand.position);
       sleeve.position.lerpVectors(wrist,elbow,.5);
       sleeve.scale.y=direction.subVectors(elbow,wrist).length();
@@ -576,8 +584,9 @@ function driverHands({dash,vehicle,brake,group,pad,mesh,rubber,leather,anthracit
     reach=T.MathUtils.clamp(reach+(pulling||pull>0?1:-1)*dt*8,0,1);
     brake.rotation.x=.21+.39*smooth(pull,0,1);
     target.set(0,0,-.24).applyQuaternion(brake.quaternion).add(brake.position);
-    arms[0](angle,null,0,false);
+    stats.wheelAngle=angle;steeringGrip.advance(angle,dt);
+    arms[0](angle,null,0,false,reach>0);
     arms[1](angle,target,reach,true);
   }
-  return {reset,update};
+  return {reset,update,stats};
 }

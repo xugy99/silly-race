@@ -127,7 +127,8 @@ export function pelicanBike(v,color,contactMap,preview=false){
       knee:oval(chassis,paint,0,0,0,.08,.08,.08),arm:add(chassis,cylinder,steel)};
   });
   const hip=new T.Vector3(),centre=new T.Vector3(...crank);
-  const hand=new T.Vector3(),shoulder=new T.Vector3();
+  const hand=new T.Vector3(),shoulder=new T.Vector3(),handle=new T.Vector3();
+  const stats={kind:"handlebar",wheelAngle:0,hands:[]};group.userData.steeringGrip=stats;
   function pedal(speed,dt,turn,yaw=0,air=false,shift=0){
     pedalStep(pose,speed,dt,yaw,air);
     const {angle,lean}=pose;
@@ -138,7 +139,7 @@ export function pelicanBike(v,color,contactMap,preview=false){
     rider.rotation.z=.046*lean+.018*Math.cos(angle)*cadence;
     head.rotation.z=-.43*lean;
     head.rotation.y=-turn*.25;head.rotation.x=.027*Math.sin(2*angle)*cadence;
-    rider.updateMatrix();fork.updateMatrix();
+    rider.updateMatrix();fork.updateMatrix();stats.wheelAngle=fork.rotation.y;
     for(const {s,glove,elbow,upper,lower} of arms){
       glove.position.y=.868-.017*Math.max(0,s*shift);
       hand.copy(glove.position).applyMatrix4(fork.matrix);
@@ -146,6 +147,7 @@ export function pelicanBike(v,color,contactMap,preview=false){
       elbow.position.lerpVectors(shoulder,hand,.44);
       elbow.position.x+=s*.114;elbow.position.y-=.078;
       line(upper,shoulder,elbow.position,.078);line(lower,elbow.position,hand,.075);
+      handle.set(s*.359,glove.position.y,.041).applyMatrix4(fork.matrix);stats.hands[s<0?0:1]={side:s,angle:fork.rotation.y,release:0,rimError:hand.distanceTo(handle)};
     }
     for(const {s,foot,knee,upper,lower,arm} of legs){
       const end=foot.position.set(s*.187,.43+s*.182*Math.cos(angle),.08+s*.182*Math.sin(angle));

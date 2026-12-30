@@ -62,6 +62,17 @@ Web visuals; compare actual gameplay screenshots to A and apply its review
 checklist. It supersedes the UE visual parity rule for the cartoon Web branch
 only; preserve shared input/asset contracts.
 
+## Cross-platform cockpit contract
+
+- Keep visual steering angle authoritative. A driver shoulder is anchored to
+  the seat, the wrist must follow the actual handle/rim, and a road wheel
+  with multi-turn lock must use alternating regrips (not rotate the arms
+  rigidly or cap their angle separately from the wheel). Validate neutral,
+  left/right full lock, moving turns and release; preserve handbrake/paddles.
+- Keep original authored GLBs and derive driver articulations at runtime or
+  native import. Never permanently change the exterior for a cockpit fix.
+  Run the Web and native cockpit regression gates before publishing.
+
 ## Cross-platform interface contract
 
 - Unreal Engine is the reference for layout, visual hierarchy, terminology,

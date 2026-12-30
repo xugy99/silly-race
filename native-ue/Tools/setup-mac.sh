@@ -52,8 +52,8 @@ python3 Tools/prepare_pig_source.py "${RIGGED_CARS[@]}"
 echo "3/4 Checks and native build"
 python3 Tests/test_assets.py
 if ! $ASSETS_ONLY; then
-  mkdir -p GeneratedInput/test-tmp
-  TMPDIR="$PWD/GeneratedInput/test-tmp" OCTANE_WEB="$WEB_GAME" node --test Tests/*_parity.mjs
+  # WEB_GAME selects shared art sources, not the historical physics baseline.
+  make test-parity PARITY_WEB=
   python3 Tools/ue.py build
 fi
 

@@ -138,8 +138,9 @@ export function rallyDriver(root,wheel,{brake,shifter,paddles},materials,car){
   const handbrake=handle(brake,.89),gearstick=shifter&&handle(shifter,.6);
   let reach=0,tension=0,shifting=0,shiftTime=0,previousShift=false,active=null;
   let brakeRequested=false;
+  const stats={kind:"yoke",wheelAngle:0,hands:[]},rimTarget=new T.Vector3();car.group.userData.steeringGrip=stats;
   return (angle,shift=0,held=false,dt=0)=>{
-    wheel.rotation.z=angle*.86;wheel.updateMatrix();
+    wheel.rotation.z=angle*.86;wheel.updateMatrix();stats.wheelAngle=wheel.rotation.z;
     if(!dt){
       reach=tension=shifting=shiftTime=0;previousShift=false;active=null;brakeRequested=false;
     }
@@ -181,7 +182,7 @@ export function rallyDriver(root,wheel,{brake,shifter,paddles},materials,car){
       orientation.multiplyQuaternions(active.pivot.quaternion,active.rotation);
     }
     for(const {side,grip,sleeve,wrist,pose,elbow} of arms){
-      grip.position.set(side*157,0,0).applyMatrix4(wheel.matrix);
+      rimTarget.set(side*157,0,0).applyMatrix4(wheel.matrix);grip.position.copy(rimTarget);
       grip.quaternion.copy(wheel.quaternion);
       if(side>0){
         const lift=4*weight*(1-weight);
@@ -193,6 +194,7 @@ export function rallyDriver(root,wheel,{brake,shifter,paddles},materials,car){
         }
         pose(smooth(reach,.65,1),lift,1-smooth(reach,0,.24));
       }else if(paddles)pose(0,0);
+      stats.hands[side<0?0:1]={side,angle:wheel.rotation.z,release:side>0?weight:0,rimError:grip.position.distanceTo(rimTarget)/1000};
       grip.updateMatrix();
       sleeve.position.copy(wrist).applyMatrix4(grip.matrix);
       delta.subVectors(elbow,sleeve.position);

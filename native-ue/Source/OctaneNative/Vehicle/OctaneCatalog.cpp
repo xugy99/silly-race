@@ -74,6 +74,12 @@ bool ParseRig(const FString& Path,FCarRig& Out){
     const TArray<TSharedPtr<FJsonValue>>* List;
     if(o->TryGetArrayField(TEXT("wheels"),List))for(const auto& v:*List){const auto& w=*v->AsObject();r.Wheels.Add({w.GetStringField(TEXT("mesh")),ReadVector(w,TEXT("at"),FVector::ZeroVector),w.GetBoolField(TEXT("front"))});w.TryGetNumberField(TEXT("lean"),r.Wheels.Last().Lean);}
     o->TryGetStringArrayField(TEXT("hidden_in_cockpit"),r.HiddenInCockpit);
+    o->TryGetBoolField(TEXT("driver_regrip"),r.bDriverRegrip);
+    if(o->TryGetArrayField(TEXT("driver_parts"),List))for(const auto& v:*List){
+        const auto& d=*v->AsObject();FCarRig::FDriverPart Part;Part.Mesh=d.GetStringField(TEXT("mesh"));Part.Kind=d.GetStringField(TEXT("kind"));
+        Part.Side=int32(d.GetNumberField(TEXT("side")));d.TryGetBoolField(TEXT("wheel_space"),Part.bWheelSpace);d.TryGetBoolField(TEXT("longitudinal"),Part.bLongitudinal);
+        Part.Wrist=ReadVector(d,TEXT("wrist"),FVector::ZeroVector);Part.Shoulder=ReadVector(d,TEXT("shoulder"),FVector::ZeroVector);r.DriverParts.Add(MoveTemp(Part));
+    }
     r.Eye=ReadVector(*o,TEXT("eye"),r.Eye);r.SteeringWheelAt=ReadVector(*o,TEXT("steering_wheel_at"),r.SteeringWheelAt);r.Size=ReadVector(*o,TEXT("size"),r.Size);
     o->TryGetNumberField(TEXT("eye_pitch"),r.EyePitch);o->TryGetNumberField(TEXT("eye_fov"),r.EyeFov);o->TryGetNumberField(TEXT("steering_wheel_ratio"),r.SteeringWheelRatio);o->TryGetNumberField(TEXT("steering_wheel_tilt"),r.SteeringWheelTilt);
     o->TryGetNumberField(TEXT("axle_midpoint"),r.AxleMidpoint);o->TryGetBoolField(TEXT("wheel_display"),r.bWheelDisplay);

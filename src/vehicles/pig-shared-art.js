@@ -1,6 +1,8 @@
 import {cartoon} from '../edition.mjs';
 import * as T from 'three';
 import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
+import {racingYokeAngle} from './steering-grip.mjs';
+import {fitPigSteeringGrip} from './pig-steering-grip.js';
 import {rpmFor} from './instruments.js';
 import {loadModel} from './vehicle-finish.js';
 
@@ -22,6 +24,12 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
   const parts=Object.fromEntries([...nodes,'Cockpit'].map(n=>[n,model.getObjectByName('Export_'+n)]));
   if(nodes.some(n=>!parts[n]))throw Error('Shared pig GLB missing a rig part');
   const hide=new Set((rig.hidden_in_cockpit||[]).map(n=>n.replace('M_'+car.kind+'_','')));
+  // A few original meshes contain pilot face or outer panels outside the
+  // export's cockpit visibility list. They obscure the real hand contact.
+  // Hide only in first person, never in chase or garage.
+  if(car.kind==='abyss')for(const name of ['XiaoyuNose','XiaoyuMuzzle','V30XiaoyuEyeMask','V30XiaoyuRedChevron','HelmetVisor'])hide.add(name);
+  if(car.kind==='ember')hide.add('V19OrangeLivery');
+  if(car.kind==='star')hide.add('V22StarTurquoise');
   const usedSpinners=new Set();
   const brakes=[],mirrors=[];
   car.interior=[];car.driverParts=[];
@@ -52,6 +60,22 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
     });
   };
   prepare(parts.Body,true);
+  // Star's trim shares a primitive with the outer body. Actual cockpit ray
+  // checks find AccentPaint directly in front of both sleeve surfaces. Cut
+  // only that small cabin-local portion into a view-switchable mesh; the
+  // original external triangles remain in chase/garage.
+  if(car.kind==='star'){
+    const trim=[];parts.Body.traverse(m=>{if(m.isMesh&&m.material.name==='AccentPaint')trim.push(m);});
+    for(const m of trim){
+      const g=m.geometry,p=g.attributes.position,idx=g.index,keep=[],inside=[];
+      for(let i=0;i<(idx?.count??p.count);i+=3){
+        const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
+        const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,y=(p.getY(a)+p.getY(b)+p.getY(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
+        (x>-.32&&x<.38&&y>.48&&y<.94&&Math.abs(z)<.40?inside:keep).push(a,b,c);
+      }
+      if(inside.length){const hidden=m.clone();hidden.name='Star cockpit-only trim obstruction';hidden.geometry=g.clone();hidden.geometry.setIndex(inside);m.geometry=g.clone();m.geometry.setIndex(keep);m.parent.add(hidden);car.driverParts.push(hidden);}
+    }
+  }
   car.chassis.add(parts.Body);
   for(const w of rig.wheels){
     const id=w.mesh.split('/').at(-1);
@@ -70,8 +94,10 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
   const spin=new T.Group();tilt.add(spin);prepare(parts.SteeringWheel);spin.add(parts.SteeringWheel);
   car.chassis.add(tilt);
   if(cockpit){tilt.visible=false;car.interior.push(tilt);}
-  car.turnWheel=angle=>{spin.rotation.z=angle;};
-  car.resetHands=()=>{spin.rotation.z=0;};
+  const grip=preview?null:fitPigSteeringGrip(car,cockpit||parts.Body,tilt,spin,rig,Boolean(cockpit));
+  car.turnWheel=angle=>{const turn=racingYokeAngle(angle);spin.rotation.z=turn;grip?.(turn);};
+  car.resetHands=()=>car.turnWheel(0);
+  car.turnWheel(0);
   if(rig.eye_at){const eye=uePoint(rig.eye_at);car.v.cock=[eye.y,-eye.z];car.v.eyeX=eye.x;}
   const displays=[];
   for(const r of rig.readouts||[]){

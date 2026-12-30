@@ -34,6 +34,7 @@ import { idleMovie, makeReel } from './cinema/cinema.js';
 import { chapterCast } from './cinema/screenplay.mjs';
 import { SPECIALS } from './race/abilities.mjs';
 import { ITEMS } from './race/items.mjs';
+import {F1_YOKE_LOCK_RAD} from './vehicles/steering-grip.mjs';
 import {cartoon,edition,editions,realCars,practiceCars,compatibleRoom,setupKey,onlineKey} from './edition.mjs';
 import { raceItems } from './render/item-effects.js';
 import { dynamics } from './race/race-dynamics.mjs';
@@ -434,6 +435,7 @@ function releaseCar(car){
   car.group.traverse(node=>{
     if(node.geometry)resources.add(node.geometry);
     if(node.isInstancedMesh)resources.add(node);
+    if(node.isSkinnedMesh&&node.skeleton)resources.add(node.skeleton);
     for(const m of [node.material].flat()){
       if(!m)continue;
       resources.add(m);
@@ -1323,7 +1325,7 @@ function drawRemote(a,p,dt){
   a.finished=!!(p.flags&4);a.motion??=dynamics();if(a!==player)a.drift=0;a.car.group.position.copy(a.pos);a.car.group.rotation.set(0,a.yaw,0);
   for(const q of a.car.steerPivots)q.rotation.y=-a.steer*.35;
   for(const w of a.car.spinners)w.rotation.x-=a.speed*dt/Math.max(.08,w.userData.radius);
-  a.car.turnWheel?.(-a.steer*1.65,0,false,dt);a.car.setBrakeLights?.(false);
+  a.car.turnWheel?.(-a.steer*F1_YOKE_LOCK_RAD,0,false,dt);a.car.setBrakeLights?.(false);
   a.gear=a.speed<-.5?-1:gearFor(a.car.v,a.speed);a.rev=engineRev(a.car.v,a.speed);a.car.paintInstruments?.(a.speed,a.rev,a.gear,minimap.points,a.idx);
 }
 function onlineFrame(now,dt){

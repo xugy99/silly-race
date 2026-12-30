@@ -95,9 +95,12 @@ public:
     /** A short push of the picture, for hits and boosts. Fades in about a third of a second. */
     void Kick(double Strength){Jolt=FMath::Max(Jolt,Strength);}
 private:
+    friend class FOctaneQA;
     UPROPERTY() TObjectPtr<USceneComponent> CarRoot;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> SteeringWheel;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> DriverParts;
+    double LastDriverWheel=0.,DriverLift[2]={0.,0.};
     UPROPERTY() TObjectPtr<UStaticMeshComponent> CockpitTrim;
     UPROPERTY() TObjectPtr<UDecalComponent> RoadContact;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Radiator;

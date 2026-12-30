@@ -59,13 +59,14 @@ function separateControls(car,cabin,wheel,brake,shifter){
   }
 }
 
-function driver(root,wheel,brake,shifter,materials){
+function driver(root,wheel,brake,shifter,materials,car){
   const arms=[-1,1].map(side=>({
     ...rallyGlove(root,side,materials),side,elbow:new T.Vector3(-319+side*243,550,-60)
   }));
   const up=new T.Vector3(0,1,0),delta=new T.Vector3(),target=new T.Vector3();
   const smooth=T.MathUtils.smoothstep;
   let pull=0;
+  const stats={kind:"yoke",wheelAngle:0,hands:[]},rimTarget=new T.Vector3();car.group.userData.steeringGrip=stats;
   return (angle,shift=0,handbrake=false,dt=0)=>{
     // Complete the pull even on a quick tap. A held Space keeps the
     // lever back. It springs forward before the hand rejoins the rim.
@@ -81,16 +82,17 @@ function driver(root,wheel,brake,shifter,materials){
     const tension=smooth(pull,.14,.26)*(1-smooth(pull,.29,.39));
     brake.rotation.x=.205*tension;
     shifter.rotation.x=pull?0:shift*.091;
-    wheel.rotation.z=angle*.78;
+    wheel.rotation.z=angle*.78;stats.wheelAngle=wheel.rotation.z;
     for(const control of [wheel,brake,shifter])control.updateMatrix();
     for(const {grip,side,sleeve,wrist,fingers,elbow} of arms){
-      grip.position.set(side*157,0,0).applyMatrix4(wheel.matrix);
+      rimTarget.set(side*157,0,0).applyMatrix4(wheel.matrix);grip.position.copy(rimTarget);
       grip.quaternion.copy(wheel.quaternion);
       // Flex the wrists as the forearms cross the column.
       grip.rotateZ(-wheel.rotation.z*.26);
+      let release=0;
       if(side>0){
         const lever=pull?brake:shifter;
-        const weight=pull?reach:smooth(Math.abs(shift),0,.73);
+        const weight=pull?reach:smooth(Math.abs(shift),0,.73);release=weight;
         if(pull)target.set(0,407,36);
         else target.set(0,307,0);
         target.applyMatrix4(lever.matrix);
@@ -102,6 +104,7 @@ function driver(root,wheel,brake,shifter,materials){
         grip.quaternion.slerp(lever.quaternion,weight);
         for(const finger of fingers)finger.rotation.y=.62*lift;
       }
+      stats.hands[side<0?0:1]={side,angle:wheel.rotation.z,release,rimError:grip.position.distanceTo(rimTarget)/1000};
       grip.updateMatrix();
       sleeve.position.copy(wrist).applyMatrix4(grip.matrix);
       delta.subVectors(elbow,sleeve.position);
@@ -182,7 +185,7 @@ export function cockpit(car,cabin,preview,cabinEnv){
   car.interior=[hands];
   hands.visible=false;
   car.paintInstruments=fitTrim(root,wheel,brake,materials);
-  car.turnWheel=driver(hands,wheel,brake,shifter,materials);
+  car.turnWheel=driver(hands,wheel,brake,shifter,materials,car);
   car.resetPose=()=>{car.turnWheel(0);car.paintInstruments(0,0,0);};
   car.resetPose();
 }

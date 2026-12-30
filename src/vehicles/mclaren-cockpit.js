@@ -148,8 +148,9 @@ export function cockpit(car,gloves) {
   }));
   const axis=new T.Vector3(0,1,0),delta=new T.Vector3();
   car.interior=[root,...sidewallBands(car)];
+  const stats={kind:"yoke",wheelAngle:0,hands:[]},rimTarget=new T.Vector3();car.group.userData.steeringGrip=stats;
   car.turnWheel=(angle,shift=0)=>{
-    wheel.rotation.z=angle;
+    wheel.rotation.z=angle;stats.wheelAngle=angle;
     wheel.updateMatrix();
     for(const {wrist,sleeve,elbow,grip,side,paddle,fingers} of arms){
       const pull=Math.max(0,side*shift);
@@ -159,6 +160,7 @@ export function cockpit(car,gloves) {
       grip.position.y=5*pull;
       fingers[0].rotation.y=-.23*pull;
       fingers[1].rotation.y=-.16*pull;
+      rimTarget.set(151*side,0,0);stats.hands[side<0?0:1]={side,angle,release:0,rimError:grip.position.distanceTo(rimTarget)/1000};
       grip.updateMatrix();
       sleeve.position.copy(wrist).applyMatrix4(grip.matrix).applyMatrix4(wheel.matrix);
       delta.subVectors(elbow,sleeve.position);
