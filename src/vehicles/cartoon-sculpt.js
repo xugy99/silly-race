@@ -23,7 +23,7 @@ function ease(x) {
 // turning the long covered wheel pods into shorter, swept wheel arches.
 function shapeBody(body, axle, end, wing, install) {
   body.traverse(mesh => {
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || mesh.userData.pigSteeringLimb) return;
     const g = mesh.geometry;
     const p = g.attributes.position.clone();
     for (let i=0; i<p.count; i++) {

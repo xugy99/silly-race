@@ -12,6 +12,8 @@ import {pathToFileURL} from 'node:url';
 const web=process.env.OCTANE_WEB??join(homedir(),'src/silly-race'),source=file=>pathToFileURL(join(web,file)).href;
 if(!existsSync(join(web,'src/race/simulation.js')))throw Error(`No web game at ${web}; set OCTANE_WEB`);
 registerHooks({resolve:(name,context,next)=>name==='three'?{url:source('three.module.js'),shortCircuit:true}:next(name,context)});
+// Native compares the original Fun rules, not the separately balanced Cartoon edition.
+globalThis.location={search:'?edition=simulation'};
 const T=await import('three');
 const [{DATA,limits,steerYaw},{createSimulation},{raceItems},{COURSES},{buildTrackData},{createRaceConfig,configureCourse,LEVELS},{createVehicleCatalog,applyCourseSurface},{resolveVehiclePair},{ITEMS},{SPECIALS}]=await Promise.all(
   ['src/race/vehicle-physics.mjs','src/race/simulation.js','src/render/item-effects.js','src/tracks/courses.mjs','src/tracks/track-data.js','src/race/config.js','src/vehicles/catalog.js','src/race/obb-contact.mjs','src/race/items.mjs','src/race/abilities.mjs'].map(f=>import(source(f))));

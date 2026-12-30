@@ -8,6 +8,7 @@ import { tireLabel, raceTrim } from './race-trim.js';
 import { pigRacer } from './pig-racers.js';
 import { loft, interpolateRows, coachwork, instrumentCluster, putBadge, aerodynamicWing } from './car-detail.js';
 
+import {createRoadSteeringGrip,racingYokeAngle} from './steering-grip.mjs';
 import {pelicanBike} from './pelican-bike.js';
 
 export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false, preview=false, raceNumber=17}={}) {
@@ -349,6 +350,7 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
   if (isPlayer && !imported) {
     const cockpitStart=g.children.length;
     const wheelGrp = new THREE.Group();
+    wheelGrp.name=`${kind} steering wheel`;
     wheelGrp.position.set(V.seatX || 0, V.wheelC[0], V.wheelC[1]);
     wheelGrp.rotation.x = -0.42;
     if(kind==='f1'){
@@ -374,12 +376,14 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
       grip.rotation.x = 1.25;
       wheelGrp.add(grip);
       const glove=new THREE.Group();
+      glove.name=`${kind} ${gx<0?'left':'right'} steering glove`;
       glove.position.set(gx,0,0);
       wheelGrp.add(glove);
       const hand = new THREE.Mesh(new THREE.SphereGeometry(.045,24,16),gloveMat);
       hand.position.set(0, -.025, .078);hand.scale.set(.85,1.17,.62);glove.add(hand);
       // The gloves follow the rim, but the elbows stay beside the seat.
       const sleeve=new THREE.Group();
+      sleeve.name=`${kind} ${gx<0?'left':'right'} sleeve`;
       const band=(near,far,r0,r1,mat)=>{
         const piece=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,far-near,18),mat);
         piece.position.y=(near+far)/2;
@@ -442,20 +446,28 @@ export function makeCar(scene, VEHICLES, colorHex, kind, {player:isPlayer=false,
       wheelGrp.add(paddle);arm.paddle=paddle;
     }
     g.add(wheelGrp);
-    const direction=new THREE.Vector3();
-    car.turnWheel=(angle,shift=0)=>{
-      wheelGrp.rotation.z=angle;
-      wheelGrp.updateMatrix();
+    const direction=new THREE.Vector3(),zAxis=new THREE.Vector3(0,0,1);
+    const roadWheel=kind!=='f1'&&kind!=='ferrari',driverGrip=createRoadSteeringGrip();
+    const stats={kind:roadWheel?'road':'yoke',wheelAngle:0,hands:[]};g.userData.steeringGrip=stats;
+    car.turnWheel=(angle,shift=0,held=false,dt=0)=>{
+      if(kind==='f1')angle=racingYokeAngle(angle);
+      wheelGrp.rotation.z=angle;wheelGrp.updateMatrix();
+      driverGrip.advance(angle,dt);stats.wheelAngle=angle;
       for(const {sleeve,hand,elbow,glove,gx,paddle} of forearms){
-        const pull=hasPaddles?Math.max(0,Math.sign(gx)*shift):gx>0?Math.abs(shift):0;
+        const side=Math.sign(gx),pose=roadWheel?driverGrip.pose(angle,side):{angle,release:0};
+        const correction=pose.angle-angle;
+        // The visible wheel and its paddles retain their actual angular
+        // travel. For a round rim the hand may regrip on its own half.
+        const pull=hasPaddles&&Math.abs(correction)<.20&&!pose.release?Math.max(0,side*shift):0;
         if(paddle)paddle.position.z=-.07+.026*pull;
-        glove.rotation.x=-.15*pull;
-        glove.position.set(gx+(hasPaddles?0:.055*pull),hasPaddles?.004*pull:-.083*pull,.012*pull);
+        glove.rotation.set(-.15*pull,0,correction);
+        glove.position.set(gx,.004*pull,.012*pull+.045*pose.release).applyAxisAngle(zAxis,correction);
         glove.updateMatrix();
         sleeve.position.copy(hand.position).applyMatrix4(glove.matrix).applyMatrix4(wheelGrp.matrix);
         direction.subVectors(elbow,sleeve.position);
         sleeve.scale.y=direction.length();
         sleeve.quaternion.setFromUnitVectors(WORLD_UP,direction.normalize());
+        stats.hands[side<0?0:1]={side,angle:pose.angle,release:pose.release,rimError:.045*pose.release};
       }
     };
     car.turnWheel(0);

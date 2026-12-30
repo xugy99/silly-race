@@ -193,3 +193,42 @@ OCTANE_DEBUG_PORT=9337 OCTANE_NAV_PERF=1 OCTANE_URL='http://127.0.0.1:8124/index
 `OCTANE_NAV_PERF=1` adds timed runs with the map on and off at Lakeside and
 Alpine. Use `CARTOON_LOWFX=1` for reduced effects. The game caches the
 route on a 384 × 256 canvas and updates the dots up to 30 times per second.
+
+### Cockpit steering grip regression
+
+The visual wheel follows the actual steering signal; do not limit the road
+wheel angle to disguise a driver animation defect. For full-lock road cars,
+`steering-grip.mjs` alternates independently planted hand strokes and short
+regrips on the circular rim, then settles both hands when steering stops.
+Handbrake actuation preserves contact with the other hand. Racing yokes keep
+both hands on their authored handles; body/sleeve joints follow the wheel
+without rotating the shoulder or torso. The six cartoon racing yokes share
+the existing F1 visual lock: ±1.65 rad (about ±94.5 degrees), not the multi-turn
+road wheel angle. Tire steering and physics stay unchanged. The six imported cartoon drivers
+retain their original GLBs; `pig-steering-grip.js` skins the original material
+components at runtime, leaving static torso and body vertices unchanged.
+
+Reproduction on the actual Web build: Comet/Manta previously rotated their
+yoke and gloves while keeping sleeves fixed; the other four pig racers kept
+both gloves and sleeves fixed to the body while the yoke rotated. Mazda6's
+Simcade wheel reached about 457 degrees from centre at full lock while the
+old `tanh` hand pose saturated at approximately 61 degrees. The repair
+preserves full wheel travel and replaces that angular mismatch with repeated
+human-scale regrips. The same round-rim model is used by Polo and procedural
+road cockpits; existing paddle/lever motions retain their independent wrists.
+
+Run `node --test test/steering-grip.test.mjs` for continuous phase, stationary
+lock, contact and actual GLTF-coordinate vertex transform regression. Serve the
+static game locally and run the real Cartoon and Simulation cockpit matrix:
+
+```sh
+OCTANE_URL=http://127.0.0.1:8123/ node test/cockpit-grip-browser.mjs
+```
+
+`OCTANE_CARS` accepts comma-separated `edition:car` overrides;
+`OCTANE_LOWFX=0` runs the normal quality variant. Captures include neutral,
+left/right full lock and real moving steering. `OCTANE_HANDBRAKE=1` additionally
+checks release and regrip on imported road/rally cars. The same local game can
+be smoke tested in Firefox with `node test/cockpit-grip-firefox.mjs`.
+The native driver rig is tested
+separately; see the [native development guide](../native-ue/docs/development.md).

@@ -6,6 +6,7 @@ PYTHON ?= python3
 NODE ?= node
 ARGS ?=
 UE_ROOT ?= /Users/Shared/Epic Games/UE_5.9
+PARITY_WEB := $(if $(filter undefined,$(origin WEB_GAME)),,$(WEB_GAME))
 WEB_GAME ?= $(abspath ..)
 MODEL_SOURCE ?= default
 CAR ?=
@@ -17,10 +18,10 @@ export WEB_GAME
 export MODEL_SOURCE
 export UE_ROOT
 
-.PHONY: help setup build assets export-models validate-models dev test test-assets test-parity test-sound test-runtime test-package package run clean
+.PHONY: help setup build assets export-models validate-models dev test test-assets test-parity test-sound test-cockpit-grip test-runtime test-package package run clean
 help:
 	@printf '%s\n' 'make setup              First-time dependencies, assets, tests and editor build' \
-	  'make build              Incremental C++ editor build (no asset re-import)' \
+	  'make build              Incremental C++ editor build; migrate stale driver rigs only' \
 	  'make assets             Rebuild/import all assets (existing dependencies)' \
 	  'make export-models CAR=golf  Export shared GLB; no Unreal imports' \
 	  'make validate-models    Test all portable exports and seven UE import paths' \
@@ -28,7 +29,7 @@ help:
 	  'make assets CAR=golf MODEL_SOURCE=shared  Use the same web-authored model' \
 	  'make assets TRACK=lake   Rebuild/import one track' \
 	  'make dev ARGS="..."      Run development game via UnrealEditor' \
-	  'make test               Asset, native parity and sound regression checks' \
+	  'make test               Asset, native parity, cockpit grip and sound checks' \
 	  'make test-runtime       Guarded offscreen editor-hosted setup check' \
 	  'make test-package       Guarded offscreen standalone setup check' \
 	  'make package            Build/cook/stage a Shipping macOS app' \
@@ -41,6 +42,7 @@ setup:
 build:
 	@mkdir -p GeneratedInput/logs
 	$(PYTHON) Tools/ue.py build
+	$(PYTHON) Tools/ensure_driver_rigs.py
 
 assets: build
 	bash Tools/assets-mac.sh "$(CAR)" "$(TRACK)"
@@ -54,14 +56,26 @@ validate-models: build
 dev:
 	bash Tools/run-mac.sh $(ARGS)
 
-test: test-assets test-parity test-sound
+test: test-assets test-parity test-sound test-cockpit-grip
+
+test-cockpit-grip:
+	@mkdir -p "$(TEST_TMP)"
+	$(CXX) -std=c++17 Tests/cockpit_grip_test.cpp -o "$(TEST_TMP)/cockpit-grip"
+	"$(TEST_TMP)/cockpit-grip"
+	$(PYTHON) Tests/cockpit_grip_asset_test.py
 
 test-assets:
 	$(PYTHON) Tests/test_assets.py
 
 test-parity:
 	@mkdir -p "$(TEST_TMP)"
-	TMPDIR="$(TEST_TMP)" OCTANE_WEB="$${WEB_GAME:-}" $(NODE) --test Tests/*_parity.mjs
+	@set -eo pipefail; if [ -n "$(PARITY_WEB)" ]; then \
+	  TMPDIR="$(TEST_TMP)" OCTANE_WEB="$(abspath $(PARITY_WEB))" $(NODE) --test Tests/*_parity.mjs; \
+	else \
+	  web=$$(mktemp -d "$(TEST_TMP)/web-baseline.XXXXXX"); trap 'rm -rf -- "$$web"' EXIT; \
+	  git -C .. archive ee553393e8694ad48b73e97afac67ca49cee7d26 src three.module.js assets/vehicles/catalog.mjs | tar -xf - -C "$$web"; \
+	  TMPDIR="$(TEST_TMP)" OCTANE_WEB="$$web" $(NODE) --test Tests/*_parity.mjs; \
+	fi
 
 test-sound:
 	@mkdir -p "$(TEST_TMP)"
@@ -74,6 +88,7 @@ test-package:
 	$(PYTHON) Tools/capture-mac.py "$(OUT)" --packaged --check setup --track lake --car mazda6 --size 960x540 --quality balanced --max-fps 30
 
 package:
+	$(PYTHON) Tools/ensure_driver_rigs.py --build-if-needed
 	bash Tools/package-mac.sh
 
 run:

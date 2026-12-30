@@ -39,7 +39,7 @@ TUniquePtr<FOctaneQA> FOctaneQA::Create(AOctaneGameMode& Game){
     if(!FParse::Param(Line,TEXT("RenderOffScreen"))||!FParse::Value(Line,TEXT("OctaneCheck="),Mode)||!FParse::Value(Line,TEXT("OctaneOut="),Folder))return nullptr;
     TUniquePtr<FOctaneQA> q(new FOctaneQA(Game));q->Mode=Mode;q->Folder=FPaths::ConvertRelativePathToFull(Folder);
     if(!FPlatformFileManager::Get().GetPlatformFile().CreateDirectoryTree(*q->Folder)){UE_LOG(LogTemp,Error,TEXT("Cannot make %s"),*q->Folder);q->Finish(false);return q;}
-    if(Mode==TEXT("stills"))q->PlanStills();else if(Mode==TEXT("camera"))q->PlanCamera();else if(Mode==TEXT("car"))q->PlanCar();else if(Mode==TEXT("tour"))q->PlanTour();else if(Mode==TEXT("controls"))q->PlanControls();else if(Mode==TEXT("setup"))q->PlanSetup();else if(Mode==TEXT("pause-graphics"))q->PlanPauseGraphics();else if(Mode==TEXT("items"))q->PlanItems();
+    if(Mode==TEXT("stills"))q->PlanStills();else if(Mode==TEXT("camera"))q->PlanCamera();else if(Mode==TEXT("car"))q->PlanCar();else if(Mode==TEXT("tour"))q->PlanTour();else if(Mode==TEXT("controls"))q->PlanControls();else if(Mode==TEXT("cockpit-grip"))q->PlanCockpitGrip();else if(Mode==TEXT("setup"))q->PlanSetup();else if(Mode==TEXT("pause-graphics"))q->PlanPauseGraphics();else if(Mode==TEXT("items"))q->PlanItems();
     else if(Mode!=TEXT("road-gallery")&&Mode!=TEXT("drive")&&Mode!=TEXT("race")&&Mode!=TEXT("film")&&Mode!=TEXT("garage-switch")&&Mode!=TEXT("garage-portraits")&&Mode!=TEXT("garage-heroes")&&Mode!=TEXT("tracks-preview")&&Mode!=TEXT("scenic-gallery")&&Mode!=TEXT("travel")){UE_LOG(LogTemp,Error,TEXT("Unknown check %s"),*Mode);q->Finish(false);}
     if(Mode==TEXT("setup")&&q->Steps.IsValidIndex(Game.GetSession().SetupCaptureStep))q->Step=Game.GetSession().SetupCaptureStep;
     q->Deadline=FPlatformTime::Seconds()+FirstWait;UE_LOG(LogTemp,Display,TEXT("OCTANE_CHECK %s"),*Mode);return q;
@@ -75,6 +75,34 @@ void FOctaneQA::PlanCamera(){
             for(int32 i=0;i<ViewIndex;++i)Car->CycleCamera();
             if(int32(Car->GetCamera())!=ViewIndex){UE_LOG(LogTemp,Error,TEXT("Camera cycle mismatch"));Finish(false);}
         }});
+    }
+}
+// Fixed steering inputs exercise the real rendering rig, including road
+// locks past 180 degrees. These are pose captures, not timed driving laps.
+void FOctaneQA::PlanCockpitGrip(){
+    const bool all=FParse::Param(FCommandLine::Get(),TEXT("OctaneGripAll"));
+    const int32 first=all?0:Game.GetCar()->GetCarIndex(),last=all?OctaneCatalog::Cars().Num():first+1;
+    for(int32 index=first;index<last;++index)for(double steer:{0.,.25,.60,-.25,-.60,0.}){
+        const FString Key=OctaneCatalog::Cars()[index].Key;
+        Steps.Add({FString::Printf(TEXT("%02d-%s-steer%+.0f"),Steps.Num(),*Key,FMath::RadiansToDegrees(steer)),[this,steer,index]{
+            auto* car=Game.GetCar();Game.Show(EOctaneScreen::Race);car->bRunning=false;
+            if(!car->SetCar(index)){UE_LOG(LogTemp,Error,TEXT("Could not load grip rig"));Finish(false);return;}
+            car->PlaceAt(int32(.155*car->GetTrack().Count()));car->SetCamera(EOctaneCamera::Cockpit);
+            if(car->IsFun())car->Field.Player().WheelAngle=steer;
+            else {car->Sim.Tyres[0].Steer=steer;car->Sim.Tyres[1].Steer=steer;}
+            car->DrawRig(1.);
+            const auto& rig=car->GetRig();
+            if(index!=OctaneCatalog::FindCar(TEXT("golf"))&&rig.DriverParts.Num()<2){UE_LOG(LogTemp,Error,TEXT("Missing generated driver parts"));Finish(false);return;}
+            UE_LOG(LogTemp,Display,TEXT("OCTANE_GRIP car=%d steer=%.3f parts=%d ratio=%.3f"),car->GetCarIndex(),steer,rig.DriverParts.Num(),rig.SteeringWheelRatio);
+            FString report=FString::Printf(TEXT("%s %.3f\n"),OctaneCatalog::Cars()[index].Key,steer);
+            for(int32 j=0;j<rig.DriverParts.Num()&&j<car->DriverParts.Num();++j){
+                const auto& part=rig.DriverParts[j];const auto* comp=car->DriverParts[j].Get();if(!comp||!comp->GetStaticMesh())continue;
+                FBox box=comp->GetStaticMesh()->GetBoundingBox();const auto t=comp->GetRelativeTransform();
+                FVector lo=box.Min,hi=box.Max;
+                report+=FString::Printf(TEXT("%s %d bounds(%s) (%s) T(%s) Origin(%s) End(%s) wrist(%s) shoulder(%s)\n"),*part.Kind,part.Side,*lo.ToString(),*hi.ToString(),*t.ToString(),*t.TransformPosition(FVector::ZeroVector).ToString(),*t.TransformPosition(FVector((part.Wrist-part.Shoulder).Size(),0,0)).ToString(),*part.Wrist.ToString(),*part.Shoulder.ToString());
+            }FFileHelper::SaveStringToFile(report,*(Folder/TEXT("grip-report.txt")),FFileHelper::EEncodingOptions::AutoDetect,&IFileManager::Get(),FILEWRITE_Append);
+
+        },1.0});
     }
 }
 void FOctaneQA::PlanControls(){
@@ -320,9 +348,25 @@ void FOctaneQA::TickDrive(){
             int32(Size.X),int32(Size.Y),Settings.Quality,Scale?Scale->GetFloat():-1.f,Settings.GridSize(),
             FParse::Param(FCommandLine::Get(),TEXT("OctaneViaSetup")));
         FFileHelper::SaveStringToFile(Render,*(Folder/TEXT("render.txt")));
-        Car->bAutopilot=true;Game.Go();auto& Panel=Game.GetSession().Settings.Telemetry;Panel=FMath::Max(1,Panel);DriveStart=LastFrame=Now;UE_LOG(LogTemp,Display,TEXT("OCTANE_DRIVE_BEGIN"));return;
+        Car->bAutopilot=true;Game.Go();if(FParse::Param(FCommandLine::Get(),TEXT("OctaneGripDrive")))Car->SetCamera(EOctaneCamera::Cockpit);auto& Panel=Game.GetSession().Settings.Telemetry;Panel=FMath::Max(1,Panel);DriveStart=LastFrame=Now;UE_LOG(LogTemp,Display,TEXT("OCTANE_DRIVE_BEGIN"));return;
     }
     FrameMs.Add((Now-LastFrame)*1000);LastFrame=Now;const double Gpu=FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());GpuMs.Add(Gpu);CompareLamps(Now-DriveStart,Gpu);
+    // Capture actual steering while the built-in driver races, not a held pose.
+    if(FParse::Param(FCommandLine::Get(),TEXT("OctaneGripDrive"))){
+        const double Wheel=Car->LastDriverWheel,Speed=Car->Dash.Speed*3.6;
+        const int32 Sign=Wheel>0?1:2;
+        const FString Key=OctaneCatalog::Cars()[Car->GetCarIndex()].Key;
+        // A racing yoke or handlebar often needs only small corrections at speed.
+        const double Minimum=Key==TEXT("pelican")?6.:Key==TEXT("f1")?10.:25.;
+        if(FMath::Abs(Wheel)>=Minimum&&Speed>15.&&!(DriveShot&Sign)&&!FScreenshotRequest::IsScreenshotRequested()){
+            const FString Name=Sign==1?TEXT("turn-positive"):TEXT("turn-negative");
+            FScreenshotRequest::RequestScreenshot(Folder/Name+TEXT(".png"),true,false);DriveShot|=Sign;
+            FFileHelper::SaveStringToFile(FString::Printf(TEXT("%s %.2f wheel-deg %.2f km/h\n"),*Name,Wheel,Speed),*(Folder/TEXT("drive-grip.txt")),FFileHelper::EEncodingOptions::AutoDetect,&IFileManager::Get(),FILEWRITE_Append);
+        }
+        if(DriveShot==3&&!FScreenshotRequest::IsScreenshotRequested()){Finish(true);return;}
+        if(Now-DriveStart>150){Finish(false);return;}
+        return;
+    }
     const double Part=Car->Lap.Distance/Car->GetTrack().Length;
     static constexpr double Marks[]={.12,.30,.47,.62,.78,.92};
     if(DriveShot<UE_ARRAY_COUNT(Marks)&&Car->Lap.Lap==1&&Part>=Marks[DriveShot]&&!FScreenshotRequest::IsScreenshotRequested()){

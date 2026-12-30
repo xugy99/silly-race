@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {glove,part,surface} from './cockpit-parts.js';
+import {createRoadSteeringGrip} from './steering-grip.mjs';
 import {canvasTexture} from '../shared/textures.js';
 
 // The owner wanted a real racing driver, not a floating wheel. Reuse the
@@ -91,7 +92,10 @@ export function fitPoloDriver(car,model,root,wheel,lever,baseLever,fabric){
   const stats={reach:0,pull:0,brakeGripErrorM:0,leftWheelGripErrorM:0,rightWheelGripErrorM:0};car.group.userData.poloDriverPose=stats;
   const smooth=t=>T.MathUtils.smoothstep(t,0,1);
   function segment(mesh,a,b){delta.subVectors(b,a);mesh.position.lerpVectors(a,b,.5);mesh.scale.y=delta.length();mesh.quaternion.setFromUnitVectors(up,delta.normalize());}
-  function update(held=false,dt=0){
+  const steeringGrip=createRoadSteeringGrip();
+  const poseStats={kind:"road",wheelAngle:0,hands:[]};car.group.userData.steeringGrip=poseStats;
+  const zAxis=new T.Vector3(0,0,1),correctionQ=new T.Quaternion(),liftAxis=new T.Vector3();
+  function update(held=false,dt=0,angle=0){
     if(!dt){reach=pull=tap=0;wasHeld=false;}
     else{
       if(held&&!wasHeld)tap=.28;
@@ -105,14 +109,20 @@ export function fitPoloDriver(car,model,root,wheel,lever,baseLever,fabric){
     const weight=smooth(reach);target.copy(brakeCenter).applyMatrix4(lever.matrix).applyMatrix4(srcMatrix).multiplyScalar(1000);
     brakeAxis.set(0,0,1).applyQuaternion(lever.quaternion).applyQuaternion(srcQ).normalize();
     dorsal.copy(up).addScaledVector(brakeAxis,-up.dot(brakeAxis)).normalize();sideAxis.crossVectors(brakeAxis,dorsal).normalize();basis.makeBasis(sideAxis,brakeAxis,dorsal);brakeQ.setFromRotationMatrix(basis);
-    rimQ.copy(srcQ).multiply(wheel.quaternion).multiply(flip);
+    poseStats.wheelAngle=-angle;steeringGrip.advance(-angle,dt);
     for(const a of arms){
+      const steering=steeringGrip.pose(-angle,a.side,a.side<0&&reach>0);
+      const correction=steering.angle+angle;
+      correctionQ.setFromAxisAngle(zAxis,correction);
+      rimQ.copy(srcQ).multiply(wheel.quaternion).multiply(correctionQ).multiply(flip);
       // x sign reverses with GLTF's source-facing +Z. Exactly 168mm from
       // the steering pivot, the wheel's real tube centerline, not a guess.
-      a.gripTarget.set(-a.side*.168,0,0).applyMatrix4(wheel.matrix).applyMatrix4(srcMatrix).multiplyScalar(1000);
+      a.gripTarget.set(-a.side*.168,0,0).applyQuaternion(correctionQ).applyMatrix4(wheel.matrix).applyMatrix4(srcMatrix).multiplyScalar(1000);
       a.grip.position.copy(a.gripTarget);a.grip.quaternion.copy(rimQ);
       elbow.copy(a.elbow);
-      if(a.side>0){const lift=4*weight*(1-weight);a.grip.position.lerp(target,weight);a.grip.position.y+=lift*47;a.grip.position.z+=lift*35;a.grip.quaternion.slerp(brakeQ,weight);elbow.lerp(new T.Vector3(seatX+232,605,52),weight);for(const f of a.fingers){f.rotation.y=-.50*lift;f.scale.x=f.scale.z=1-.09*weight;}for(const p of a.thumbParts)p.rotation.z=.13*lift;}
+      if(a.side<0||reach===0){liftAxis.set(0,0,-1).applyQuaternion(wheel.quaternion).applyQuaternion(srcQ);a.grip.position.addScaledVector(liftAxis,45*steering.release);for(const f of a.fingers)f.rotation.y=-.5*steering.release;}
+      if(a.side>0){const lift=4*weight*(1-weight);a.grip.position.lerp(target,weight);a.grip.position.y+=lift*47;a.grip.position.z+=lift*35;a.grip.quaternion.slerp(brakeQ,weight);elbow.lerp(new T.Vector3(seatX+232,605,52),weight);for(const f of a.fingers){f.rotation.y=-.50*Math.max(lift,steering.release*(1-weight));f.scale.x=f.scale.z=1-.09*weight;}for(const p of a.thumbParts)p.rotation.z=.13*lift;}
+      poseStats.hands[a.side<0?0:1]={side:a.side,angle:steering.angle,release:a.side>0&&reach>0?reach:steering.release,rimError:a.grip.position.distanceTo(a.gripTarget)/1000,reach:a.side>0?reach:0};
       a.grip.updateMatrix();wrist.copy(a.wrist).applyMatrix4(a.grip.matrix);
       segment(a.sleeve,wrist,elbow);a.lowSleeve.position.copy(a.sleeve.position);a.lowSleeve.scale.copy(a.sleeve.scale);a.lowSleeve.quaternion.copy(a.sleeve.quaternion);segment(a.upper,elbow,a.shoulder);delta.subVectors(elbow,wrist).normalize();a.wristBand.position.copy(wrist).addScaledVector(delta,10);a.wristBand.scale.y=13;a.wristBand.quaternion.setFromUnitVectors(up,delta);
     }

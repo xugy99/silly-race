@@ -132,7 +132,7 @@ export async function fitPolo2009(car,anisotropy,progress,preview=false){
     const a=1-Math.exp(-Math.max(0,dt)*12);
     travel+=Math.abs(lastMps)*Math.max(0,dt)*.001;
     pull+=(Number(held)-pull)*a;
-    if(driver)driver.update(held,dt);else handbrake.quaternion.copy(baseLever).multiply(q.setFromAxisAngle(x,-.27*pull));
+    if(driver)driver.update(held,dt,angle);else handbrake.quaternion.copy(baseLever).multiply(q.setFromAxisAngle(x,-.27*pull));
     // The automatic selector remains in Drive through forward shifts. It moves
     // between the physical P/R/N/D detents when the driver actually changes range.
     if(Number.isFinite(drivetrain.gear))lastGear=drivetrain.gear;
