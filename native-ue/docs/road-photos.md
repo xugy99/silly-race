@@ -17,7 +17,7 @@ Active circuit + weather + car rig -> UE viewport
 - The normal car import and the shorter materials pass both use `Tools/car_finishes.py`. `Tools/road_finishes.py` sets the clear coat, metal, alloy, glass and lamp surfaces. These changes apply to the drivable assets. The Golf keeps its paint parameter.
 - `OctaneWeather.cpp` adjusts the map's own sun, sky, fog and camera on clear days and at night. Night circuits use their regular floodlights. The headlamp surfaces respond to night, dusk and precipitation. The Golf also uses daytime lights.
 - `OctaneCar.cpp` projects a shallow contact decal under the player's road car. The wheel locations come from its rig. The Mazda has a dark backing behind its open grille. Neither addition participates in collision or changes the suspension. The normal shadow maps still supply directional shadows.
-- `OctaneQA.cpp` uses a fixed beauty camera and the normal car loader. Each map has its own stopping point. `UI/TrackPreviews.cpp` reads only the requested pairing and retains four decoded textures at most for these cars. Other vehicles use the existing day and night previews.
+- `OctaneQA.cpp` uses a fixed beauty camera and the normal car loader. Each map has its own stopping point. The archived car-by-circuit photos remain useful for model review and documentation. The live setup no longer loads them; the Track screen still uses `UI/TrackPreviews` for circuit-only preview images. Car-by-circuit photos are not included in player builds.
 
 ## Rebuild and check
 

@@ -4,7 +4,6 @@ export const presetIds=Object.freeze({
   mazda6:mazda6.id,polo2009:polo2009.id,
   mclaren:'f1_2026',puma:'wrc_ford_puma_rally1',polo:'vw_polo_r_wrc',skoda:'skoda_fabia_r5'
 });
-export const isRoadCar=kind=>kind==='mazda6'||kind==='polo2009';
 export const isRallyCar=kind=>['puma','skoda','polo'].includes(kind);
 
 /** The developer switch enables driving modes on the supported SDK cars and courses. */

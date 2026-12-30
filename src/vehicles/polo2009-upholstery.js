@@ -140,7 +140,7 @@ export function fitHighlineDoorPanels(root,model,car,texture,realLeather){
   // Original source's door upholstery is four separate geometrically connected
   // components (two front doors × upper/lower). Remove those entire components
   // rather than clipping large triangles and leaving jagged overlapping scraps.
-  for(const n of old){const g=n.geometry,p=g.attributes.position,ix=g.index;if(!ix)continue;const {find,bounds}=connectedMeshBounds(g);
+  for(const n of old){const g=n.geometry,ix=g.index;if(!ix)continue;const {find,bounds}=connectedMeshBounds(g);
     const drop=new Set();for(const [k,b] of bounds){const lateral=b.min[0]>.575||b.max[0]<-.575;const front=b.min[2]>-.23&&b.min[2]<-.15&&b.max[2]>.78;const rear=b.min[2]<-1.17&&b.min[2]>-1.34&&b.max[2]>-.34&&b.max[2]<-.26;const lower=n.material.name==='Highline ivory lower trim'&&b.min[1]<.36&&b.max[1]>.80&&b.max[1]<.9;const upper=n.material.name==='Highline dark textured upper dashboard'&&b.min[1]>.78&&b.min[1]<.85&&b.max[1]>.93;if(lateral&&(front||rear)&&(lower||upper))drop.add(k);}
     const keep=[];for(let i=0;i<ix.count;i+=3){const a=ix.getX(i);if(!drop.has(find(a)))keep.push(a,ix.getX(i+1),ix.getX(i+2));}n.geometry=g.clone();n.geometry.setIndex(keep);
   }

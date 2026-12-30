@@ -3,11 +3,16 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
-import {tour,routes,reelSeconds,titleSeconds} from '../src/cinema/screenplay.mjs';
 
 const port=Number(process.env.OCTANE_DEBUG_PORT||19488);
 const captureURL=new URL(process.env.OCTANE_URL||'http://127.0.0.1:8123/index.html?full=1&car=f1&track=cape&mute=1&demo=0');
+// Only Simulation plays the live opening film. The test's expected cast must
+// be resolved under the same edition as the browser, not Node's Cartoon default.
+captureURL.searchParams.set('edition','simulation');
 captureURL.searchParams.set('cinemaCapture','1');
+globalThis.location=captureURL;
+const {tour,routes,reelSeconds,titleSeconds}=await import('../src/cinema/screenplay.mjs');
+delete globalThis.location;
 const url=captureURL.href;
 const output=process.env.OCTANE_SHOT_DIR||mkdtempSync(join(tmpdir(),'octane-cinematic-'));
 const profile=mkdtempSync(join(tmpdir(),'octane-cinematic-browser-'));

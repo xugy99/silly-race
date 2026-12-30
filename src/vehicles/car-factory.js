@@ -1,4 +1,3 @@
-import {cartoon} from '../edition.mjs';
 import {vehicleAsset} from '../../assets/vehicles/catalog.mjs';
 import { hexString } from '../shared/art.js';
 import * as THREE from 'three';

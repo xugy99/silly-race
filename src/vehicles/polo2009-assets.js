@@ -1,5 +1,4 @@
 import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
-export const POLO_ID='polo2009';
 export const POLO_ASSET=vehicleModelURL('polo2009');
 export const POLO_PBR='./assets/polo2009';
 export const POLO_TEXTURES=Object.freeze(['leather_white','dirty_carpet'].flatMap(name=>['diff','nor_gl','rough'].map(kind=>`${POLO_PBR}/${name}_${kind}_1k.jpg`)));

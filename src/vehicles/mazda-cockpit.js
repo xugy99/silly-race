@@ -240,7 +240,7 @@ export function mazdaCockpit(car,pbr){
     for(const y of [.024,-.025]){
       disc(radio,black,side*.080,y,.006,.015,.009);
       ring(radio,slimMetal,side*.080,y,.012,.014,.0007);
-      const knob=disc(radio,keyMat,side*.080,y,.012,.0115,.010);
+      disc(radio,keyMat,side*.080,y,.012,.0115,.010);
       for(let i=0;i<24;i++){
         const a=i*Math.PI/12;
         const rib=box(radio,rubber,side*.080+.0117*Math.cos(a),y+.0117*Math.sin(a),.012,.001,.004,.005);

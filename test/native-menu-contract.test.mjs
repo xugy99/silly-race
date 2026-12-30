@@ -12,6 +12,14 @@ test('Setup uses the real scene instead of layered car photos',()=>{
  assert.ok(!web.includes('CarPreviews/')&&!html.includes('nativeHero'));
  assert.ok(!setup.includes('FindHero')&&!setup.includes('FindScene')&&!setup.includes('FindRoadPhoto'));
 });
+test('Native Track previews decode only track images, not retired layered garage photos',()=>{
+ const cache=readFileSync('native-ue/Source/OctaneNative/UI/TrackPreviews.cpp','utf8');
+ const header=readFileSync('native-ue/Source/OctaneNative/UI/TrackPreviews.h','utf8');
+ const overlay=readFileSync('native-ue/Source/OctaneNative/UI/SOctaneOverlay.h','utf8');
+ assert.match(cache,/TEXT\("TrackPreviews"\)/);
+ assert.ok(!cache.includes('CarPreviews')&&!header.includes('FindRoadPhoto'));
+ assert.ok(overlay.includes('TrackPreviews.Tick()'));
+});
 test('UI selectors use UE theme and configurable race fields',()=>{
  const native=readFileSync('native-ue/Source/OctaneNative/UI/Painter.h','utf8');
  const css=readFileSync('src/ui/native-menus.css','utf8');
