@@ -14,8 +14,8 @@ test('edition selection leaves driving mode and embedded room links alone',()=>{
   }
   assert.equal(resolveEdition('?room=A&edition=simulation&mode=fun'),'simulation');
   assert.equal(resolveEdition('?edition=modern'),'modern');
-  assert.ok(editions.modern.comingSoon);
-  assert.equal(editions.modern.load,undefined);
+  assert.equal(typeof editions.modern.load,'function');
+  assert.equal(editions.modern.rules,ARCADE_BALANCE_VERSION);
 });
 
 test('simulation uses the original roster, physics, settings and launch flags',async()=>{
@@ -86,7 +86,7 @@ test('the common transport rejects a mismatched room before reconciling peers',t
     t.after(()=>{if(prior===undefined)delete globalThis[name];else globalThis[name]=prior;});
     globalThis[name]=value;
   }
-  for(const id of ['simulation','cartoon']){
+  for(const id of ['simulation','cartoon','modern']){
     const session=createMultiplayer(e=>events.push(e),{rules:editions[id].rules,acceptRoom:r=>compatibleRoom(r.config,id)});
     session.setNetworkMode('wss');
     session.connect('wss://example.org/ws',{type:'create',config:{edition:editions[id].rules}});

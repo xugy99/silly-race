@@ -21,6 +21,15 @@ Use a standard Xbox-layout gamepad (the same physical button positions on PlaySt
 
 View recovers the car at its current road position without restarting. In browser Arcade, the current lap is excluded from best-time records after recovery. Both have an explicit Restart in Pause. McLaren gamepad A now uses the rear-brake torque already defined in the Simcade preset, matching UE; RB alone switches aero. The browser keyboard keeps legacy Space for McLaren aero and adds F as the canonical aero shortcut. Disabled features give an on-screen explanation instead of silently reassigning buttons. Telemetry and item actions follow each mode's existing rules; disabled features are not invented for parity. Browser audio may require a browser-approved activation gesture. The Web cartoon soundtrack has a separate persistent Music volume (0–10) in Options and Pause Settings; the global Sound shortcut still mutes effects and music together. On macOS Firefox, the BETOP (GAME FOR WINDOWS) USB controller (045e:028e, 15 buttons / 6 axes) is supported by its calibrated raw mapping. If its triggers initially report zero, squeeze and release each once to arm it. Other hardware that does not report standard mapping needs device-specific mapping/calibration; the common controller layout does not claim wheel or pedal support.
 
+## Modern setup
+
+Choose a car with Left / Right or the D-pad. Change circuit with Q / E or LB / RB.
+Drag the car to rotate the live view. Use Up / Down for event settings and
+Left / Right to change the selected value. Press B to leave a focused event
+control. P or Y opens Settings. O or X opens Online. Esc or B goes back to
+the title. Enter or A starts a race from car selection. Menu starts directly
+from event settings. The driving and pause bindings above apply.
+
 ## Available physics by edition
 
 The actual engine is not determined by the selected mode name alone. Web currently supports Simcade only for the six SDK cars on Lakeside and Alpine; other combinations use Arcade/Fun. Native supports its SDK cars on the existing eligible courses, but deliberately excludes Formula cars on gravel and snow. These existing eligibility rules are unchanged; identical common controller buttons still work even if one edition is in Fun. Mechanical effect varies by tyre, drive layout and physics model. Active aero, detailed tyre-force telemetry and race items intentionally depend on the selected engine/car/settings and report their unavailability instead of secretly becoming a different action.

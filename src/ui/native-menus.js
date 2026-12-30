@@ -12,15 +12,15 @@ const ASSETS='./native-ue/Content/UI/';
 
 const makers={rose:'PIG RACERS',ember:'PIG RACERS',abyss:'PIG RACERS',star:'PIG RACERS',mazda6:'FAW MAZDA / 2008',polo2009:'SHANGHAI VOLKSWAGEN / 2009',golf:'VOLKSWAGEN / MK8',polo:'VOLKSWAGEN',skoda:'ŠKODA',puma:'FORD',mclaren:'McLAREN',ferrari:'FERRARI',f1:'FORMULA RACING',comet:'PIG RACERS',manta:'PIG RACERS',duck:'DUCK',pelican:'PELICAN',van:'VAN',truck:'TRUCK'};
 const drive={mazda6:'FWD',polo2009:'FWD',golf:'FWD',polo:'AWD',puma:'AWD',skoda:'AWD',mclaren:'RWD',ferrari:'RWD',f1:'RWD'};
-function route(canvas,facts){
+export function route(canvas,facts,bright=cartoon){
   const c=canvas.getContext('2d');
   const span=i=>Math.max(...facts.map.map(p=>p[i]))-Math.min(...facts.map.map(p=>p[i]));
   const orient=span(1)>span(0)?([x,z])=>[z,-x]:p=>p;
-  const points=cartoon?facts.map.map(orient):facts.map;
+  const points=bright?facts.map.map(orient):facts.map;
   const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),x0=Math.min(...xs),z0=Math.min(...zs),w=Math.max(...xs)-x0,h=Math.max(...zs)-z0;
   const scale=Math.min((canvas.width-32)/Math.max(1,w),(canvas.height-24)/Math.max(1,h));
   const p=v=>[(canvas.width-w*scale)/2+(v[0]-x0)*scale,(canvas.height-h*scale)/2+(v[1]-z0)*scale];
-  c.clearRect(0,0,canvas.width,canvas.height);c.beginPath();points.forEach((v,i)=>i?c.lineTo(...p(v)):c.moveTo(...p(v)));c.closePath();c.lineJoin='round';c.lineCap='round';c.strokeStyle=cartoon?'#132957':'#090c10c0';c.lineWidth=cartoon?canvas.width/18:10;c.stroke();c.strokeStyle=cartoon?'#fff7cb':'#090c10c0';c.lineWidth=cartoon?canvas.width/31:10;c.stroke();c.beginPath();c.arc(...p(orient(facts.start)),9,0,Math.PI*2);c.fillStyle=cartoon?'#ec102d':'#ff8000';c.fill();c.lineWidth=cartoon?3:10;c.strokeStyle=cartoon?'white':'#090c10c0';c.stroke();
+  c.clearRect(0,0,canvas.width,canvas.height);c.beginPath();points.forEach((v,i)=>i?c.lineTo(...p(v)):c.moveTo(...p(v)));c.closePath();c.lineJoin='round';c.lineCap='round';c.strokeStyle=bright?'#132957':'#090c10c0';c.lineWidth=bright?canvas.width/18:10;c.stroke();c.strokeStyle=bright?'#fff7cb':'#090c10c0';c.lineWidth=bright?canvas.width/31:10;c.stroke();c.beginPath();c.arc(...p(orient(facts.start)),9,0,Math.PI*2);c.fillStyle=bright?'#ec102d':'#ff8000';c.fill();c.lineWidth=bright?3:10;c.strokeStyle=bright?'white':'#090c10c0';c.stroke();
 }
 export function makeNativeMenus(callbacks){
   const menu=$('menu');

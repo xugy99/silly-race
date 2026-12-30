@@ -1,4 +1,4 @@
-import {cartoon} from '../edition.mjs';
+import {arcade} from '../edition.mjs';
 import {SPECIALS,abilities} from '../race/abilities.mjs';
 import {abilityFX} from './ability-fx.js';
 import * as T from 'three';
@@ -142,7 +142,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
       mesh.visible=false;scene.add(mesh);return Object.assign(box,{mesh});
     });
   }
-  const pickupBoxes=cartoon?createPickupBoxes():[];
+  const pickupBoxes=arcade?createPickupBoxes():[];
   function use(p){
     if(!allowed||!activate(p))return false;
     const spec=ITEMS[p.car.kind];
@@ -156,7 +156,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
     return true;
   }
   function hit(target,egg,side){
-    if(cartoon){
+    if(arcade){
       if(target.special.immune||skills.block(target)||!strike(target,egg,side))return;
       if(target===player){sound('hit');notify(egg?'EGG SLIP':'FLAME HIT',111);}
     }else{
@@ -171,7 +171,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
       const source=byID(e.source),target=byID(e.target);
       if(!source?.item||!source?.special)return;
       if(target&&(!target.item||!target.special))return;
-      if(cartoon&&e.action.startsWith('pickup-')){
+      if(arcade&&e.action.startsWith('pickup-')){
         const type=e.action.slice(7);const box=pickupBoxes[e.side];if(box)box.wait=e.duration;
         grantPickup(source,type,e.factor,true);
         if(source===player){sound(({boost:'charge',dual:'rare',special:'pickup'})[type]);notify('POWER-UP READY!',880);fx.event('pickup',player);}
@@ -192,7 +192,7 @@ export function raceItems(scene,track,player,rivals,pose,notify,emit,allowed=tru
           target.item.stun=0;strike(target,e.action==='egg',e.side);emit(target,e.action==='egg');
           if(e.action==='egg'){const egg=eggs.find(x=>x.life&&x.owner===source);if(egg)egg.life=0;}
         }else{
-          if(cartoon){
+          if(arcade){
             target.item.stun=e.duration;if(!target.car.v.balance)target.item.active=0;target.special.immune=e.duration+(target.car.v.balance?4:.65);target.speed*=e.factor;
           }else{
             target.item.stun=e.duration;target.item.active=0;target.special.immune=e.duration+.65;target.speed*=e.factor;

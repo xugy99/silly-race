@@ -1,4 +1,5 @@
-import {cartoon} from '../edition.mjs';
+import {bindModernGrip} from './modern-cockpit.js';
+import {cartoon,modern} from '../edition.mjs';
 import * as T from 'three';
 import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
 import {rpmFor} from './instruments.js';
@@ -31,7 +32,7 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
       if(!m.isMesh)return;
       m.castShadow=!m.material.transparent;m.receiveShadow=true;
       if(m.castShadow)m.layers.enable(6);
-      m.material.side=m.material.transparent?T.DoubleSide:T.FrontSide;
+      if(!modern)m.material.side=m.material.transparent?T.DoubleSide:T.FrontSide;
       const spec=JSON.parse(m.material.userData.octane||'{}');
       if(body&&hide.has(m.material.name))car.driverParts.push(m);
       if(body&&spec.role==='brake')brakes.push({m:m.material,glow:m.material.emissiveIntensity||1});
@@ -72,6 +73,7 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
   if(cockpit){tilt.visible=false;car.interior.push(tilt);}
   car.turnWheel=angle=>{spin.rotation.z=angle;};
   car.resetHands=()=>{spin.rotation.z=0;};
+  if(modern)bindModernGrip(car,parts,tilt,spin);
   if(rig.eye_at){const eye=uePoint(rig.eye_at);car.v.cock=[eye.y,-eye.z];car.v.eyeX=eye.x;}
   const displays=[];
   for(const r of rig.readouts||[]){

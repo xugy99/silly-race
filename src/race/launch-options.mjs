@@ -1,7 +1,7 @@
-import {cartoon,realCars,practiceCars} from '../edition.mjs';
+import {modern,modernCars,arcade,realCars,practiceCars} from '../edition.mjs';
 import {cartoonVehicleKeys} from '../../assets/vehicles/catalog.mjs';
-export const STARTUP_DEFAULTS=Object.freeze(cartoon ? {
-  full:true,grid:8,car:'comet',track:'lake',engine:'arcade',time:'day',
+export const STARTUP_DEFAULTS=Object.freeze(arcade ? {
+  full:true,grid:modern?modernCars.length:8,car:'comet',track:'lake',engine:'arcade',time:'day',
   weather:'clear',laps:3,difficulty:'Normal',items:true,mute:false,
   lowfx:false,blur:true,demo:false,view:'car',mode:'fun',setup:'auto'
 } : {
@@ -22,13 +22,14 @@ function choice(params,key,values,fallback){
 }
 export function readLaunchOptions(search,{embedded=false}={}){
   const p=new URLSearchParams(search),d=STARTUP_DEFAULTS;
-  const reel=embedded&&boolean(p,'reel',false);
+  const reel=!modern&&embedded&&boolean(p,'reel',false);
   const requested=p.get('car')==='rally'?'skoda':p.get('car');
   const roster=reel||boolean(p,'full',d.full)?realCars:[...practiceCars,'polo2009'];
   const allowedCar=roster.includes(requested)?requested:(reel?'f1':d.car);
   return {
-    ...(cartoon ? {
-      full:true,grid:Number(choice(p,'grid',['1','2','3','4','5','6','7','8'],String(d.grid))),car:choice(p,'car',cartoonVehicleKeys,d.car),track:p.get('track')||d.track,
+    ...(arcade ? {
+      full:true,grid:Math.min(modern?modernCars.length:8,Number(choice(p,'grid',['1','2','3','4','5','6','7','8'],String(d.grid)))),
+      car:choice(p,'car',modern?modernCars:cartoonVehicleKeys,d.car),track:p.get('track')||d.track,
       engine:'arcade',
       time:'day',
       weather:'clear',
@@ -44,7 +45,7 @@ export function readLaunchOptions(search,{embedded=false}={}){
     items:boolean(p,'items',d.items),mute:boolean(p,'mute',d.mute,true),
     lowfx:boolean(p,'lowfx',d.lowfx,true),
     blur:boolean(p,'blur',d.blur)&&!boolean(p,'sharp',false,true),
-    ...(cartoon ? {
+    ...(arcade ? {
       demo:false,view:choice(p,'view',['car','track'],d.view),
       mode:'fun',
       setup:'auto',
@@ -59,7 +60,7 @@ export function readLaunchOptions(search,{embedded=false}={}){
 
 // Normal races have eight total cars unless explicitly overridden. The
 // original limited solo-practice mode and cinematic chapter cast stay intact.
-export function configuredGridSize(options,maxGrid=cartoon?8:11){
-  if(cartoon)return Math.max(1,Math.min(8,maxGrid,options.grid));
+export function configuredGridSize(options,maxGrid=arcade?8:11){
+  if(arcade)return Math.max(1,Math.min(modern?modernCars.length:8,maxGrid,options.grid));
   return options.reel?maxGrid:options.full?Math.min(maxGrid,options.grid):1;
 }

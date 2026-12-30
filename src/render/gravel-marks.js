@@ -66,7 +66,7 @@ function dustTexture(random){
   });
 }
 
-export function gravelMarks(scene,track,mesa,asphalt=false,snow=false,rain=false){
+export function gravelMarks(scene,track,mesa,asphalt=false,snow=false,rain=false,nearFade=false){
   const random=seeded(86),capacity=960;
   const strip=quads(scene,grooves(random,snow),capacity);
   if(asphalt)strip.mesh.material.color.setHex(0x242733);
@@ -89,6 +89,14 @@ export function gravelMarks(scene,track,mesa,asphalt=false,snow=false,rain=false
     shader.fragmentShader='varying float altitude;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=smoothstep(0.,.32,altitude);');
   };
+  if(nearFade){
+    const setup=clouds.mesh.material.onBeforeCompile;
+    clouds.mesh.material.onBeforeCompile=shader=>{
+      setup(shader);
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+        'diffuseColor.a*=smoothstep(1.65,4.15,1.0/gl_FragCoord.w);\n#include <opaque_fragment>');
+    };
+  }
   clouds.mesh.layers.set(1);
   clouds.mesh.renderOrder=2;
   const gravel=new T.InstancedMesh(new T.DodecahedronGeometry(1),new T.MeshLambertMaterial(),190);
@@ -167,8 +175,8 @@ export function gravelMarks(scene,track,mesa,asphalt=false,snow=false,rain=false
       const x=(random()>.5?1:-1)*wheelX,z=wheelRZ+.19;
       const floor=p.pos.y-z*track.tan[p.idx].y;
       dust.push({x:p.pos.x+cos*x+sin*z,z:p.pos.z-sin*x+cos*z,y:floor+.17,floor,
-        dx:(random()-.5)*2,dz:(random()-.5)*2,dy:.76+random()*.92,age:0,
-        life:.68+random()*.48,angle:random()*6.28,radius:.31+random()*.17,
+        dx:(random()-.5)*2,dz:(random()-.5)*2,dy:(.76+random()*.92)*(nearFade?.64:1),age:0,
+        life:(.68+random()*.48)*(nearFade?.77:1),angle:random()*6.28,radius:(.31+random()*.17)*(nearFade?.71:1),
         shade:.8+random()*.44,force:.05});
     }
   }

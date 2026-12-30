@@ -4,17 +4,13 @@ A 3D racing game with two independent renderers, a browser edition and an Unreal
 
 ## Browser edition
 
+**Play online:** [xugy99.github.io/silly-race/](https://xugy99.github.io/silly-race/)
+
 - [Play Cartoon](https://xugy99.github.io/silly-race/?edition=cartoon) · The default game. Choose a pig racer, a road car or a racing bird. Race in daylight with optional items and ten music tracks.
 - [Play Simulation](https://xugy99.github.io/silly-race/?edition=simulation) · Race eleven real vehicles with cockpit views, changing weather and driving modes. Press a key to skip the opening movie.
-- [Modern](https://xugy99.github.io/silly-race/?edition=modern) is reserved for a future edition.
+- **Modern · Extreme Circuit** is in private review.
 
-Run locally with Python 3.
-
-```sh
-make web
-```
-
-Choose [Cartoon](http://127.0.0.1:8123/?edition=cartoon) or [Simulation](http://127.0.0.1:8123/?edition=simulation&demo=0). Choose a car and a track, then press Enter to set up and start the race. See [launch options](docs/launch-options.md) for direct links. Stop the server with Ctrl+C.
+Choose a car and a track, then press Enter to set up and start the race. No local server is required to play online.
 
 | Cartoon gameplay | Simulation gameplay |
 | --- | --- |
@@ -37,5 +33,7 @@ make native-run       # start the App, not Unreal Editor
 All pictures show actual game renders. The native edition is under active development.
 
 ## Developer quick start
+
+For local browser development, run `make web` with Python 3 installed, then open the local address printed by the server. Stop it with Ctrl+C. See [launch options](docs/launch-options.md) for edition parameters.
 
 `make help` lists both editions' entry points. `make models CAR=golf` exports a portable GLB from the shared authoring source (generated locally). See [shared models](docs/shared-vehicle-assets.md), [native developer guide](native-ue/docs/development.md), [browser launch options](docs/launch-options.md), [documentation](docs/README.md), and [asset credits](docs/asset-credits.md).

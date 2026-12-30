@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { canvasTexture } from '../shared/textures.js';
 
-export function createParticles(scene, camera, gravel) {
+export function createParticles(scene, camera, gravel, sparkSize=.18) {
   let fx = null;
   function buildParticles() {
     const N = 300;
@@ -12,7 +12,7 @@ export function createParticles(scene, camera, gravel) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const mat = new THREE.PointsMaterial({
-      size:.18,map:makeSmokeTex(),vertexColors:true,transparent:true,opacity:.96,
+      size:sparkSize,map:makeSmokeTex(),vertexColors:true,transparent:true,opacity:.96,
       blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
     });
     const pts = new THREE.Points(geo, mat);

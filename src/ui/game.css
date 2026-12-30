@@ -442,6 +442,3 @@ kbd{display:inline-block;border-radius:4px;padding:1px 5px;background:#ffd166;co
 #err button {padding:12px 22px;background:var(--orange);color:#111;font-weight:800}
 body:has(#playerTelemetry:not(.hidden)) #physicsDebug {left:50%;transform:translateX(-50%)}
 .physics-debug{position:fixed;z-index:50;bottom:14px;left:14px;max-width:calc(100vw - 28px);margin:0;padding:10px 12px;border:1px solid #42c5e680;border-radius:6px;background:#07101cdb;color:#e8f3ff;font:11px/1.45 monospace;white-space:pre-wrap;pointer-events:none;}
-
-.editionNotice {display:grid;gap:1.5rem;place-content:center;height:100vh;text-align:center;}
-.editionNotice a {color:var(--orange);font-size:1.2rem}

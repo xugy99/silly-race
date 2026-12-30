@@ -19,7 +19,8 @@ async function make(port,car){
  const item={proc,profile};clients.push(item);
  const api='http://127.0.0.1:'+port;
  for(let i=0;i<80;i++){try{if((await fetch(api+'/json/version')).ok)break;}catch{}await sleep(250);}
- const u=new URL(root);u.search='?edition='+(process.env.OCTANE_EDITION||'cartoon')+'&demo=0&mute=1&lowfx=1&mode='+caseMode+'&track='+caseTrack+'&car='+car;
+ const edition=port===debugPort+1?process.env.OCTANE_GUEST_EDITION:null;
+ const u=new URL(root);u.search='?edition='+(edition||process.env.OCTANE_EDITION||'cartoon')+'&demo=0&mute=1&lowfx=1&mode='+caseMode+'&track='+caseTrack+'&car='+car;
  const tab=await(await fetch(api+'/json/new?'+encodeURIComponent(u),{method:'PUT'})).json();const ws=new WebSocket(tab.webSocketDebuggerUrl);item.ws=ws;await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
  let n=0;const pending=new Map(),errors=[];
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){pending.get(m.id)?.(m);pending.delete(m.id);}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);console.error('BROWSER EXCEPTION',errors.at(-1));}};
