@@ -1,4 +1,4 @@
-import {cartoon} from '../edition.mjs';
+import {arcade} from '../edition.mjs';
 import {polo2009} from '../simcade/presets/polo2009.js';
 import {mazda6} from '../simcade/presets/mazda6.js';
 import {isRallyCar} from './engine-selection.mjs';
@@ -40,7 +40,7 @@ DATA.pelican={...DATA.ferrari,mass:157,kw:61,cda:.074,base:1.58,tires:[.41,.41]}
 
 export function onSurface(kind, gravel, snow=false){
   const v=DATA[kind];
-  if(cartoon&&['polo2009','mazda6'].includes(kind)){
+  if(arcade&&['polo2009','mazda6'].includes(kind)){
     const dry={...v,mu:1.10,brakeMu:1.20,launch:kind==='polo2009'?.76:.82,angle:.55,steer:8.6};
     return !gravel?dry:{...dry,gravel:true,mu:snow?.90:1.02,brakeMu:snow?1.02:1.14,launch:snow?.69:dry.launch,top:snow?Math.min(v.top,45):v.top,angle:.56,steer:9.1,roll:v.roll+.025};
   }

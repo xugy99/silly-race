@@ -1,4 +1,4 @@
-import {cartoon} from '../edition.mjs';
+import {arcade} from '../edition.mjs';
 import { ITEMS } from '../race/items.mjs';
 import { SPECIALS } from '../race/abilities.mjs';
 import { DRIFT_MAX_ANGLE } from '../race/vehicle-physics.mjs';
@@ -8,12 +8,12 @@ import { rpmFor, shiftLights } from '../vehicles/instruments.js';
 export function bindRaceUI() {
   const ui = {};
 
-  for (const id of ['hud', ...(cartoon?['lapCurrent','lapTotal','bestSplit']:['lapval']), 'posval', 'timeval', 'bestval', 'speed', 'gear', 'speedo', 'rpm', 'shiftLights',
+  for (const id of ['hud', ...(arcade?['lapCurrent','lapTotal','bestSplit']:['lapval']), 'posval', 'timeval', 'bestval', 'speed', 'gear', 'speedo', 'rpm', 'shiftLights',
     'lights', 'countnum', 'msg', 'wrongway', 'assist', 'menu', 'paused', 'results',
     'startbtn', 'againbtn', 'loading', 'err', 'resultstable', 'resultsummary', 'minimap', 'hint',
     'itemHud','itemTitle','itemWait','specialTitle','specialWait','specialBar','itemBar','handling','carName', 'carStats', 'carPrev', 'carNext','trackName','trackStats','route','trackPrev','trackNext','pace','handbrake','drift','angle','driftDistance'])
     ui[id] = document.getElementById(id);
-  if(cartoon){
+  if(arcade){
     ui.leds=Array.from({length:9},(_,i)=>{
       const led=ui.shiftLights.appendChild(document.createElement('i'));
       led.style.setProperty('--hue',Math.max(54,175-i*23));
@@ -47,7 +47,7 @@ export function fmtTime(t) {
 export function updateHud({ ui, G, player, playerV, CFG, track, gravel, itemsEnabled, itemSystem, telemetry }) {
   const P = player;
   ui.hud.classList.toggle('inside',G.camMode==='cockpit');
-  if(cartoon){
+  if(arcade){
     ui.assist.classList.toggle('hidden', !G.assist);
   }else{
     ui.hint.classList.toggle('hidden',G.time>6 || G.camMode==='cockpit');
@@ -57,13 +57,13 @@ export function updateHud({ ui, G, player, playerV, CFG, track, gravel, itemsEna
   document.getElementById('hudSpeedUnits').textContent=mph?'mph':'km/h';
   ui.gear.textContent=P.gear<0?'R':P.gear||'N';
   ui.rpm.textContent=telemetry?Math.round(telemetry.drivetrain.rpm):rpmFor(P.car.kind,P.rev);
-  const lit=cartoon ? Math.round(shiftLights(P.rev)*ui.leds.length/15) : shiftLights(P.rev);
+  const lit=arcade ? Math.round(shiftLights(P.rev)*ui.leds.length/15) : shiftLights(P.rev);
   if(lit!==ui.lit){
     ui.leds.forEach((led,i)=>led.classList.toggle('lit',i<lit));
     ui.speedo.classList.toggle('limit',lit===ui.leds.length);
     ui.lit=lit;
   }
-  if(cartoon){
+  if(arcade){
     ui.lapCurrent.textContent = Math.min(P.lap + 1, CFG.laps);
     ui.lapTotal.textContent = CFG.laps;
     ui.bestSplit.hidden = !(P.best > 0 && Number.isFinite(P.best));

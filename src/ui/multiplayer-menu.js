@@ -1,8 +1,8 @@
-import {edition,editions,cartoon,compatibleRoom,onlineKey} from '../edition.mjs';
+import {edition,editions,arcade,cartoon,compatibleRoom,onlineKey} from '../edition.mjs';
 import {icon,racerBadge} from './menu-art.js';
 import {createMultiplayer,validateServerEndpoint} from '../net/multiplayer.mjs';
 const $=id=>document.getElementById(id);
-export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHandoff,onResults,onItem}){
+export function multiplayerMenu({vehicles,selectable=Object.keys(vehicles),courses,current,onRoom,onContact,onHandoff,onResults,onItem}){
  const driverBadge=car=>cartoon?racerBadge(car):icon('people');
  const panel=document.createElement('section');panel.id='onlinePanel';panel.className='onlinePanel hidden';panel.setAttribute('aria-label','Multiplayer');
  panel.innerHTML=`<header><div><small>SILLY RACE / ONLINE</small><h1>ONLINE / FRIENDS RACE</h1></div><button id="netClose">BACK</button></header>
@@ -17,10 +17,10 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
  <div class="onlineActions"><button id="netJoin">${icon('paw')} JOIN RACE »</button><button id="netWatch">${icon('eye')} SPECTATE</button><button id="netCreate">${icon('plus')} CREATE ROOM (OWNER)</button></div></div>
  <div id="netLobby" hidden><section class="onlineRosterCard"><h2 id="netRoom"></h2><p id="netPhase"></p><div class="onlineReadiness"><progress id="netReadyProgress" max="1" value="0"></progress><span id="netReadyCount"></span></div><div id="netPlayers" class="onlinePlayers"></div></section><section class="onlineRulesCard"><h2>RACE SETUP</h2>
  <div class="onlineConfig"><label><span id="netPortrait"></span><select aria-label="Car" id="netCar"></select></label><label><canvas class="courseShot" width="420" height="236" hidden></canvas><select aria-label="Circuit" id="netTrack"></select></label>
- <label class="${cartoon?'cartoonCompatibility':''}">DRIVING <select id="netMode">${cartoon?'<option>fun</option>' : '<option>fun</option><option>sport</option><option>pro</option><option>simulation</option>'}</select></label>
+ <label class="${arcade?'cartoonCompatibility':''}">DRIVING <select id="netMode">${arcade?'<option>fun</option>' : '<option>fun</option><option>sport</option><option>pro</option><option>simulation</option>'}</select></label>
  <label>LAPS <select id="netLaps"></select></label><label>GRID <select id="netGrid"></select></label>
  <label>DIFFICULTY <select id="netDifficulty"><option>Easy</option><option>Normal</option><option>Hard</option><option>Expert</option></select></label>
- <label class="${cartoon?'cartoonCompatibility':''}">TIME <select id="netTime">${cartoon?'<option>day</option>' : '<option>day</option><option>dusk</option><option>night</option>'}</select></label><label class="${cartoon?'cartoonCompatibility':''}">WEATHER <select id="netWeather">${cartoon?'<option>clear</option>' : '<option>clear</option><option>rain</option><option>snow</option>'}</select></label>
+ <label class="${arcade?'cartoonCompatibility':''}">TIME <select id="netTime">${arcade?'<option>day</option>' : '<option>day</option><option>dusk</option><option>night</option>'}</select></label><label class="${arcade?'cartoonCompatibility':''}">WEATHER <select id="netWeather">${arcade?'<option>clear</option>' : '<option>clear</option><option>rain</option><option>snow</option>'}</select></label>
  <label><input type="checkbox" id="netItems"> POWER-UPS</label><label><input type="checkbox" id="netAssist"> DRIVE ASSIST</label><label><input type="checkbox" id="netSpectate"> SPECTATORS</label></div>
  <div class="onlineActions"><button id="netReady">READY</button><button id="netStart">${icon('flag')}START RACE</button><button id="netCopy">COPY ROOM LINK</button><button id="netLeave">${icon('back')}LEAVE</button></div></section></div>
  <section id="netWaiting" hidden><div>${icon('flag')} ${icon('flag')}</div><small></small><h2>Waiting for drivers</h2><progress></progress><strong></strong></section>
@@ -34,7 +34,7 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
    label.insertAdjacentHTML('afterbegin',icon(['server','gear','people','flag','power','key'][i]));
  });
  const opts=(id,entries)=>{for(const [value,label] of entries){const o=new Option(label,value);$(id).append(o);}};
- opts('netCar',Object.entries(vehicles).map(([k,v])=>[k,v.label]));opts('netTrack',Object.entries(courses).map(([k,v])=>[k,v.name]));opts('netLaps',[1,2,3,4,5,8,10].map(v=>[v,v]));opts('netGrid',Array.from({length:7},(_,i)=>[i+2,i+2]));
+ opts('netCar',selectable.map(k=>[k,vehicles[k].label]));opts('netTrack',Object.entries(courses).map(([k,v])=>[k,v.name]));opts('netLaps',[1,2,3,4,5,8,10].map(v=>[v,v]));opts('netGrid',Array.from({length:7},(_,i)=>[i+2,i+2]));
  const controlIds={Track:'netTrack',Mode:'netMode',Laps:'netLaps',Grid:'netGrid',Difficulty:'netDifficulty',Time:'netTime',Weather:'netWeather',Items:'netItems',Assist:'netAssist',Spectate:'netSpectate'};
  const setStatus=s=>{$('netStatus').textContent=s;panel.dataset.status=s==='Connecting…'?'connecting':s==='Connected'?'connected':'message';};
  let session,loading=false,loadError=false,priorPhase;
@@ -98,6 +98,7 @@ export function multiplayerMenu({vehicles,courses,current,onRoom,onContact,onHan
  session=createMultiplayer(event,{
    p2p:networkMode==='auto',
    acceptRoom:room=>compatibleRoom(room.config) &&
+     !room.members?.some(member=>member.id===session.id&&member.role==='player'&&member.car&&!selectable.includes(member.car)) &&
      !room.members?.some(member=>member.role==='player'&&member.car&&!Object.hasOwn(vehicles,member.car)) &&
      !room.racers?.some(racer=>!Object.hasOwn(vehicles,racer.car))
  });

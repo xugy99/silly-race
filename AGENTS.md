@@ -14,16 +14,16 @@
   requested branch, preserve unrelated work, and do not commit, push, deploy,
   or change repository visibility unless explicitly requested.
 - Use the [documentation index](docs/README.md) for player help, launch options,
-  tests and asset credits. Keep the root README focused on starting both editions and actual gameplay screenshots.
+  tests and asset credits. Keep the root README focused on starting the available editions and actual gameplay screenshots.
 
 ## Browser editions
 
 Use one Pages root. `game.js` starts the edition selected by `src/edition.mjs`.
 Missing or unknown `edition` values select Cartoon. Simulation uses the
-pre-cartoon game from `ee553393e8694ad48b73e97afac67ca49cee7d26`. Modern is
-a notice only. **Simulation uses only the eleven real vehicles in `realCars`.**
+pre-cartoon game from `ee553393e8694ad48b73e97afac67ca49cee7d26`. Modern uses the shared Arcade rules.
+**Simulation uses only the eleven real vehicles in `realCars`.**
 Apply the same list to garage, launch, rivals, saved paint, cinema and rooms.
-Simulation uses `simulation-realistic-v1` and Cartoon uses `arcade-balance-v1`. `mode` always means driving mode. See [launch options](docs/launch-options.md).
+Simulation uses `simulation-realistic-v1` and both Cartoon and Modern use `arcade-balance-v1`. `mode` always means driving mode. See [launch options](docs/launch-options.md).
 
 Share the application, physics, route data, controls, models, transport and cache.
 Add a renderer to the registry only for a different scene or presentation.
@@ -31,6 +31,33 @@ Keep common logic in place. Never make a game tree or an asset tree per edition.
 Run the same browser test against the local and packaged site. Use a clean
 browser profile for each run. Test both room types with the shared peer mesh.
 Keep native code out of this browser routing change.
+
+## Modern Web edition
+
+For Modern-specific changes, read the [Extreme Circuit art guide](docs/design/modern-extreme-racing.md)
+before visual work. Keep the six `modernCars` as full authored GLBs for the
+garage, player and AI. Keep their original materials, glass, driver and wheel
+rigs. The Modern presentation is Web only. Keep UE and the other two editions
+unchanged. Music and the cartoon finish are exclusive to Cartoon.
+
+Use semi-realistic 3D, realistic proportions and lighting, simplified details
+and a mature racing feel. Review the lighting on paint, road and scenery
+together. Compare the same moving camera at the start, bend and sector
+on all nine courses. Use Cape Zephyr to check daylight and scale. Test
+`src/tracks/modern/daylight.js` with the vendored Three build and check
+both normal and Low FX rendering when changing the display curve.
+Keep each trunk and crown on the same transform. After changes to planting
+or terrain, run `node --test test/cartoon-world.test.mjs` and check roots,
+rock bases and the view through the trees in the moving Chrome captures.
+
+Use `src/modern.js` for presentation exports, `src/tracks/modern/` for the set
+and `src/ui/modern-menu.js` plus `modern.css` for the interface. Use `arcade`
+for shared Fun rules. Validate remote Arcade cars separately from the local
+selector. Never bypass room checks or change the private server from here.
+
+Run `python3 scripts/review-modern.py` with local loopback access. Keep the
+episode stills private. Label concepts and actual screenshots separately.
+**Push Modern only when explicitly authorized by the owner. Do not merge or publish before owner approval of real captures.**
 
 ## Cartoon Web edition branch (owner-approved)
 

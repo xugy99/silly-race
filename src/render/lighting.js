@@ -23,6 +23,10 @@ export async function createLighting({ renderer, scene, LOWFX }) {
   const target=pmrem.fromScene(envScene,.12);
   scene.environment=target.texture;pmrem.dispose();
   sphere.geometry.dispose();sphere.material.dispose();softbox.geometry.dispose();softbox.material.dispose();skyMap.dispose();
+  return createSunRig(scene,sun,LOWFX);
+}
+
+export function createSunRig(scene,sun,LOWFX){
   const hemi=new THREE.HemisphereLight(0xe0f5ff,0x9fbb77,1.65);
   scene.add(hemi);
   const dirLight=new THREE.DirectionalLight(0xfff5dc,2.2);

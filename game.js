@@ -1,4 +1,4 @@
-import {edition,editions,cartoon} from './src/edition.mjs';
+import {edition,editions} from './src/edition.mjs';
 
 // The Pages boot script pins the release before this module runs. Local
 // development uses the same relative paths without a build manifest.
@@ -40,29 +40,8 @@ function loadStyle(path){
   });
 }
 
-function comingSoon(){
-  const main=document.createElement('main');
-  main.className='editionNotice';
-  const heading=document.createElement('h1');
-  heading.textContent='Modern is coming soon';
-  main.append(heading);
-  for(const id of ['cartoon','simulation']){
-    const link=document.createElement('a');
-    const url=new URL(location.href);
-    url.searchParams.set('edition',id);
-    link.href=url.href;
-    link.textContent='Play '+editions[id].title;
-    main.append(link);
-  }
-  document.body.replaceChildren(main);
-}
-
 const selected=editions[edition];
 document.title=selected.title;
 document.documentElement.dataset.edition=edition;
-if(selected.comingSoon){
-  comingSoon();
-}else{
-  await Promise.all([...selected.styles.map(loadStyle),cartoon?null:applySimulationUI()]);
-  await import('./src/app.js');
-}
+await Promise.all([...selected.styles.map(loadStyle),edition==='simulation'?applySimulationUI():null]);
+await import('./src/app.js');

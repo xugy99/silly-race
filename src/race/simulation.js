@@ -1,5 +1,5 @@
 import {F1_YOKE_LOCK_RAD} from '../vehicles/steering-grip.mjs';
-import {cartoon} from '../edition.mjs';
+import {arcade,cartoon} from '../edition.mjs';
 import {balancedTarget,activeDriveProfile} from './arcade-balance.mjs';
 import * as THREE from 'three';
 import { clamp, lerp, angleLerp } from '../shared/math.js';
@@ -804,7 +804,7 @@ export function createSimulation({
         p.pos.addScaledVector(r,p.lat-oldLat);
         p.pos.x+=t.x*forward;p.pos.z+=t.z*forward;
         const impulse=share*Math.min(43,c.closing*1.12);
-        p.speed=clamp(p.speed+localF*impulse,p===player?-4:0,cartoon?Math.max(p.speed,activeDriveProfile(p,p.car.v).top):p.car.v.top);
+        p.speed=clamp(p.speed+localF*impulse,p===player?-4:0,arcade?Math.max(p.speed,activeDriveProfile(p,p.car.v).top):p.car.v.top);
         if(fresh&&!itemSystem.skills.block(p)){
           impact(p.motion,point.along,point.across,impulse*localF,impulse*localR,
             severity*clamp(Math.abs(share)*2,.32,1.55));

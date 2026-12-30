@@ -2,9 +2,10 @@ import * as T from 'three';
 
 // Sample only this frame. The projected direction of travel gives the
 // vanishing point, even when the chase camera swings out during a drift.
-export function createSpeedBlur(renderer,lowfx){
+export function createSpeedBlur(renderer,lowfx,{hdr=false}={}){
   const target=new T.WebGLRenderTarget(1,1,{
-    depthTexture:new T.DepthTexture(1,1),samples:lowfx?0:2,colorSpace:T.SRGBColorSpace
+    depthTexture:new T.DepthTexture(1,1),samples:lowfx?0:2,
+    type:hdr?T.HalfFloatType:T.UnsignedByteType,colorSpace:hdr?T.LinearSRGBColorSpace:T.SRGBColorSpace
   });
   const size=new T.Vector2(),forward=new T.Vector3();
   const worldToCar=new T.Matrix4();
@@ -61,6 +62,7 @@ export function createSpeedBlur(renderer,lowfx){
           rgb/=float(TAPS+1);
         }
         gl_FragColor=vec4(rgb,1.);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
   });

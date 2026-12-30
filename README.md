@@ -8,13 +8,17 @@ A 3D racing game with two independent renderers, a browser edition and an Unreal
 
 - [Play Cartoon](https://xugy99.github.io/silly-race/?edition=cartoon) · The default game. Choose a pig racer, a road car or a racing bird. Race in daylight with optional items and ten music tracks.
 - [Play Simulation](https://xugy99.github.io/silly-race/?edition=simulation) · Race eleven real vehicles with cockpit views, changing weather and driving modes. Press a key to skip the opening movie.
-- [Modern](https://xugy99.github.io/silly-race/?edition=modern) is reserved for a future edition.
+- [Play Modern · Extreme Circuit](https://xugy99.github.io/silly-race/?edition=modern) · Six original fantasy racers, nine cinematic semi-realistic circuits, a live 3D garage, Arcade handling and optional race items.
 
-Choose a car and a track, then press Enter to set up and start the race. No local server is required to play online.
+Choose a car and circuit, configure the event and press Start Race (or Enter). Modern includes a unified garage, expandable circuit list, graphics and driving settings, and password-protected online rooms. No local server is required for the browser game; online rooms connect to a compatible race server.
 
 | Cartoon gameplay | Simulation gameplay |
 | --- | --- |
 | ![Cartoon gameplay](screenshots/cartoon.jpg) | ![Simulation gameplay](screenshots/simulation.jpg) |
+
+| Modern live garage | Modern gameplay · Cape Zephyr |
+| --- | --- |
+| ![Modern live garage](screenshots/modern-garage.jpg) | ![Modern gameplay at Cape Zephyr](screenshots/modern-cape.jpg) |
 
 ## Unreal Engine edition (Apple Silicon Mac)
 

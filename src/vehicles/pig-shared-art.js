@@ -1,4 +1,4 @@
-import {cartoon} from '../edition.mjs';
+import {cartoon,modern} from '../edition.mjs';
 import * as T from 'three';
 import {vehicleModelURL} from '../../assets/vehicles/catalog.mjs';
 import {racingYokeAngle} from './steering-grip.mjs';
@@ -28,7 +28,11 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
   // export's cockpit visibility list. They obscure the real hand contact.
   // Hide only in first person, never in chase or garage.
   if(car.kind==='abyss')for(const name of ['XiaoyuNose','XiaoyuMuzzle','V30XiaoyuEyeMask','V30XiaoyuRedChevron','HelmetVisor'])hide.add(name);
-  if(car.kind==='ember')hide.add('V19OrangeLivery');
+  if(car.kind==='ember'){hide.add('V19OrangeLivery');if(modern)hide.add('V31HelmetPearl');}
+  // This helmet decal is 8–10 cm in front of the Modern eye. At lock
+  // it covers the lower hand even with the main helmet shell hidden.
+  if(modern&&car.kind==='manta')hide.add('S5NoseCarbonDark');
+  if(modern&&car.kind==='rose')hide.add('V31YunyunHelmetPearl');
   if(car.kind==='star')hide.add('V22StarTurquoise');
   const usedSpinners=new Set();
   const brakes=[],mirrors=[];
@@ -39,7 +43,7 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
       if(!m.isMesh)return;
       m.castShadow=!m.material.transparent;m.receiveShadow=true;
       if(m.castShadow)m.layers.enable(6);
-      m.material.side=m.material.transparent?T.DoubleSide:T.FrontSide;
+      if(!modern)m.material.side=m.material.transparent?T.DoubleSide:T.FrontSide;
       const spec=JSON.parse(m.material.userData.octane||'{}');
       if(body&&hide.has(m.material.name))car.driverParts.push(m);
       if(body&&spec.role==='brake')brakes.push({m:m.material,glow:m.material.emissiveIntensity||1});
@@ -60,20 +64,30 @@ export async function fitPigShared(car,anisotropy,progress,preview=false) {
     });
   };
   prepare(parts.Body,true);
-  // Star's trim shares a primitive with the outer body. Actual cockpit ray
-  // checks find AccentPaint directly in front of both sleeve surfaces. Cut
-  // only that small cabin-local portion into a view-switchable mesh; the
-  // original external triangles remain in chase/garage.
-  if(car.kind==='star'){
-    const trim=[];parts.Body.traverse(m=>{if(m.isMesh&&m.material.name==='AccentPaint')trim.push(m);});
+  // The small cabin pieces share paint with exterior panels. The orange
+  // helmet strip sits above the nose vanes and covers the lower glove.
+  // Use the existing view switch for those triangles only. Keep both
+  // sets of indices and their original material in exterior views.
+  const emberTrim=modern&&car.kind==='ember';
+  if(car.kind==='star'||emberTrim){
+    const paint=emberTrim?'V30EmberVaneOrange':'AccentPaint';
+    const trim=[];parts.Body.traverse(m=>{if(m.isMesh&&m.material.name===paint)trim.push(m);});
     for(const m of trim){
       const g=m.geometry,p=g.attributes.position,idx=g.index,keep=[],inside=[];
       for(let i=0;i<(idx?.count??p.count);i+=3){
         const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
         const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,y=(p.getY(a)+p.getY(b)+p.getY(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
-        (x>-.32&&x<.38&&y>.48&&y<.94&&Math.abs(z)<.40?inside:keep).push(a,b,c);
+        const cabin=emberTrim?x<.1&&y>.67&&Math.abs(z)<.04:
+          x>-.32&&x<.38&&y>.48&&y<.94&&Math.abs(z)<.40;
+        (cabin?inside:keep).push(a,b,c);
       }
-      if(inside.length){const hidden=m.clone();hidden.name='Star cockpit-only trim obstruction';hidden.geometry=g.clone();hidden.geometry.setIndex(inside);m.geometry=g.clone();m.geometry.setIndex(keep);m.parent.add(hidden);car.driverParts.push(hidden);}
+      if(inside.length){
+        const hidden=m.clone();
+        hidden.name=emberTrim?'Ember helmet strip':'Star cockpit-only trim obstruction';
+        hidden.geometry=g.clone();hidden.geometry.setIndex(inside);
+        m.geometry=g.clone();m.geometry.setIndex(keep);
+        m.parent.add(hidden);car.driverParts.push(hidden);
+      }
     }
   }
   car.chassis.add(parts.Body);

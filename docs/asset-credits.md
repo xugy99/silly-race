@@ -194,3 +194,10 @@ LODs on 2026-12-29. The four newer recreations reference GG Bond racing
 character and promotional imagery; they are not extracted assets and no
 official license or endorsement is claimed. See the corresponding
 `assets/vehicle-previews/*-credit.txt` files for provenance.
+
+## Modern · Extreme Circuit
+
+Modern reuses the six previously released authored Cartoon hero racer GLBs and
+the existing credited material maps. Its circuit scenery is original procedural
+Three.js geometry, not extracted film or game assets. No private concept art or
+episode frames are bundled. Existing third-party credits and terms remain unchanged.

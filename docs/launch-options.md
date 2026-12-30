@@ -2,20 +2,31 @@
 
 | Address | What opens |
 | --- | --- |
-| [Cartoon](../index.html?edition=cartoon) | The default garage. Nine racers, Fun mode, Arcade handling, clear daytime, up to eight cars and optional items. |
-| [Simulation](../index.html?edition=simulation) | The real-car garage and opening movie. Add `demo=0` to go directly to setup. |
-| [Modern](../index.html?edition=modern) | A coming-soon page with links to the two games. |
+| [Cartoon](https://xugy99.github.io/silly-race/?edition=cartoon) | The default garage. Nine racers, Fun mode, Arcade handling, clear daytime, up to eight cars and optional items. |
+| [Simulation](https://xugy99.github.io/silly-race/?edition=simulation) | The real-car garage and opening movie. Add `demo=0` to go directly to setup. |
+| [Modern](https://xugy99.github.io/silly-race/?edition=modern) | Extreme Circuit. Six original racers, live car and circuit setup, Fun handling and optional items. |
 
 Unknown editions open Cartoon. **Use `edition` to pick a game and `mode` to pick a driving mode.**
 For example, [Simulation with McLaren in Simulation mode](../index.html?edition=simulation&car=mclaren&mode=simulation&demo=0)
-uses the original handling. Cartoon always selects Fun, Arcade, day and clear weather.
-It ignores demo, car setup and incompatible roster options. Track, laps, grid,
-difficulty, items, sound, graphics and online links work in both editions.
+uses the original handling. Cartoon and Modern always select Fun, Arcade, day and clear weather.
+They ignore demo, car setup and incompatible roster options. Track, laps, grid,
+difficulty, items, sound, graphics and online links work in all three editions.
 
-Keep `edition` on room links. Both editions use WSS for race decisions and the same
-optional WebRTC visual updates. Use `p2p=off` to force WSS. Cartoon requires the
-versioned arcade rules. Simulation requires `simulation-realistic-v1`. Both clients reject empty or mismatched room tags.
+Keep `edition` on room links. All editions use WSS for race decisions and the same
+optional WebRTC visual updates. Use `p2p=off` to force WSS. Cartoon and Modern require the
+versioned arcade rules. Simulation requires `simulation-realistic-v1`. All clients reject empty or mismatched room tags.
 The garage and reconnect token are saved separately for each edition.
+
+## Modern options
+
+Open [Extreme Circuit](https://xugy99.github.io/silly-race/?edition=modern) on GitHub Pages. For local development use the server printed by `make web` with `?edition=modern`.
+The defaults are Flame Tiger, Lakeside GP, chase camera, six cars, three laps,
+Normal difficulty and items on. Use `grid=1` through `grid=6` in local races.
+Use `car=comet`, `manta`, `rose`, `ember`, `abyss` or `star`. Other car IDs fall back
+to Flame Tiger. All nine track IDs work. `view=track` opens the combined selector
+with circuit focus. Each venue has its own lighting. Sound controls racing effects.
+Only Cartoon has music. A shared Arcade room can have up to eight racers and can
+include remote Cartoon vehicles. The local selector still has six choices.
 
 ## Simulation options
 

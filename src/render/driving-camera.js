@@ -1,4 +1,4 @@
-import {cartoon} from '../edition.mjs';
+import {arcade,modern} from '../edition.mjs';
 import {isRallyCar} from '../race/engine-selection.mjs';
 import { cameraFeedback, stabilizedCameraAngles, stabilizedCameraBlend } from './simcade-camera.mjs';
 import * as THREE from 'three';
@@ -20,7 +20,7 @@ export function createDrivingCamera(camera, G, player) {
   }
 
   function setCamera(mode) {
-    const allowed=mode==='chase'||mode==='close'&&(cartoon||(player.car.kind==='mclaren'||player.car.kind==='polo2009'||isRallyCar(player.car.kind)));
+    const allowed=mode==='chase'||mode==='close'&&(arcade||(player.car.kind==='mclaren'||player.car.kind==='polo2009'||isRallyCar(player.car.kind)));
     G.camMode=allowed?mode:'cockpit';
     reset();
   }
@@ -113,9 +113,9 @@ export function createDrivingCamera(camera, G, player) {
       // Dampen the camera's angle relative to the car instead of lagging
       // behind its world position, which made the car shrink at high speed.
       const close=G.camMode==='close';
-      const chaseDistance=playerV.mass>5000?9.6:(cartoon&&pig?4.72:5.16)+playerV.wheelRZ*1.05;
-      const distance=close?5.42+vr*.31+Math.abs(P.drift)*.82:chaseDistance+vr*.45+Math.abs(P.drift)*.97;
-      const height=cartoon
+      const chaseDistance=playerV.mass>5000?9.6:(modern&&pig?4.68:arcade&&pig?4.72:5.16)+playerV.wheelRZ*1.05;
+      const distance=modern&&pig&&close?4.86+vr*.41+Math.abs(P.drift)*.9:close?5.42+vr*.31+Math.abs(P.drift)*.82:chaseDistance+vr*.45+Math.abs(P.drift)*.97;
+      const height=modern&&pig?(close?1.58:1.71):arcade
         ? close?2.15:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:pig?2.42:2.85
         : close?1.94:playerV.mass>5000?4.65:P.car.kind==='duck'?2.15:pig?2.37:2.55;
       // Chase the travel direction so the tail stepping out remains visible.
@@ -140,8 +140,8 @@ export function createDrivingCamera(camera, G, player) {
         camera.position.add(tmpV3.copy(seatOffset).applyQuaternion(P.car.group.quaternion));
         sdkActive=true;
       }
-      camera.lookAt(origin.x+fwd.x*3.1,origin.y+(close?.49:playerV.mass>5000?1.6:.866),origin.z+fwd.z*3.1);
-      setDrivingFov(close?53+5*vr:cartoon&&pig?52+6*vr:56+7*vr);
+      camera.lookAt(origin.x+fwd.x*3.1,origin.y+(close?.49:playerV.mass>5000?1.6:modern&&pig?.99:.866),origin.z+fwd.z*3.1);
+      setDrivingFov(modern&&pig?(close?44+4*vr:42+3.5*vr):close?53+5*vr:arcade&&pig?52+6*vr:56+7*vr);
     }
   }
   return { setCamera, updateCamera, reset, get sdkFeedback(){return sdkFeedback;} };

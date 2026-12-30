@@ -1,4 +1,4 @@
-import {cartoon,realCars} from '../edition.mjs';
+import {arcade,modern,modernCars,realCars} from '../edition.mjs';
 // UE OctaneCatalog.cpp reference labels. Checked by native-menu-contract.test.mjs.
 import {cartoonRacerNames} from '../vehicles/cartoon-names.mjs';
 const allCars={
@@ -76,7 +76,7 @@ const allCars={
   },
   "comet": {
     "maker": "Pig Racers",
-    "name": cartoon ? cartoonRacerNames.comet : "Comet 36",
+    "name": arcade ? cartoonRacerNames.comet : "Comet 36",
     "class": "Hero",
     "drive": "Rear wheel drive",
     "story": "The red racer of the pig team.",
@@ -84,13 +84,13 @@ const allCars={
   },
   "manta": {
     "maker": "Pig Racers",
-    "name": cartoon ? cartoonRacerNames.manta : "Manta 82",
+    "name": arcade ? cartoonRacerNames.manta : "Manta 82",
     "class": "Hero",
     "drive": "Rear wheel drive",
     "story": "The blue jet of the pig team.",
     "gears": 7
   },
-  ...(cartoon ? {
+  ...(arcade ? {
     "rose": {"maker":"Pig Racers","name":cartoonRacerNames.rose,"class":"Hero","drive":"Rear wheel drive","story":"Quick and graceful, a bright star on the circuit.","gears":6},
     "ember": {"maker":"Pig Racers","name":cartoonRacerNames.ember,"class":"Hero","drive":"Rear wheel drive","story":"A fiery racer, built for bold moves.","gears":6},
     "abyss": {"maker":"Pig Racers","name":cartoonRacerNames.abyss,"class":"Hero","drive":"Rear wheel drive","story":"Sharp fins and a mysterious purple glow.","gears":6},
@@ -109,11 +109,11 @@ const allCars={
     "name": "Pelican Sprint",
     "class": "Silly",
     "drive": "Pedal power",
-    "story": cartoon ? "A feathered speedster with a tailwind." : "A racing bicycle and a very fit bird.",
+    "story": arcade ? "A feathered speedster with a tailwind." : "A racing bicycle and a very fit bird.",
     "gears": 8
   }
 };
-export const nativeCars=cartoon?allCars:Object.fromEntries(
+export const nativeCars=modern?Object.fromEntries(modernCars.map(id=>[id,allCars[id]])):arcade?allCars:Object.fromEntries(
   realCars.filter(id=>Object.hasOwn(allCars,id)).map(id=>[id,allCars[id]])
 );
 export const nativeCourses={

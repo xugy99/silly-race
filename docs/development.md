@@ -4,14 +4,14 @@
 
 ```text
 index.html → game.js → src/edition.mjs
-                      ├─ modern → notice and links
                       └─ src/app.js → one garage, input, simulation and network session
                          ├─ src/cartoon.js    → stylized scene, lighting and minimap
+                         ├─ src/modern.js     → Extreme Circuit, live six-car setup
                          └─ src/simulation.js → original scene, lighting and minimap
 ```
 
 The simulation presentation comes from `ee553393e8694ad48b73e97afac67ca49cee7d26`.
-The cartoon presentation comes from `0cbeb89`. Both use the same routes, Three.js,
+The cartoon presentation comes from `0cbeb89`. All three use the same routes, Three.js,
 vehicle loaders, control bindings, camera code, physics SDK and race loop.
 Simulation renders the opening live with a real-car cast so the movie and garage
 follow the same roster.
@@ -22,7 +22,7 @@ navigation, racing, engine sound and HUD updates share their common code.
 
 The HTML shell keeps the default controls. Simulation replaces the named comment
 ranges with matching templates from `src/ui/simulation.html` before binding inputs.
-Keep common controls in the shell. Both editions share the Pages manifest and
+Keep common controls in the shell. All three editions share the Pages manifest and
 service worker. The shell loads the selected styles and markup by relative URL with
 the release hash. The model allowlist is the union of the two approved catalogs.
 Building the manifest does not preload models, music or movies.
@@ -30,7 +30,7 @@ Building the manifest does not preload models, music or movies.
 The web URL selects presentation. The server config selects racing rules. The shared
 transport validates each room update before peer negotiation. Keep contact, item,
 roster and race state on the server. Reject a rules mismatch on join and reconnect.
-Send `simulation-realistic-v1` for Simulation and `arcade-balance-v1` for Cartoon
+Send `simulation-realistic-v1` for Simulation and `arcade-balance-v1` for Cartoon and Modern
 on create, join, configure and every resume. Reject empty and mismatched room tags
 before peer negotiation. Keep the current storage keys for Cartoon.
 
@@ -41,6 +41,10 @@ the Pages output served under a subpath. Pass a trailing slash on the base URL.
 OCTANE_URL=http://127.0.0.1:8123/ OCTANE_DEBUG_PORT=19875 \
   OCTANE_SHOT_DIR=screenshots node test/editions-browser.mjs
 ```
+
+For the [full Modern review](design/modern-extreme-racing.md#running-the-review),
+run `python3 scripts/review-modern.py`. It starts temporary loopback servers for
+source and a fresh Pages build. Each run gets its own muted headless Chrome profile.
 
 Read [AGENTS.md](../AGENTS.md) first for scope, module ownership and review
 rules. Octane GP is a static Three.js app with native ES modules. Python 3

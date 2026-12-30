@@ -1,4 +1,4 @@
-import {cartoon} from '../edition.mjs';
+import {arcade,modern} from '../edition.mjs';
 import * as T from 'three';
 import {corners,groundBicycle,createSightQuery,fitPreviewCamera} from './preview-placement.mjs';
 import {loadCourse} from './garage.js';
@@ -6,7 +6,9 @@ import {loadCourse} from './garage.js';
 // Measure the visible silhouette once per pose, in camera space. Lens shift
 // keeps the tires above the selector without moving or scaling the model.
 function compose(camera,group,page){
-  const [x,y,width,height]=({
+  const [x,y,width,height]=modern
+    ? (page==='setup'?[.5,.489,.537,.475]:page==='title'?[.64,.58,.58,.6]:[.73,.57,.49,.48])
+    : ({
     title:[.755,.69,.47,.48],main:[.674,.70,.37,.43],
     garage:[.686,.51,.56,.535],track:[.68,.53,.49,.46],
     options:[.752,.61,.44,.46],graphics:[.75,.63,.42,.4]
@@ -60,7 +62,7 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
   stage?.addEventListener('pointermove',event=>{if(drag)orbit=drag.orbit+(event.clientX-drag.x)*.006;},{signal});
   stage?.addEventListener('lostpointercapture',()=>{drag=null;},{signal});
   const motion={roll:0,load:0};
-  const camera=new T.PerspectiveCamera(34,1280/720,.065,9000);
+  const camera=new T.PerspectiveCamera(modern?45:34,1280/720,.065,9000);
   function release(entry) {
     if(!entry)return;
     if(car?.group.parent===entry.scene)car.group.removeFromParent();
@@ -88,19 +90,19 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
       if(active!==lastValid){release(active);active=lastValid;staged=active?.validStaged??null;}
       const options=requested, scene=new T.Scene();
       const entry={...options,scene,environments:new Set(),views:new WeakMap()};
-      scene.fog=cartoon ? new T.FogExp2(0xc3ebff,.0009) : new T.FogExp2(0xaa8584,.00174);
+      scene.fog=arcade ? new T.FogExp2(0xc3ebff,.0009) : new T.FogExp2(0xaa8584,.00174);
       const started=performance.now();
       status.textContent='Preparing circuit…';status.hidden=false;
       try {
         const lighting=await createLighting({...options,scene,renderer,camera,solo:true,livePreview:true});
         if(scene.environment)entry.environments.add(scene.environment);
         await loadCourse(T.DefaultLoadingManager,()=>{
-          entry.world=createCourseWorld({...options,...lighting,scene,renderer,GRID_SIZE:1,gridSlot:()=>({s:10,lat:0})});
+          entry.world=createCourseWorld({...options,...lighting,scene,renderer,livePreview:modern,GRID_SIZE:1,gridSlot:()=>({s:10,lat:0})});
         },()=>{});
         // Only this disposable preview world is modified; race materials are separate.
         entry.world.cityRoad?.mainView(false);
         if(lighting.dirLight){
-          if(cartoon){
+          if(arcade){
             entry.shadow=lighting.dirLight.shadow;
             entry.shadow.autoUpdate=false;
           }
@@ -110,7 +112,7 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
           Object.assign(lighting.dirLight.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:300,far:460});
           lighting.dirLight.shadow.camera.updateProjectionMatrix();
         }
-        if(!cartoon){
+        if(!arcade){
           const road=scene.getObjectByName('racing-surface');
           if(road&&['city','neon','orbit'].includes(options.courseKey)){
             const previous=road.material;road.material=previous.clone();previous.dispose();
@@ -133,10 +135,10 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
         // Compile the complete world before replacing the last valid scene.
         await renderer.compileAsync(scene,camera);
         if(stopped||requested.key!==options.key){release(entry);continue;}
-        entry.sight=createSightQuery(scene,camera);
+        entry.sight=createSightQuery(scene,camera,{partition:modern});
         if(active!==lastValid)release(active);active=entry;elapsed=0;failed=null;
         active.loadMs=performance.now()-started;
-        active.captureEnvironment=!cartoon;staged=null;
+        active.captureEnvironment=!arcade;staged=null;
         status.hidden=!carLoading;
         if(carLoading)status.textContent='Preparing car…';
       } catch(error) {
@@ -150,8 +152,8 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
     if(!active||!car)return null;
     active.scene.add(car.group);
     const track=active.track,s=staged?.s??90,idx=track.sToIdx(s);
-    const angles=track.trackPose(s,0,car.group.position);
-    car.group.rotation.set(0,angles.yaw,0,'YXZ');car.group.rotation.x=angles.pitch;car.group.rotation.z=angles.roll;
+    const angles=track.trackPose(s,modern?Math.min(2.73,active.CFG.trackHalfWidth-3.65):0,car.group.position);
+    car.group.rotation.set(0,angles.yaw+(modern?.68:0),0,'YXZ');car.group.rotation.x=angles.pitch;car.group.rotation.z=angles.roll;
     if(staged?.rotation){car.group.quaternion.copy(staged.rotation);car.group.position.y+=staged.dy;}
     return {pos:car.group.position,yaw:angles.yaw,idx,s,speed:0,car,motion};
   }
@@ -176,11 +178,11 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
       const shift=['main','event','options','graphics'].includes(page)?-.42:0;
       // Cache only three poses per car. Revisiting a menu should not run
       // the same ray tests again. Keep the title and main camera angles independent of dragging.
-      const viewOrbit=cartoon&&(page==='main'||page==='title')?0:orbit;
+      const viewOrbit=arcade&&(page==='main'||page==='title')?0:orbit;
       const framing=page==='main'||page==='title'?page:'front';
       let views=active.views.get(car);
       if(!views){views=new Map();active.views.set(car,views);}
-      if(cartoon&&staged?.page!==page){
+      if(arcade&&staged?.page!==page){
         const saved=views.get(framing);
         if(saved?.orbit===viewOrbit){
           staged={...saved,page,lens:null};
@@ -190,18 +192,18 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
       if(!staged||staged.page!==page||(!drag&&staged.orbit!==viewOrbit)){
         let best=null;
         const lake=active.courseKey==='lake';
-        const stations=cartoon&&lake&&page==='main'?[380,90,160,260]:[90,160,260,380];
+        const stations=modern?[118,112,105]:arcade&&lake&&page==='main'?[380,90,160,260]:[90,160,260,380];
         for(const s of stations){
           staged={s};pose();const y=car.group.position.y;
           const grounding=groundBicycle(car,active.scene.getObjectByName('racing-surface'));
           const rotation=car.group.quaternion.clone(),dy=car.group.position.y-y;
           const box=new T.Box3().setFromObject(car.group);if(box.isEmpty())box.setFromCenterAndSize(car.group.position,new T.Vector3(2,1,4));
           active.scene.updateMatrixWorld(true);
-          const offsets=cartoon ? [page==='main'?Math.PI-.06:page==='title' ? .23 : -.64,-.45,.45,-.25,.25,-.12,.12]
+          const offsets=modern?[.095,.01,-.13,.23]:arcade ? [page==='main'?Math.PI-.06:page==='title' ? .23 : -.64,-.45,.45,-.25,.25,-.12,.12]
             : [-.45,.45,-.25,.25,-.12,.12];
           for(const offset of offsets){
             const yaw=active.track.yaw[active.track.sToIdx(s)],angle=yaw+offset+viewOrbit;
-            fitPreviewCamera(camera,box,angle,cartoon?0:shift,cartoon);
+            fitPreviewCamera(camera,box,angle,arcade?0:shift,arcade,modern?.063:.15);
             let nearest=0,nearestDistance=Infinity;
             active.track.pos.forEach((p,i)=>{const d=(p.x-camera.position.x)**2+(p.z-camera.position.z)**2;if(d<nearestDistance){nearestDistance=d;nearest=i;}});
             const lateral=Math.abs(camera.position.clone().sub(active.track.pos[nearest]).dot(active.track.right[nearest]));
@@ -213,7 +215,7 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
           if(best.score===0)break;
         }
         staged=best;
-        if(cartoon)views.set(framing,staged);
+        if(arcade)views.set(framing,staged);
         else active.captureEnvironment=true;
         pose();
         // The last candidate may not be the winner. Seat its contact pads on
@@ -224,9 +226,9 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
           if(proof?.valid)staged.grounding={...staged.grounding,after:proof.after};
         }
       }
-      if(cartoon){
+      if(arcade){
         if(!staged.lens){
-          fitPreviewCamera(camera,staged.box,staged.angle,0,true);
+          fitPreviewCamera(camera,staged.box,staged.angle,0,true,modern?.063:.15);
           car.group.updateMatrixWorld(true);
           compose(camera,car.group,page);
           staged.lens=camera.projectionMatrix.clone();
@@ -241,7 +243,7 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
       const placed=pose();Object.assign(subject,placed);
       active.world.frame(subject,subject,elapsed,camera,elapsed);
       if(active.world.cityRoad)active.world.cityRoad.mainView(false);
-      if(cartoon){
+      if(arcade){
         // Capture one unobstructed track view per world using the existing
         // renderer. Copy before the next draw, without retaining a render target.
         if(postcards.length&&!active.postcard){
@@ -278,7 +280,7 @@ export function makeLiveSetup(renderer, status, stage, {createLighting,createCou
           if(active.scene.environment&&active.scene.environment!==active.environmentTarget?.texture)active.environments.add(active.scene.environment);
           active.environmentTarget?.dispose();active.environmentTarget=target;active.scene.environment=target.texture;active.captureEnvironment=false;
       }
-      if(cartoon){
+      if(arcade){
         showRival(page,subject);
         // The sun and cars stay fixed in each pose. Refresh the parked
         // shadows on placement, rival arrival or a graphics setting change.
