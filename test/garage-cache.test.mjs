@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {trimGarageCache} from '../src/ui/garage-cache.mjs';
+import {trimGarageCache} from '../src/render/garage-cache.mjs';
 import {VEHICLE_ASSETS} from '../assets/vehicles/catalog.mjs';
 test('revisiting all cars across nine courses reuses the selected Polo with three settled slots',()=>{
  const cache=new Map(),loads=new Map();let polo;

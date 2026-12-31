@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help web web-test web-build models native-setup native-build native-test native-package native-run
+.PHONY: help catalog web web-test web-build models native-setup native-build native-test native-package native-run
 CAR ?=
 ARGS ?=
 help:
@@ -15,7 +15,10 @@ help:
 	 'make -C native-ue help   All native development targets'
 web:
 	./serve.sh
+catalog:
+	node scripts/generate-menu-catalog.mjs
 web-test:
+	node scripts/generate-menu-catalog.mjs --check
 	node --test test/*.test.mjs
 web-build:
 	bash scripts/build-pages.sh dist

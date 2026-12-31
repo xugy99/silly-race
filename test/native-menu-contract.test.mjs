@@ -32,7 +32,7 @@ test('cartoon Web UI has the nine selected models and all nine unchanged circuit
   for(const key of ['comet','manta','rose','ember','abyss','star','polo2009','mazda6','pelican'])assert.ok(nativeCars[key],key);
   assert.deepEqual(Object.keys(nativeCourses).sort(),Object.keys(COURSES).sort());
   // Main UE catalog remains intact; cartoon Web labels intentionally differ.
-  const cpp=readFileSync('native-ue/Source/OctaneNative/Vehicle/OctaneCatalog.cpp','utf8');
+  const cpp=readFileSync('native-ue/Source/OctaneNative/Vehicle/MenuCatalog.generated.inl','utf8');
   for(const k of Object.keys(nativeCourses))assert.ok(cpp.includes('TEXT("'+k+'")'),k);
 });
 

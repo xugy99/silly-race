@@ -1,4 +1,4 @@
-import {arcade,modern,modernCars,realCars} from '../edition.mjs';
+import {profile as activeProfile} from '../edition.mjs';
 import {balancedProfile} from '../race/arcade-balance.mjs';
 import {cartoonRacerNames} from './cartoon-names.mjs';
 import {cartoonVehicleKeys} from '../../assets/vehicles/catalog.mjs';
@@ -8,8 +8,7 @@ import { DATA, limits, onSurface } from '../race/vehicle-physics.mjs';
 
 const gg=mazda6.chassis.dimensions;
 const poloRoad=polo2009.chassis.dimensions;
-export const BASE_VEHICLE_ORDER = modern ? modernCars : arcade ? cartoonVehicleKeys
-  : realCars;
+export const BASE_VEHICLE_ORDER = activeProfile.presentation.selectable;
 
 // Length, body width (without mirrors) and height in metres. The last
 // three values, when present, are the original shell measurements. Only
@@ -38,7 +37,7 @@ export const DIMENSIONS = {
 };
 
 // Visual dimensions and default paint for each vehicle. Physics comes from DATA.
-const ART = {
+const artFor = arcade => ({
   pelican: {
     ...(arcade ? { label: 'Pelican Sprint', tint: 0x08b8ac, } : { label: 'Pelican Sprint', tint: 0x00bca7, }),
     smoke: 4, smokeCol: [0.78,0.87,0.99], exhaust: [0,0.6,1.12],
@@ -127,11 +126,11 @@ const ART = {
     wheelX: 0.54, wheelFZ: -0.59, wheelRZ: 0.56,
     cock: [1.61,0.39], wheelC: [1.23,-0.89],
   },
-};
+});
 
-export function createVehicleCatalog({balanced=false}={}) {
+export function createVehicleCatalog({balanced=false,profile=activeProfile}={}) {
   const vehicles = {};
-  for (const [kind, art] of Object.entries(ART)) vehicles[kind] = { ...art };
+  for (const [kind, art] of Object.entries(artFor(profile.rules.balanced))) vehicles[kind] = { ...art };
   vehicles.mclaren = { ...vehicles.f1, label: 'McLaren F1 Concept', tint: 0xff8600 };
   for (const [kind, original] of Object.entries(DATA)) {
     const data=(balanced&&balancedProfile(kind,original))||original;
@@ -143,21 +142,21 @@ export function createVehicleCatalog({balanced=false}={}) {
       grip: limits(data, 40).lateral
     });
   }
-  if(!arcade){
-    for(const id of Object.keys(vehicles))if(!realCars.includes(id))delete vehicles[id];
+  if(!profile.rules.balanced){
+    for(const id of Object.keys(vehicles))if(!profile.rules.roomCars.includes(id))delete vehicles[id];
   }
-  if(modern){
+  if(profile.presentation.cameraStyle==='modern'){
     // Remote drivers may use any Arcade car. Only BASE_VEHICLE_ORDER is selectable.
     for(const id of Object.keys(vehicles))if(!cartoonVehicleKeys.includes(id))delete vehicles[id];
   }
   return vehicles;
 }
 
-export function applyCourseSurface(vehicles, kinds, course) {
+export function applyCourseSurface(vehicles, kinds, course, rules=activeProfile.rules) {
   const gravel = !!course.gravel;
   for(const kind of kinds){
     const v=vehicles[kind];
-    Object.assign(v,(v.balance&&balancedProfile(kind,DATA[kind],gravel,course.snow))||onSurface(kind,gravel,course.snow),{gravel});
+    Object.assign(v,(v.balance&&balancedProfile(kind,DATA[kind],gravel,course.snow))||onSurface(kind,gravel,course.snow,rules),{gravel});
     v.grip=limits(v,40).lateral;
     v.accel=v.launch*9.81;
     v.brake=v.brakeMu*9.81;

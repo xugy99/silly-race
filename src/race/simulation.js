@@ -1,5 +1,4 @@
 import {F1_YOKE_LOCK_RAD} from '../vehicles/steering-grip.mjs';
-import {arcade,cartoon} from '../edition.mjs';
 import {balancedTarget,activeDriveProfile} from './arcade-balance.mjs';
 import * as THREE from 'three';
 import { clamp, lerp, angleLerp } from '../shared/math.js';
@@ -34,7 +33,7 @@ const LOW_GRIP_SURFACES = new Set(['grass','gravel_loose','dirt_mud','snow_ice',
 export function createSimulation({
   G, player, ais, track, CFG, playerV, level, controls, gravel, snow = false, weather = 'clear',
   itemSystem, tireMarks, particles, AudioSys, mapPts, finishRace, showToast, engine = 'arcade', groundQuery, barriers,
-  physicsDebug = false, rallySetup, assistMode, assistOverrides, canRecordBest = () => true, networked = false
+  physicsDebug = false, rallySetup, assistMode, assistOverrides, canRecordBest = () => true, networked = false, rules = {balanced:true}, effects = {gameCues:true}
 }) {
   const { locateIdx, sToIdx, trackPose } = track;
   const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
@@ -200,7 +199,7 @@ export function createSimulation({
         sdkFx.landings++;
         tireMarks?.landSdk(telemetry,force);
         G.shake=Math.max(G.shake,Math.min(.49,force*.048));
-        if(cartoon)AudioSys.gameCue?.('hit',Math.min(1,force*.10));
+        if(effects.gameCues)AudioSys.gameCue?.('hit',Math.min(1,force*.10));
         else AudioSys.beep(73,.16,Math.min(.16,force*.025));
       }
     }
@@ -706,7 +705,7 @@ export function createSimulation({
       tireMarks?.land(p,landing);
       if(p===player){
         G.shake=Math.max(G.shake,Math.min(.49,landing*.048));
-        if(cartoon)AudioSys.gameCue?.('hit',.65);
+        if(effects.gameCues)AudioSys.gameCue?.('hit',.65);
         else AudioSys.beep(73,.16,.16);
       }
     }
@@ -726,7 +725,7 @@ export function createSimulation({
     }
     if(a===player){
       G.shake=Math.max(G.shake,Math.min(.65,.08+force*.032));
-      if(cartoon)AudioSys.gameCue?.('hit',Math.min(1.1,.35+force*.075));
+      if(effects.gameCues)AudioSys.gameCue?.('hit',Math.min(1.1,.35+force*.075));
       else AudioSys.beep(95+Math.min(force*8,180),.088,.16);
     }
   }
@@ -804,7 +803,7 @@ export function createSimulation({
         p.pos.addScaledVector(r,p.lat-oldLat);
         p.pos.x+=t.x*forward;p.pos.z+=t.z*forward;
         const impulse=share*Math.min(43,c.closing*1.12);
-        p.speed=clamp(p.speed+localF*impulse,p===player?-4:0,arcade?Math.max(p.speed,activeDriveProfile(p,p.car.v).top):p.car.v.top);
+        p.speed=clamp(p.speed+localF*impulse,p===player?-4:0,rules.balanced?Math.max(p.speed,activeDriveProfile(p,p.car.v).top):p.car.v.top);
         if(fresh&&!itemSystem.skills.block(p)){
           impact(p.motion,point.along,point.across,impulse*localF,impulse*localR,
             severity*clamp(Math.abs(share)*2,.32,1.55));
