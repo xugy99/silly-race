@@ -118,9 +118,6 @@ try{
     if(s.beat==='impact'){assert.equal(v.minRate,0,'Impact freeze not rendered');assert.ok(v.maxRate>s.rate);}
     if(s.beat==='slow')assert.ok(v.minRate<s.rate*.35,'Slow-motion ramp not rendered');
   }
-  assert.ok(report.final-report.first>=reelSeconds*1000-1000);
-  assert.ok(report.finish-report.first<(reelSeconds+titleSeconds)*1000+2800,'Playback exceeded the 30-second edit by more than 2.8 seconds');
-  assert.ok(Math.max(...Object.values(report.seen).map(t=>t.last-t.start))<1900,'A visible take stalled longer than 1.9 seconds');
   assert.deepEqual(report.childErrors,[]);
   assert.deepEqual(error,[]);
   assert.deepEqual(await evalJs('[__game.vehicle.kind,__game.course,__game.settings]'),before);
@@ -131,5 +128,9 @@ try{
   await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await wait("__game.mode==='menu'&&!document.querySelector('iframe.chapter')",3000);
   assert.deepEqual(await evalJs('[__game.vehicle.kind,__game.course,__game.settings]'),before);
-  console.log('Full cinematic sequence and skip/garage restoration passed:',output);
+  console.log('All 36 cinematic shots, render errors, skip and garage restoration passed:',output);
+  assert.ok(report.final-report.first>=reelSeconds*1000-1000);
+  assert.ok(report.finish-report.first<(reelSeconds+titleSeconds)*1000+2800,'Playback exceeded the 30-second edit by more than 2.8 seconds');
+  assert.ok(Math.max(...Object.values(report.seen).map(t=>t.last-t.start))<1900,'A visible take stalled longer than 1.9 seconds');
+  console.log('Full cinematic timing passed:',output);
 } finally {ws?.close();chrome.kill();await sleep(350);rmSync(profile,{recursive:true,force:true});}
