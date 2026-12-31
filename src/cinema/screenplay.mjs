@@ -97,7 +97,7 @@ export const tour=cartoon ? {
   city:[
     shot('mazda6','reverse',35,.75,1.20,['van','truck']),
     shot('mazda6','cockpit',null,.55,1.14),
-    shot('truck','guard',134,1.06,1.12,[],'shield','ramp'),
+    shot('truck','guard',134,1.06,1.12,['van'],'','ramp'),
     shot('van','trackside',283,.75,1.28,['mazda6','golf'])
   ],
   neon:[

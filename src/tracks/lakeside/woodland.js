@@ -114,7 +114,7 @@ export function undergrowth(scene,texture,tufts,ledges,low){
     const color=new T.Color(c*.85,c*.87,c*.81);
     for(const angle of [yaw,yaw+1.57])batch.push([x,y+h*.43,z,size,h,1,angle,color]);
   }
-  for(const [x,y,z,w,h,d,yaw] of tufts){
+  for(const [x,y,z,w,,,yaw] of tufts){
     plant(x,y,z,w*(.91+.48*random()),yaw,Math.floor(random()*4));
     if(!low&&random()<.55)plant(x+random()-.5,y,z+random()-.5,w*.69,yaw*.5,2);
   }

@@ -39,8 +39,11 @@ test('simulation uses the original roster, physics, settings and launch flags',a
   assert.ok(nativeCars.mclaren && nativeCars.puma);
   assert.equal(BASE_VEHICLE_ORDER.length,11);
   assert.deepEqual(Object.keys(cars).sort(),[...BASE_VEHICLE_ORDER].sort());
-  const {routes,chapterCast}=await import('../src/cinema/screenplay.mjs');
-  for(const route of routes)assert.ok(chapterCast(route).every(k=>BASE_VEHICLE_ORDER.includes(k)));
+  const {routes,chapterCast,tour}=await import('../src/cinema/screenplay.mjs');
+  for(const route of routes){
+    assert.ok(chapterCast(route).every(k=>BASE_VEHICLE_ORDER.includes(k)));
+    assert.ok(tour[route].every(shot=>!shot.action),'Simulation opening must not invoke disabled arcade abilities');
+  }
   for(const car of ['comet','manta','rose','ember','abyss','star','pelican','duck']){
     assert.equal(readLaunchOptions('?car='+car).car,'mclaren');
     assert.ok(!Object.hasOwn(nativeCars,car));

@@ -128,7 +128,7 @@ input, disconnect, restart and silent offline worklet output.
 Set `OCTANE_RALLY_UNLOCKED=1` without quick mode for a five-second
 sample with Chrome's frame limiter and GPU vsync disabled. For live demo
 stills use `OCTANE_FILM_DEFAULT=1 OCTANE_FILM_STILLS=1` with
-`test/cinema-browser.mjs` and a bare local index URL.
+`test/cinema-browser.mjs` and the local Simulation entry URL.
 
 ### Cinematic trailer
 
@@ -140,16 +140,14 @@ The dedicated smoke runs the complete trailer, checks every shot and scripted
 action, bounds the playback duration, and verifies skip/garage restoration:
 
 ```sh
-OCTANE_DEBUG_PORT=9337 OCTANE_URL='http://127.0.0.1:8124/index.html?full=1&mute=1&demo=0' node test/cinema-browser.mjs
+OCTANE_DEBUG_PORT=9337 OCTANE_URL='http://127.0.0.1:8124/index.html?edition=simulation&full=1&mute=1&demo=0' node test/cinema-browser.mjs
 ```
 
-The live renderer is available only to the capture harness through the internal `cinemaCapture=1` flag. For the default-launch capture path, use the unparameterized index URL and `OCTANE_FILM_DEFAULT=1`.
-Set `OCTANE_FILM_RECORD=1` and `OCTANE_SHOT_DIR` to capture the browser's real,
-silent frames and timing metadata for the 30-second encoded trailer. Rebuild `assets/cinema/demo.mp4` from the actual shot captures whenever vehicles, tracks or the screenplay change. The normal player path downloads the entire video before playback and shows progress; it never loads additional WebGL race worlds. Validate playback separately:
-
-```sh
-OCTANE_VIDEO_URL='http://127.0.0.1:8124/?mute=1' node test/cinema-video-browser.mjs
-```
+Simulation plays the live opening reel. For the default-launch capture path,
+use the Simulation URL with no other launch flags and `OCTANE_FILM_DEFAULT=1`.
+Set `OCTANE_FILM_RECORD=1` and `OCTANE_SHOT_DIR` to capture the real,
+muted browser frames and timing metadata. The retired encoded trailer remains
+an archived video under `assets/cinema/`; it is not part of the runtime package.
 
 ## Static package and publishing
 

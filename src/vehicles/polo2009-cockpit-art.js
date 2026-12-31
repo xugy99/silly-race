@@ -137,7 +137,7 @@ export function fitInstrumentCluster(root,model,car){
   const remove=[];model.traverse(n=>{const name=sourceLabel(n);if(/^V56 (speedometer|tachometer) (label|tick) /.test(name))remove.push(n);if(/^V56 (speedometer|tachometer) dark bezel/.test(name)&&n.isMesh){const mat=n.material=n.material.clone();mat.color.setHex(0x343638);mat.roughness=.73;mat.envMapIntensity=.12;mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.2126,.7152,.0722))),.92);\n#include <opaque_fragment>');};mat.customProgramCacheKey=()=> 'polo-instrument-bezel-neutral-charcoal';}});for(const n of remove)n.removeFromParent();
   const group=new T.Group();group.name='Polo 1.4 AT original 220 kmh instrument detail';root.add(group);car.interior.push(group);
   const plain=(g,map)=>new T.Mesh(g,new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false}));
-  const blue='#87a7e9',paper='#d2d7e0';
+  const paper='#d2d7e0';
   function dialMap(max,step,units){return canvasTexture(1024,1024,c=>{
     c.fillStyle='#17191b';c.beginPath();c.arc(512,512,509,0,2*Math.PI);c.fill();c.translate(512,512);c.strokeStyle='#70767d';c.lineWidth=7;c.beginPath();c.arc(0,0,495,0,2*Math.PI);c.stroke();
     const total=max===220?55:70,angle=i=>Math.PI*.75+i/total*Math.PI*1.5;
@@ -187,7 +187,7 @@ export function fitConsoleTopTray(root){
 function smoothOEMBezel(model,texture){
   const targets=[];model.traverse(n=>{if(n.isMesh&&n.name.startsWith('rollcage_01b')&&n.material?.name==='Highline original silver steering and center console')targets.push(n);});
   for(const n of targets){
-    const original=n.geometry,attr=original.attributes.position,index=original.index;if(!index)continue;
+    if(!n.geometry.index)continue;
     // Replace the entire coarse center fascia including its upper tray
     // transition with two coordinated smooth surfaces and the exact opening.
     // No old jagged face is left underneath to create a dark corner seam.

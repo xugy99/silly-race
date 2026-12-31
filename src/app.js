@@ -1525,11 +1525,7 @@ async function boot() {
     }
     const inGarage=()=>G.mode==='menu'&&!loading.active;
     if(!returning&&launch.demo&&!launch.captureDemo)nativeMenus?.show('title');
-    if(arcade){
-      movie=null;
-    }else{
-      movie=idleMovie(inGarage,!returning&&launch.demo,LOWFX);
-    }
+    movie=arcade?null:idleMovie(inGarage,!returning&&launch.demo,LOWFX);
   }
   requestAnimationFrame(frame);
 

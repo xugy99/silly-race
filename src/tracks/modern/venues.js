@@ -441,7 +441,7 @@ function towers({key,batch,random,track,hw,place,spectators,streetLights}){
 }
 
 export function skyline(ctx){
-  const {key,batch,track,place,hw,urban}=ctx;
+  const {key,batch,urban}=ctx;
   if(urban)return towers(ctx);
   landmarks(ctx);
   const block=batch('venue architecture',new T.BoxGeometry(),{shadow:true});

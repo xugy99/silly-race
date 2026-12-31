@@ -3,11 +3,16 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
-import {tour,routes,reelSeconds,titleSeconds} from '../src/cinema/screenplay.mjs';
 
 const port=Number(process.env.OCTANE_DEBUG_PORT||19488);
 const captureURL=new URL(process.env.OCTANE_URL||'http://127.0.0.1:8123/index.html?full=1&car=f1&track=cape&mute=1&demo=0');
+// Only Simulation plays the live opening film. The test's expected cast must
+// be resolved under the same edition as the browser, not Node's Cartoon default.
+captureURL.searchParams.set('edition','simulation');
 captureURL.searchParams.set('cinemaCapture','1');
+globalThis.location=captureURL;
+const {tour,routes,reelSeconds,titleSeconds}=await import('../src/cinema/screenplay.mjs');
+delete globalThis.location;
 const url=captureURL.href;
 const output=process.env.OCTANE_SHOT_DIR||mkdtempSync(join(tmpdir(),'octane-cinematic-'));
 const profile=mkdtempSync(join(tmpdir(),'octane-cinematic-browser-'));
@@ -113,9 +118,6 @@ try{
     if(s.beat==='impact'){assert.equal(v.minRate,0,'Impact freeze not rendered');assert.ok(v.maxRate>s.rate);}
     if(s.beat==='slow')assert.ok(v.minRate<s.rate*.35,'Slow-motion ramp not rendered');
   }
-  assert.ok(report.final-report.first>=reelSeconds*1000-1000);
-  assert.ok(report.finish-report.first<(reelSeconds+titleSeconds)*1000+2800,'Playback exceeded the 30-second edit by more than 2.8 seconds');
-  assert.ok(Math.max(...Object.values(report.seen).map(t=>t.last-t.start))<1900,'A visible take stalled longer than 1.9 seconds');
   assert.deepEqual(report.childErrors,[]);
   assert.deepEqual(error,[]);
   assert.deepEqual(await evalJs('[__game.vehicle.kind,__game.course,__game.settings]'),before);
@@ -126,5 +128,9 @@ try{
   await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await wait("__game.mode==='menu'&&!document.querySelector('iframe.chapter')",3000);
   assert.deepEqual(await evalJs('[__game.vehicle.kind,__game.course,__game.settings]'),before);
-  console.log('Full cinematic sequence and skip/garage restoration passed:',output);
+  console.log('All 36 cinematic shots, render errors, skip and garage restoration passed:',output);
+  assert.ok(report.final-report.first>=reelSeconds*1000-1000);
+  assert.ok(report.finish-report.first<(reelSeconds+titleSeconds)*1000+2800,'Playback exceeded the 30-second edit by more than 2.8 seconds');
+  assert.ok(Math.max(...Object.values(report.seen).map(t=>t.last-t.start))<1900,'A visible take stalled longer than 1.9 seconds');
+  console.log('Full cinematic timing passed:',output);
 } finally {ws?.close();chrome.kill();await sleep(350);rmSync(profile,{recursive:true,force:true});}
