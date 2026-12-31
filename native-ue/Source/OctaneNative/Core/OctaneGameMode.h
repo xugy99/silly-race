@@ -48,8 +48,8 @@ public:
     void RequestTrackPreview(int32 Index);
     void RequestCourseForQA(int32 Course);
     void SelectSetupItem(int32 Index);
-    bool HasPendingGarageCar() const {return PendingGarageCar!=INDEX_NONE;}
-    bool IsGaragePriming() const {return bGaragePriming;}
+    bool HasPendingGarageCar() const {return GarageLoad.PendingCar!=INDEX_NONE;}
+    bool IsGaragePriming() const {return GarageLoad.bPriming;}
 private:
     friend class FOctaneQA;
     UPROPERTY() TObjectPtr<AOctaneCar> Car;
@@ -61,14 +61,26 @@ private:
     UPROPERTY() TObjectPtr<UOctaneMirrors> Mirrors;
     TSharedPtr<SOctaneOverlay> Overlay;TUniquePtr<FOctaneQA> Checks;TUniquePtr<FOctaneFilm> Film;OctaneUI::FView View;
     TFunction<void()> AfterCover;double Countdown=0;FVector2D LastMouse=FVector2D::ZeroVector;bool bQuitArmed=false;int32 LastAudibleVolume=8;
-    bool bBooting=true,bBootFailed=false,bVegetationReady=false,bRacePreparing=false,bRaceRenderWarming=false,bPreparingFilm=false,bTraveling=false,bTravelRace=false,bSetupFlow=false,bConfirmGarage=false,bWeatherPending=false;
-    int32 WarmRaceFrames=0,BootStep=0,ActiveCourse=INDEX_NONE,PendingGarageCar=INDEX_NONE,MapRequested=INDEX_NONE,TravelCourse=INDEX_NONE,LastQuality=INDEX_NONE,LastRenderScale=INDEX_NONE,LastSharpness=INDEX_NONE,LastBlur=INDEX_NONE,LastVSync=INDEX_NONE,LastFrameLimit=INDEX_NONE;TArray<int32> LastGraphicsLevels;
+    bool bBooting=true,bBootFailed=false,bVegetationReady=false,bSetupFlow=false,bConfirmGarage=false,bWeatherPending=false;
+    int32 BootStep=0,ActiveCourse=INDEX_NONE,LastQuality=INDEX_NONE,LastRenderScale=INDEX_NONE,LastSharpness=INDEX_NONE,LastBlur=INDEX_NONE,LastVSync=INDEX_NONE,LastFrameLimit=INDEX_NONE;TArray<int32> LastGraphicsLevels;
     double LoadingSince=0;TUniquePtr<OctaneVegetation::FPreparation> Vegetation;
-    TSharedPtr<FStreamableHandle> MapHandle;
-    TArray<int32> RacingRoster,WarmedRoster;int32 WarmedRivals=0;
     bool bBootFullRig=false;
     bool bReturnToSetup=false;int32 SetupCourse=INDEX_NONE;
-    bool bGaragePrimed=false,bGaragePriming=false,bPrimeLeaving=false,bPrimeRestored=false;int32 PrimeIndex=0,PrimeFrames=0;
+    // Loading sub-states have separate ownership and reset boundaries.
+    struct FGarageLoadState {
+        int32 PendingCar=INDEX_NONE,PrimeIndex=0,PrimeFrames=0;
+        bool bPrimed=false,bPriming=false,bLeaving=false,bRestored=false;
+    } GarageLoad;
+    struct FRaceLoadState {
+        bool bPreparing=false,bRenderWarming=false,bFilm=false;
+        int32 WarmFrames=0,WarmedRivals=0;
+        TArray<int32> Roster,WarmedRoster;
+    } RaceLoad;
+    struct FTravelLoadState {
+        bool bTraveling=false,bRace=false;
+        int32 Requested=INDEX_NONE,Course=INDEX_NONE;
+        TSharedPtr<FStreamableHandle> Handle;
+    } TravelLoad;
 
     void TickBoot();void TickGarage();void TickGaragePrime();void TickTravel();void TickRacePreparation();void TickMenuPrefetch();
     void FinishBoot();void DoStartRace();void DoPlayFilm();void QueueRace(bool bFilm);

@@ -13,41 +13,12 @@ FVector ReadVector(const FJsonObject& o,const TCHAR* Key,const FVector& Default)
     const TArray<TSharedPtr<FJsonValue>>* v;return o.TryGetArrayField(Key,v)&&v->Num()==3?FVector((*v)[0]->AsNumber(),(*v)[1]->AsNumber(),(*v)[2]->AsNumber()):Default;
 }
 }
-const TArray<FCarInfo>& OctaneCatalog::Cars(){
-    static const TArray<FCarInfo> List={
-        {TEXT("mclaren"),TEXT("McLaren"),TEXT("F1 Concept"),TEXT("Formula"),TEXT("Rear wheel drive"),TEXT("Hybrid single seater with straight-line aero."),735,798,346,8,true},
-        {TEXT("f1"),TEXT("Octane"),TEXT("F1 Prototype"),TEXT("Formula"),TEXT("Rear wheel drive"),TEXT("The house test car, built for downforce."),735,798,346,8,false},
-        {TEXT("ferrari"),TEXT("Ferrari"),TEXT("GT"),TEXT("Supercar"),TEXT("Rear wheel drive"),TEXT("A mid-engined road car with race-track manners."),610,1570,331,8,false},
-        {TEXT("puma"),TEXT("Ford"),TEXT("Puma Rally1"),TEXT("Rally"),TEXT("Four wheel drive"),TEXT("A works rally car with long-travel suspension."),235,1260,212,5,true},
-        {TEXT("skoda"),TEXT("Škoda"),TEXT("Fabia R5"),TEXT("Rally"),TEXT("Four wheel drive"),TEXT("A customer rally car that is easy to trust."),210,1310,198,5,true},
-        {TEXT("polo"),TEXT("Volkswagen"),TEXT("Polo WRC"),TEXT("Rally"),TEXT("Four wheel drive"),TEXT("A short, sharp championship car."),234,1280,200,6,true},
-        {TEXT("mazda6"),TEXT("Mazda"),TEXT("Mazda6 2.3 5AT"),TEXT("Road"),TEXT("Front wheel drive"),TEXT("A 2008 family saloon with an automatic gearbox."),120,1430,201,5,true},
-        {TEXT("polo2009"),TEXT("Volkswagen"),TEXT("Polo 1.4 Highline"),TEXT("Road"),TEXT("Front wheel drive"),TEXT("A 2009 city car. Momentum is everything."),63,1168,172,6,true},
-        {TEXT("golf"),TEXT("Volkswagen"),TEXT("Golf GTI"),TEXT("Road"),TEXT("Front wheel drive"),TEXT("The hot hatch that does everything."),180,1430,250,7,false},
-        {TEXT("comet"),TEXT("Pig Racers"),TEXT("Comet 36"),TEXT("Hero"),TEXT("Rear wheel drive"),TEXT("The red racer of the pig team."),328,690,295,6,false},
-        {TEXT("manta"),TEXT("Pig Racers"),TEXT("Manta 82"),TEXT("Hero"),TEXT("Rear wheel drive"),TEXT("The blue jet of the pig team."),410,810,317,7,false},
-        {TEXT("duck"),TEXT("Octane"),TEXT("Duck Kart"),TEXT("Silly"),TEXT("Rear wheel drive"),TEXT("Formula speed in a rubber duck."),735,798,346,8,false},
-        {TEXT("pelican"),TEXT("Octane"),TEXT("Pelican Sprint"),TEXT("Silly"),TEXT("Pedal power"),TEXT("A racing bicycle and a very fit bird."),61,157,331,8,false},
-    };return List;
-}
+#include "MenuCatalog.generated.inl"
 const TArray<FPaint>& OctaneCatalog::Paints(){
     static const TArray<FPaint> List={
         {TEXT("Factory"),FLinearColor(0,0,0,0)},{TEXT("Racing Red"),FLinearColor(.45f,.006f,.008f)},{TEXT("Papaya"),FLinearColor(.95f,.19f,.004f)},{TEXT("Solar Yellow"),FLinearColor(.86f,.50f,.008f)},
         {TEXT("British Green"),FLinearColor(.004f,.075f,.032f)},{TEXT("Riviera Blue"),FLinearColor(.010f,.22f,.52f)},{TEXT("Midnight Blue"),FLinearColor(.006f,.018f,.10f)},{TEXT("Violet"),FLinearColor(.12f,.016f,.32f)},
         {TEXT("Pearl White"),FLinearColor(.78f,.78f,.76f)},{TEXT("Graphite"),FLinearColor(.045f,.048f,.054f)},
-    };return List;
-}
-const TArray<FCourseInfo>& OctaneCatalog::Courses(){
-    static const TArray<FCourseInfo> List={
-        {TEXT("lake"),TEXT("Lakeside GP"),TEXT("Alpine lake"),TEXT("Asphalt"),TEXT("Two cable-stayed bridges over clear water, below snow-topped mountains."),false},
-        {TEXT("cape"),TEXT("Cape Zephyr"),TEXT("Atlantic coast"),TEXT("Asphalt"),TEXT("Cliff roads, sea wind and a lighthouse on the point."),false},
-        {TEXT("blossom"),TEXT("Blossom Pass"),TEXT("Spring hills"),TEXT("Gravel"),TEXT("Four jumps through cherry trees in full bloom."),false},
-        {TEXT("orbit"),TEXT("Orbital Run"),TEXT("Spaceport"),TEXT("Asphalt"),TEXT("A night race between rockets and launch towers."),true},
-        {TEXT("forest"),TEXT("Pine Ridge Rally"),TEXT("Pine forest"),TEXT("Gravel"),TEXT("A narrow morning stage with three jumps."),false},
-        {TEXT("city"),TEXT("Midnight Heights"),TEXT("Downtown"),TEXT("Asphalt"),TEXT("Right-angle corners between glass towers."),true},
-        {TEXT("mesa"),TEXT("Red Mesa Rally"),TEXT("Red desert"),TEXT("Gravel"),TEXT("Five jumps in the last light of the canyon."),false},
-        {TEXT("alpine"),TEXT("Alpine Pass"),TEXT("High mountains"),TEXT("Snow"),TEXT("Nearly eight kilometres of packed snow, a viaduct and a village."),false},
-        {TEXT("neon"),TEXT("Neon Loop"),TEXT("Neon district"),TEXT("Asphalt"),TEXT("Three tunnels and a city that never turns off its lights."),true},
     };return List;
 }
 int32 OctaneCatalog::FindCar(const FString& Key){return Cars().IndexOfByPredicate([&](const FCarInfo& c){return Key.Equals(c.Key,ESearchCase::IgnoreCase);});}

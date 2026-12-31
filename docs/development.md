@@ -1,10 +1,14 @@
 # Development, testing and packaging
 
+## Architecture
+
+Read [application module boundaries](design/module-boundaries.md) before adding modules or editions. Use `make catalog` after changing common menu metadata; the Web test gate checks the generated native catalogue. Keep the composition root, rules, presentation, resource ownership and native state responsibilities separate. Run the module-boundary regression tests for changes to these contracts.
+
 ## Browser edition boundary
 
 ```text
-index.html → game.js → src/edition.mjs
-                      └─ src/app.js → one garage, input, simulation and network session
+index.html → game.js → src/edition.mjs → src/editions/profiles.mjs
+                      └─ src/app.js → src/app/ controllers + shared domain services
                          ├─ src/cartoon.js    → stylized scene, lighting and minimap
                          ├─ src/modern.js     → Extreme Circuit, live six-car setup
                          └─ src/simulation.js → original scene, lighting and minimap

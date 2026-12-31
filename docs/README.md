@@ -9,6 +9,7 @@
 | Pick a course | [Track guide](tracks.md) |
 | Design Web cartoon visuals | [Owner-approved Concept A art language and acceptance checklist](design/web-cartoon-art-language.md) |
 | Modern · Extreme Circuit | [Extreme Circuit art, implementation and testing](design/modern-extreme-racing.md) |
+| Architecture, module ownership, version profiles | [Module boundaries](design/module-boundaries.md) |
 | Change or test the game | [Contributor instructions and code map](../AGENTS.md), then [testing and packaging](development.md) |
 | Review the local live setup draft and its pending checks | [Live setup preview](menu-live-preview.md) |
 | Check the physics project status | [Simcade design and acceptance](simcade/README.md) |

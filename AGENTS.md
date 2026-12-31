@@ -16,6 +16,14 @@
 - Use the [documentation index](docs/README.md) for player help, launch options,
   tests and asset credits. Keep the root README focused on starting the available editions and actual gameplay screenshots.
 
+## Architecture invariants (required)
+
+- Read [module boundaries](docs/design/module-boundaries.md). Keep `app.js` an assembly/lifecycle adapter: feature logic belongs in `src/app/`, domain modules or the matching render/UI feature. Do not let unrelated state accumulate in the application or UE GameMode tick.
+- Share immutable rules profiles independently from presentation profiles. Add a new style through the presentation registry. Pass rules, settings and narrow callbacks explicitly into domain engines; do not introduce new imports of the URL-bound edition facade in domain modules or new DOM access in physics/network code.
+- Source shared vehicle/circuit menu metadata once in `assets/catalog/menu.mjs`. Run `make catalog` to regenerate native declarations, never hand-edit generated data. Preserve stable asset IDs and wire protocol versioning.
+- Every new async model/scene path needs a clear resource owner, request deduplication, stale-selection/cancellation handling, disposal and a bounded cache. Do not expose a white model or half-loaded scene to the player.
+- Add tests for new module contracts and regressions, and run `test/module-boundaries.test.mjs` plus the full entry-point and platform validation. Do not optimize/refactor across incompatible editions or change handling/art just to make code simpler.
+
 ## Browser editions
 
 Use one Pages root. `game.js` starts the edition selected by `src/edition.mjs`.
